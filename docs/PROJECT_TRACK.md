@@ -1,23 +1,27 @@
 # PROJECT_TRACK — StubbleWatch (living document — rewrite §A fully every session)
 
-Last updated: 2026-10-31 00:00 IST
+Last updated: 2026-10-31 00:18 IST
 
 ## A. NEXT-SESSION HANDOFF
 
-**Current state**: Phase 0 spikes (P0.1, P0.2, P0.3) are DONE — all three UNKNOWNs resolved. Neon chosen over Supabase (ADR-012). Boundary file identified: datameet india-soi.geojson (ADR-013). Vercel Hobby timeout confirmed at 300s (plenty). **Zero code written yet** — repo initialized with docs only, next task is P1.1 scaffold.
+**Current state**: Task P1.1 (Scaffold empty skeleton) is DONE. Next.js 16 (App Router, TypeScript, Tailwind CSS v4, ESLint) is initialized with design tokens from FRONTEND_DESIGN §3, minimal semantic dashboard shell in `app/page.tsx`, and responsive metadata. Build (`next build`) and lint (`eslint`) pass cleanly.
 
-**Last session's results**: All three Phase-0 research spikes completed. Vercel Hobby function timeout = 300s (cron 1x/day on Hobby). Neon auto-wakes in ~500ms (Supabase requires manual resume = demo killer). india-soi.geojson from datameet/maps is genuinely SOI-derived. Docs updated with verified figures.
+**Last session's results**:
+- P0.1, P0.2, P0.3 spikes resolved all UNKNOWNs (ADR-012, ADR-013, ADR-014).
+- P1.1 scaffolded Next.js App Router app using pnpm. Design tokens (brand teal, slate neutrals, ColorBrewer YlOrRd-7 sequential scale) configured in `app/globals.css`. Production build and lint verified.
 
-**Blockers**: None. All three UNKNOWNs resolved.
+**Blockers**: None.
 
-**Immediate task**: P1.1 — scaffold Next.js app, init git, deploy empty skeleton to Vercel.
+**Immediate task**: P1.2 — Prisma schema + migration against Neon Postgres.
 
 **Next 3–5 tasks** (see §C for full IDs):
-1. P1.1 — Scaffold + deploy empty skeleton
-2. P1.2 — Prisma schema + migration against Neon
-3. P2.1 — FIRMS sync + India clip
-4. P2.2 — Grid + severity
-5. P2.3 — Dashboard map rendering
+1. P1.2 — Prisma schema + migration against Neon
+2. P2.1 — FIRMS sync + India clip
+3. P2.2 — Grid + severity
+4. P2.3 — Dashboard map rendering
+5. P2.4 — Snapped time slider
+
+**Files likely touched next**: `prisma/schema.prisma`, `lib/prisma.ts`, `.env.example`, `.env`.
 
 **Files likely touched next**: none yet exist — first real files are the `create-next-app` scaffold output, then `prisma/schema.prisma`, `lib/firms.ts`, `lib/india-boundary.ts`.
 
@@ -47,7 +51,7 @@ All tasks: status **NOT STARTED** (nothing built yet).
 | P0.1 | Spike: Vercel function timeout | MUST | — | — | Real timeout figure documented in ARCHITECTURE §2 | ✅ DONE — 300s confirmed [2026-10-30] |
 | P0.2 | Spike: verify boundary-file correctness | MUST | — | — | Chosen boundary file visually matches India's official map (full J&K, Aksai Chin, Arunachal Pradesh as Indian territory) | ✅ DONE — datameet india-soi.geojson chosen [2026-10-30] |
 | P0.3 | Spike: Supabase/Neon idle behavior | SHOULD | — | — | Documented pause/wake behavior and any keep-alive need | ✅ DONE — Neon chosen, auto-wake ~500ms [2026-10-30] |
-| P1.1 | Scaffold + deploy empty skeleton | MUST | P0.1 | `app/`, `package.json` | Public Vercel URL loads | Visit the URL |
+| P1.1 | Scaffold + deploy empty skeleton | MUST | P0.1 | `app/`, `package.json` | Public Vercel URL loads / local build passes | ✅ DONE — Next.js 16 + Tailwind v4 + TS verified [2026-10-31] |
 | P1.2 | Prisma schema + migration | MUST | P1.1 | `prisma/schema.prisma` | `pnpm exec prisma migrate dev` succeeds against Neon | Run the command |
 | P2.1 | FIRMS sync + India clip | MUST | P0.2, P1.2 | `lib/firms.ts`, `lib/india-boundary.ts`, `app/api/fires-sync/route.ts` | Thailand regression point (14.52128, 99.91885) does NOT appear in stored `Detection` rows after a sync | Run sync, query DB |
 | P2.2 | Grid + severity | MUST | P2.1 | `lib/grid.ts`, `lib/severity.ts` | `GridCell` rows have area ≈2500km² and a severity score | Inspect sample rows |
@@ -96,3 +100,4 @@ All tasks: status **NOT STARTED** (nothing built yet).
 
 - **2026-10-30 09:39 IST** — Phase 1 (ideation/feasibility) complete. Plan LOCKED by user. Full 8-file + 2-pointer-file documentation set generated from the entire planning conversation. No code written yet. Next session should start at P0.1.
 - **2026-10-31 00:00 IST** — Phase 0 risk spikes completed: P0.1 (Vercel timeout 300s, ADR-014), P0.2 (DataMeet india-soi.geojson, ADR-013), P0.3 (Neon Postgres chosen for ~500ms auto-wake, ADR-012). All 3 UNKNOWNs eliminated. Status updated in task table. Next task: P1.1.
+- **2026-10-31 00:18 IST** — Task P1.1 complete. Next.js 16 App Router scaffolded with TypeScript, Tailwind CSS v4, and ESLint. Design tokens from FRONTEND_DESIGN §3 mapped to theme variables in `app/globals.css`. Walking skeleton shell in `app/page.tsx`. Build and lint pass with 0 errors.

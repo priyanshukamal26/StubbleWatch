@@ -1,0 +1,94 @@
+@import "tailwindcss";
+
+@theme {
+  /* Brand Teal — FRONTEND_DESIGN §3.1 */
+  --color-brand-50: #EEF9F8;
+  --color-brand-100: #D4F0EE;
+  --color-brand-200: #A9E1DD;
+  --color-brand-300: #7ACFC9;
+  --color-brand-400: #4BB8B1;
+  --color-brand-500: #2D9A93;
+  --color-brand-600: #1F7A74;
+  --color-brand-700: #1A625D;
+  --color-brand-800: #164D49;
+  --color-brand-900: #103835;
+  --color-brand-950: #0A2422;
+
+  /* Neutral Slate — FRONTEND_DESIGN §3.1 */
+  --color-neutral-50: #F8FAFA;
+  --color-neutral-100: #F1F4F4;
+  --color-neutral-200: #E2E8E8;
+  --color-neutral-300: #CBD5D5;
+  --color-neutral-400: #94A3A3;
+  --color-neutral-500: #64748B;
+  --color-neutral-600: #475569;
+  --color-neutral-700: #334155;
+  --color-neutral-800: #1E293B;
+  --color-neutral-900: #0F172A;
+  --color-neutral-950: #020617;
+
+  /* Semantic */
+  --color-semantic-success: #16A34A;
+  --color-semantic-warning: #D97706;
+  --color-semantic-danger: #DC2626;
+  --color-semantic-info: #2563EB;
+
+  /* Data-viz Sequential: ColorBrewer YlOrRd-7 */
+  --color-severity-1: #ffffb2;
+  --color-severity-2: #fed976;
+  --color-severity-3: #feb24c;
+  --color-severity-4: #fd8d3c;
+  --color-severity-5: #fc4e2a;
+  --color-severity-6: #e31a1c;
+  --color-severity-7: #b10026;
+
+  /* Data-viz Categorical: Satellite passes */
+  --color-satellite-modis: #1F7A74;
+  --color-satellite-noaa20: #B08968;
+  --color-satellite-noaa21: #5B6B8C;
+
+  /* Fonts */
+  --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --font-mono: 'JetBrains Mono', 'SF Mono', Consolas, monospace;
+}
+
+:root {
+  --bg-primary: var(--color-neutral-50);
+  --bg-surface: #ffffff;
+  --text-primary: var(--color-neutral-900);
+  --text-secondary: var(--color-neutral-600);
+  --border-subtle: var(--color-neutral-200);
+  color-scheme: light;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg-primary: var(--color-neutral-950);
+    --bg-surface: var(--color-neutral-900);
+    --text-primary: var(--color-neutral-50);
+    --text-secondary: var(--color-neutral-400);
+    --border-subtle: var(--color-neutral-800);
+    color-scheme: dark;
+  }
+}
+
+body {
+  background-color: var(--bg-primary);
+  color: var(--text-primary);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+  font-family: var(--font-mono);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, ::before, ::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

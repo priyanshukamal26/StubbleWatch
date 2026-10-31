@@ -32,3 +32,4 @@ next-env.d.ts
 
 # Large raw spatial files (processed files <1MB go to public/data)
 public/data/raw/
+

@@ -56,6 +56,15 @@ Not chosen for novelty of detection — the detection data is identical to what 
 | NRT (Near-Real-Time) | Satellite data delivered within a few hours of the pass, not instantly | `lib/firms.ts` (PROPOSED) | "How fresh is 'real-time' here, really?" — under 3 hours, best-effort |
 | FRP (Fire Radiative Power) | A measure of how intensely a detected fire is burning, in megawatts | `lib/severity.ts` (PROPOSED) | "Why use FRP and not just count?" — count alone over-weights wide swaths |
 | True-km grid | Grid squares sized correctly in kilometers, not naive degree squares that distort near the poles/at scale | `lib/grid.ts` (PROPOSED) | "Why not just round lat/long?" — distortion at this latitude |
+| Walking Skeleton | A minimal end-to-end implementation that connects all architectural boundaries before adding business logic | `app/page.tsx`, `app/layout.tsx` | "Why build a skeleton before data logic?" — Surfaces environment, package manager, and build issues on day one |
+| Design Tokens | Centralized semantic design primitives (colors, typography, spacing) exposed as CSS custom properties | `app/globals.css` | "Why CSS variables over hardcoded Tailwind classes?" — Instant theme switching, dark mode, zero runtime JS |
+
+### Explain-it: Task P1.1 (Next.js Walking Skeleton & Design Tokens)
+- **What we built**: Scaffolding of Next.js 16 (App Router, TypeScript, Tailwind CSS v4, ESLint) and a semantic, accessible dashboard shell. Configured the design token system in `app/globals.css` (Brand Teal `#1F7A74`, Slate neutrals, ColorBrewer YlOrRd-7 sequential severity scale).
+- **Why this way**: Establishing the walking skeleton first proves the build toolchain, runtime, and styling tokens compile without regressions before layering data pipes and database models.
+- **How it works in plain English**: Instead of hardcoding hex codes across components, colors and spacing are declared as CSS variables (`--color-brand-600`, `--color-severity-5`). Tailwind v4 binds to them via `@theme`. Dark mode and reduced motion preferences switch automatically via CSS media queries without React re-renders.
+- **Trade-offs**: Tailwind v4 uses modern CSS-first theme configuration (`@theme`) instead of `tailwind.config.js`; it simplifies configuration but requires exact token naming syntax.
+- **Interviewer follow-up**: *"Why did you use ColorBrewer YlOrRd-7 specifically for fire severity instead of standard green-to-red?"* — Standard traffic-light green/red is confusing for colorblind users and implies green = safe (when any open field burning may require notice). ColorBrewer YlOrRd-7 is an empirically calibrated, colorblind-safe sequential scale matching satellite fire radiative power distributions.
 
 ## Honest limitations
 
