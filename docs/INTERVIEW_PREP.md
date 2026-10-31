@@ -1,0 +1,89 @@
+# INTERVIEW_PREP — StubbleWatch
+
+Last updated: 2026-10-30 09:39 IST
+
+## 90-second pitch
+
+Every October and November, North India's stubble-burning season produces hundreds to low-thousands of satellite-detected fire events a day — our own test pull found 1,562 in a single day over Punjab, Haryana, Delhi-NCR, western UP and northern Rajasthan, and that was *before* peak season. State agencies already see counts like this; what they're missing is a workflow layer that turns raw satellite dots into something a finite number of district officers can actually act on. StubbleWatch pulls the same NASA satellite data India's own Forest Survey uses, bins it into a 50-kilometre grid clipped to actual Indian territory, colors each cell by severity, and lets a district officer click a cell, see the real detections inside it, and assign it to someone — then track it through to resolved. Nothing here is a black box: the "AI" is deliberately rule-based, not a model, because the problem doesn't need one, and I can explain every line of the logic.
+
+## 5-minute pitch
+
+Expand the above with: the data-feasibility story (why RTI was considered and dropped, why FIRMS and not a hypothetical "Indian" satellite feed), the discrete-pass-slider design and why it's not a continuous scrubber, the India-boundary-clip fix and the real bug it was fixing (a Thailand coordinate surviving a loose bounding box), and the zero-cost architecture end to end (every service free-tier-verified, no card anywhere).
+
+## "Why this problem" story
+
+Not chosen for novelty of detection — the detection data is identical to what every public dashboard already shows. Chosen because the *workflow* gap (assign/review/track by named officer) is real, verifiable as currently missing from the public-facing tools, and buildable solo in 10 days without needing to invent a dataset that doesn't exist (as RTI would have required).
+
+## Architecture in plain language, layer by layer
+
+- **Data layer (NASA FIRMS)**: what — a NASA API that reports where satellites detected unusually hot pixels in the last few hours. Why this tool — it's the same backbone data India's own Forest Survey uses, free, well-documented, verified live twice in this project's planning. Alternative considered — building our own detection model; trade-off — would need labeled training data and compute we don't have, and would be reinventing something NASA already does better.
+- **Filtering layer (India-polygon clip)**: what — before anything is stored, every detected point is tested against India's actual boundary shape, not a rectangle. Why — a rectangle around North India also covers slivers of Pakistan, Nepal and other neighbors; proven by our own test data. Alternative — a looser bounding box; trade-off — simpler code, but wrong data, which we proved empirically.
+- **Aggregation layer (50km grid)**: what — individual detections are grouped into fixed-size squares with a single severity score each. Why — readable at a glance, roughly matches how district response is organized; alternative — show every raw point; trade-off — visually overwhelming at the volumes we actually see (1,500+/day).
+- **Workflow layer (incidents)**: what — a grid cell can become an assignable, trackable task. Why — this is our actual contribution on top of data everyone has.
+- **Hosting layer**: what — Next.js on Vercel's free tier, Postgres via Prisma on a free-tier host. Why — zero cost, standard, well-documented pairing.
+
+## "Why X over Y" answers
+
+- **Why NASA FIRMS, not an "Indian" satellite source?** Because India's own official alert pipeline (Forest Survey of India, via ISRO/NRSC) is itself built on the same NASA MODIS/VIIRS satellites — there's no more-authoritative alternative to switch to.
+- **Why Prisma if it doesn't fully support vector search?** Not relevant here — this project has no semantic/vector search; it's plain relational data (grid cells, detections, incidents), exactly what Prisma is built for.
+- **Why rule-based severity scoring instead of ML?** No ground-truth label exists in the data to train against (the satellite product's own "fire type" field isn't present in the near-real-time data we use), and a deterministic formula is something I can fully explain and defend, which a trained model would not be.
+- **Why a discrete slider, not a smooth one?** Because the underlying satellites only pass over a few times a day — a smooth slider would visually imply data that doesn't exist.
+- **Why Leaflet over MapLibre?** Lighter, simpler, and this project only needs a flat 2D colored grid — not MapLibre's 3D/vector-tile capabilities.
+
+## Cross-question bank
+
+**Problem**
+1. *Who actually uses this?* District nodal officers and pollution-control-board staff who currently have to triage satellite fire counts into action.
+2. *Isn't this already solved?* Partially — counts are already public; the assign/review/track workflow generally isn't, as far as the public-facing tools I found show.
+
+**Data**
+3. *How do you know a detection is stubble burning and not, say, a brick kiln?* I don't, from the satellite data alone — the field that would confirm fire type isn't present in the near-real-time product. I use a geographic-and-seasonal proxy and say so explicitly rather than overclaiming.
+4. *What's your false-positive rate?* Unknown and unclaimed — I don't have ground-truth labels to compute one.
+5. *Why 50km cells specifically?* A balance between a readable map (not thousands of dots) and a response-sized unit roughly matching how district-level action is organized.
+
+**Architecture / scaling**
+6. *Could this scale to a real deployment?* The detection pipeline could as-is; the auth/workflow layer would need real officer-identity verification and a fuller audit trail than this MVP has — I'd call that out as future work, not pretend it's solved.
+7. *What happens if NASA changes their API or retires a satellite?* It already has, mid-build — Suomi-NPP retires November 2, 2026, and the source list was designed around that from day one rather than being surprised by it.
+
+**Limitations / honesty**
+8. *What would you do differently with more time or money?* Add a real land-cover join to make the crop-fire filter evidence-based rather than a geographic proxy, add a full incident audit-change-log, and get a formally verified (not just visually eyeballed) official boundary file.
+
+## Learning ledger
+
+| Concept | Plain explanation | Where in the code | Likely follow-up |
+|---|---|---|---|
+| Point-in-polygon | Testing whether a coordinate falls inside a shape, used here to keep only Indian territory | `lib/india-boundary.ts` (PROPOSED) | "What library does this?" — Turf.js |
+| NRT (Near-Real-Time) | Satellite data delivered within a few hours of the pass, not instantly | `lib/firms.ts` (PROPOSED) | "How fresh is 'real-time' here, really?" — under 3 hours, best-effort |
+| FRP (Fire Radiative Power) | A measure of how intensely a detected fire is burning, in megawatts | `lib/severity.ts` (PROPOSED) | "Why use FRP and not just count?" — count alone over-weights wide swaths |
+| True-km grid | Grid squares sized correctly in kilometers, not naive degree squares that distort near the poles/at scale | `lib/grid.ts` (PROPOSED) | "Why not just round lat/long?" — distortion at this latitude |
+
+## Honest limitations
+
+No ground-truth crop-fire label. Boundary-file source not yet formally verified (visual QA only, tracked as an open task). No real officer-identity verification layer beyond basic auth. Full incident audit history is SHOULD, not guaranteed MVP.
+
+**AI-tool usage note**: this project is being built with AI coding-agent assistance (Claude Code/Codex-style), per the user's explicit preference for simple, commented, minimal-file code that they will read and understand themselves rather than treat as an opaque black box.
+
+## Live-demo script
+
+1. Open the dashboard — already loaded with a pre-synced day's real data (not a live FIRMS call during the demo).
+2. Point out the grid, explain the color scale in one sentence.
+3. Move the slider one tick, point out it's labeled by actual satellite name and snaps to real passes — explain why it isn't continuous.
+4. Click a red/orange cell, show the detail panel, point out the real FRP/confidence numbers.
+5. Create an incident, assign it, show the status update.
+6. Use the search bar with a known place name.
+
+**Fallback script** (if network/demo environment fails): walk through the same flow using the documentation's wireframes (FRONTEND_DESIGN §5) and the real verified data numbers below, explaining what would happen at each step.
+
+## Metrics table to quote
+
+| Metric | Value |
+|---|---|
+| Real North-India detections, single pre-peak day (2026-10-29) | 1,562 |
+| Grid cells covering the region | ~150–190 (SVG-renderable without canvas/WebGL) |
+| Paid services used | 0 |
+| FIRMS rate-limit headroom | 5,000 transactions/10min vs. a handful used per sync |
+| Build window | 10 days, solo |
+
+## Glossary
+
+**FIRMS** — NASA's Fire Information for Resource Management System. **NRT** — Near-Real-Time. **VIIRS / MODIS** — the two satellite instrument families FIRMS draws from. **FRP** — Fire Radiative Power, intensity measure in megawatts. **bbox** — bounding box, a simple rectangular geographic filter (rejected as the final country filter, see HISTORY ADR-008). **Point-in-polygon** — a test for whether a coordinate falls inside an arbitrary shape. **Choropleth** — a map where regions are colored by a data value, which is what the severity grid is.

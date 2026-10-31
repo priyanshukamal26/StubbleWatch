@@ -1,0 +1,94 @@
+# HISTORY — StubbleWatch (append-only proof record)
+
+## Entry rules
+
+New entries are appended, never edited or deleted. Superseded decisions are marked DEPRECATED in place, with a pointer to the ADR that replaced them. Timestamps are `YYYY-MM-DD HH:MM IST` from the system clock.
+
+## Genesis: the ideation story
+
+Started as a choice between two problem statements: "AI-Powered RTI Auto-Responder for Government Departments" and "Satellite-Based Stubble Burning Detection Dashboard," for a solo NextJS graduation assignment, zero budget.
+
+**RTI Auto-Responder — investigated and killed.** The brief implied semantic search over "previous RTI records." Research found no usable public dataset of this shape: data.gov.in / justicehub.in only publish aggregate statistics (counts, not application text); the only semantically-relevant public corpus found was a Hugging Face dataset (`jatinmehra/RTI-CASE-DATASET`, ~1,220 rows) of *CIC appeal decisions* — second-appeal case law, not first-instance application/reply pairs, skewed toward disputed cases since only contested RTIs reach the Commission; rtionline.gov.in has no public API or dataset export. See ADR-002.
+
+**Stubble Burning Dashboard — investigated and pursued.** NASA FIRMS verified as a free, sufficient, India-relevant data source [VERIFIED 2026-10-29]. A common misconception was corrected mid-conversation: IMD (India Meteorological Department) was initially assumed to be a possible fire-detection source; research established IMD has no fire-detection mandate at all, and that India's actual official fire-alert pipeline (Forest Survey of India, via ISRO/NRSC) is itself downstream of the same NASA MODIS/VIIRS satellites FIRMS publishes — "at least six times in 24 hours" over India [SOURCE-STATED, FSI's own published figures, found during this conversation's research]. This repositioned IMD from "primary data source" to "optional weather-enrichment layer" (ADR-003, ADR-004).
+
+Design decisions accumulated iteratively: 50km grid over North India, yellow-to-red severity color, click-for-detail, a 24-hour "rewind" request that was refined into a discrete satellite-pass-snapped slider once the real satellite-revisit cadence was understood (ADR-005), and a search bar (place name + lat/long).
+
+Tech stack was then fixed by the user: React + Next.js + Prisma, with an explicit, repeated requirement for minimal file count, clearly-identifiable naming, and simple commented code over architectural sophistication.
+
+A formal, rigorous "Phase 1 feasibility" protocol was then introduced by the user (a five-persona panel prompt with evidence-labeling rules, a Dataset Verification Protocol, and a structured Feasibility Dossier format). This was run against the (now single, RTI dropped) stubble-burning problem: live re-verification of FIRMS turned up a dated, materially important finding — Suomi-NPP VIIRS retires from FIRMS on 2026-11-02 (ADR-006) — and the user then ran their own real FIRMS API pull, which empirically confirmed the pass-clustering design (ADR-005), surfaced a confidence-field format mismatch between MODIS and VIIRS sources, and — critically — proved that the user's own rough geographic bounding-box filter let a non-India point (Thailand) through, directly motivating this session's final design change (ADR-008).
+
+The dossier concluded Go, 85% confidence, scorecard 88/100, no backup candidate (RTI was not revisited as a backup given its weak data-readiness score). The user then said LOCK and requested this documentation set, with one final change (India-polygon clipping) folded in at the same time.
+
+## ADR log
+
+**ADR-001 — Tech stack: React + Next.js (App Router) + Prisma.**
+Status: ACCEPTED. Context: user-specified, not derived. Decision: locked for the whole project. Alternatives: none considered (explicit user decision). Consequences: Prisma's limited native pgvector support (noted during research) is a non-issue since no vector search is needed in the final scope.
+
+**ADR-002 — Drop the RTI Auto-Responder project entirely.**
+Status: ACCEPTED. Context: see Genesis. Decision: not pursued, not kept as a backup. Reason: no usable public dataset of real "previous RTI application" records exists at the scale/shape the brief implied; the closest available corpus (CIC appeal decisions) is a different document type, from a different stage of the process, skewed toward contested cases. Consequences: all later conversation and this entire documentation set concern only the stubble-burning project.
+
+**ADR-003 — Use NASA FIRMS as the sole fire-detection data source (not a separate "Indian" source).**
+Status: ACCEPTED. Context: see Genesis. Reason: India's own official pipeline (FSI/NRSC) is itself downstream of the same satellites; no more-authoritative alternative exists; IMD has no fire-detection mandate. Consequences: honest framing in INTERVIEW_PREP — we are not out-detecting anyone, we're building the workflow layer on the same backbone data everyone uses.
+
+**ADR-004 — Reposition IMD from assumed primary data source to optional offline/cron weather-enrichment only.**
+Status: ACCEPTED. Reason: `api.imd.gov.in` requires IP whitelisting, incompatible with Vercel serverless's non-static egress IPs [SOURCE-STATED, from research earlier in the conversation, not re-verified this session]. Consequences: Open-Meteo adopted as the serverless-safe substitute for any live weather need; IMD usage, if any, is LATER-scope and offline/cron-only.
+
+**ADR-005 — Discrete, satellite-pass-snapped time control instead of a continuous 24-hour slider.**
+Status: ACCEPTED. Reason: polar-orbiting satellites provide ~4–6 real snapshots/day over India, not continuous coverage; a smooth scrubber would imply data that doesn't exist. Empirically confirmed [VERIFIED 2026-10-29] by the user's own real FIRMS pull: passes cluster tightly (0–2 minute spread) within the North India target bbox, and NOAA-21 showed a genuine secondary partial pass, validating the "primary vs. secondary tick" design in FRONTEND_DESIGN §4.
+
+**ADR-006 — Exclude `VIIRS_SNPP_NRT` from the SOURCE parameter from day one of the build.**
+Status: ACCEPTED. Reason: NASA confirmed Suomi-NPP NRT delivery to FIRMS ends 2026-11-02 [VERIFIED 2026-10-29, https://www.earthdata.nasa.gov/news/blog/transitioning-from-suomi-npp-viirs-omps-what-firms-users-need-know, published 2026-10-27] — inside the user's 10-day build window. Decision: SOURCE = `VIIRS_NOAA20_NRT,VIIRS_NOAA21_NRT,MODIS_NRT`.
+
+**ADR-007 — Rule-based grid + severity aggregation for MVP; no trained ML.**
+Status: ACCEPTED. Reason: zero GPU/Colab dependency, no training data requirement, fully explainable under cross-questioning, fits a 10-day solo timeline. A crop-fire-vs-other classifier is explicitly LATER-scope, blocked on an external land-cover join not yet identified.
+
+**ADR-008 — Replace rectangular/loose bounding-box country filtering with true point-in-polygon clipping against an official India-recognised national boundary. (This session.)**
+Status: ACCEPTED. Context: the user's own real pulled data proved the rough `india_fires_approx` bbox filter (6.5–35.7°N, 68.1–97.4°E) let a non-India point through (14.52128, 99.91885 — Thailand), and that same loose bbox also risks including Pakistan/Nepal/China/Myanmar/Bangladesh territory along North India's actual borders. Decision: clip every stored detection through `pointInPolygon(indiaBoundary, lat, lon)` using the *official India-recognised* boundary (full J&K, Aksai Chin, Arunachal Pradesh as Indian territory), explicitly not the LSIB/neutral-disputed boundary variant found among the candidate sources. Consequences: **which exact candidate file is genuinely SOI-aligned remains UNKNOWN and unverified** — tracked as PROJECT_TRACK spike P0.2. This ADR is a confirmed requirement; its implementation detail (file source) is not yet resolved.
+
+**ADR-009 — Leaflet, not MapLibre, as the map library. (Authored this session, PROPOSED.)**
+Status: PROPOSED, not explicitly dictated by the user — flagged for confirmation at build time. Reason: lighter bundle (~40KB vs. MapLibre's 200KB+), simpler API for a flat 2D choropleth use case that doesn't need MapLibre's vector-tile/3D features, better fit for the stated mobile performance budget and the "simple, commented code" mandate.
+
+**ADR-010 — No Redux/Zustand/SWR/React Query; plain React state + native fetch.**
+Status: PROPOSED, authored this session from the user's repeated, explicit preference for minimal dependencies and understandable code over tooling sophistication. Trade-off acknowledged: less automatic caching/revalidation than SWR/React Query would give; judged acceptable at this project's real data scale.
+
+**ADR-011 — Package manager: pnpm, not npm. (Follow-up session.)**
+Status: ACCEPTED, with a standing safeguard. Context: user asked either for a straight switch to pnpm or for an instruction to ask which they wanted — resolved by doing both: pnpm is now the default everywhere commands appear (MASTER §Commands cheat-sheet, ARCHITECTURE §7/§8, PROJECT_TRACK §A first command), and a check was added in three places (MASTER's ask-before-doing list, PROJECT_TRACK's first command, and implicitly the pointer files) requiring a future build session to confirm pnpm is still wanted — e.g. if no lockfile is committed yet — before running the first install, rather than assuming forever. Consequences: every `npm`/`npx` command swapped to its `pnpm`/`pnpm dlx`/`pnpm exec` equivalent across the three affected files.
+
+**ADR-012 — Postgres host: Neon Free Tier instead of Supabase.**
+Status: ACCEPTED. Context: Phase 0 spike P0.3 evaluated Supabase vs Neon free tier idle/pause behavior. Findings: Supabase auto-pauses after 7 days idle and requires manual resume via dashboard taking 10-30s (incoming requests fail hard; catastrophic for demo day). Neon auto-suspends compute after 5 min idle but auto-wakes on incoming connection in ~300-500ms with zero manual intervention. Storage is 1GB (vs 500MB). Neither requires a credit card. Decision: Neon selected as Postgres provider.
+
+**ADR-013 — India boundary polygon: DataMeet `india-soi.geojson`.**
+Status: ACCEPTED. Context: Phase 0 spike P0.2 evaluated boundary GeoJSON sources for official SOI compliance (full J&K, Aksai Chin, Arunachal Pradesh). Findings: `datameet/maps` `india-soi.geojson` is dissolved directly from official Census of India 2011 / Survey of India district shapefiles. It forms a single dissolved polygon encompassing India's official sovereign claims, licensed under CC-BY-SA 2.5 / ODbL. Raw size is ~11.8MB, to be simplified for production use via Mapshaper. Decision: Use `india-soi.geojson` for the point-in-polygon clip.
+
+**ADR-014 — Vercel Hobby serverless timeout & cron sync strategy.**
+Status: ACCEPTED. Context: Phase 0 spike P0.1 checked current Vercel Hobby limits under Fluid Compute. Findings: Serverless function timeout is 300s (configured via `maxDuration`, default 300s). Our sync pipeline takes ~35-40s worst case, well within budget. However, Vercel Cron on Hobby is restricted to 1 invocation per day maximum. Decision: Set `export const maxDuration = 60` on sync routes; rely on manual trigger / external free cron (or 1x/day Vercel cron) for automated ingestion.
+
+## Change log
+
+| Timestamp | What changed | Previous → New | Reason | Impact |
+|---|---|---|---|---|
+| 2026-10-30 09:39 IST | Country filtering approach | Rectangular/loose bbox → India-polygon point-in-polygon clip | User's own real data proved the bbox leaked a non-India point | SPEC FR-1/FR-3 updated; ARCHITECTURE stack table updated; new PROJECT_TRACK spike P0.2 |
+| (within this session) | Project scope | Two candidate problem statements → one locked project (stubble burning only) | RTI found data-infeasible as scoped | Entire documentation set concerns stubble burning only |
+| 2026-10-30 09:52 IST | Package manager | npm (implicit default) → pnpm | User preference, with a standing confirm-before-first-install safeguard (ADR-011) | Commands updated in MASTER §Commands cheat-sheet, ARCHITECTURE §7/§8, PROJECT_TRACK §A; pointer files updated |
+| 2026-10-31 00:00 IST | Phase 0 Spikes resolution | UNKNOWNs → Resolved | Spike research: Vercel 300s timeout (ADR-014), Neon auto-wake (ADR-012), DataMeet SOI boundary (ADR-013) | Stack locked to Neon; boundary source locked; timeout risk retired |
+
+## Session log
+
+**Session 2 — 2026-10-31**
+Goal: Execute Phase 0 risk spikes (P0.1, P0.2, P0.3), resolve all UNKNOWNs, update documentation, and scaffold the Next.js walking skeleton (Phase 1).
+Outcome: P0.1, P0.2, P0.3 completed and documented. ADR-012, ADR-013, ADR-014 recorded. All 3 UNKNOWNs eliminated.
+
+**Session 1 — 2026-10-30**
+Goal: convert the entire planning conversation into a persistent, agent-readable documentation set and lock the plan.
+Outcome: plan LOCKED; `docs/SPEC.md`, `docs/ARCHITECTURE.md`, `docs/DATA_AND_ML.md`, `docs/FRONTEND_DESIGN.md`, `docs/PROJECT_TRACK.md`, `docs/HISTORY.md`, `docs/INTERVIEW_PREP.md`, `docs/MASTER.md`, `CLAUDE.md`, `AGENTS.md` generated.
+Commit SHAs: N/A — no repository exists yet.
+Evidence: files written to `/mnt/user-data/outputs/` (this session's sandbox); no deployed URL yet.
+Problems encountered: none blocking; three items pushed to UNKNOWN/spike status rather than guessed (Vercel timeout figure, boundary-file correctness, DB idle-pause behavior).
+
+## Failed experiments / do-not-repeat list
+
+- **Do not use a rectangular or loose lat/long bounding box as the final India filter.** Proven insufficient by real data (a Thailand coordinate survived the user's own `india_fires_approx` filter). Use point-in-polygon against the actual national boundary (ADR-008).
+- **Do not assume IMD can be called live from the deployed Vercel app.** Blocked by IP whitelisting incompatible with serverless (ADR-004).
+- **Do not pursue the RTI Auto-Responder as literally scoped** ("search previous RTI records" implying a real government RTI corpus). No usable public dataset exists at that scale/shape (ADR-002).
+- **Do not design a continuous 24-hour slider.** The underlying satellite data is discrete (~4–6 passes/day), not continuous; a smooth scrubber misrepresents the data (ADR-005).
