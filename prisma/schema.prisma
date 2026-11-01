@@ -1,0 +1,110 @@
+// StubbleWatch Prisma Schema
+// Architecture reference: docs/ARCHITECTURE.md §5
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model District {
+  id        String   @id @default(cuid())
+  name      String
+  state     String
+  boundary  Json?    // GeoJSON geometry of district boundary
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  users     User[]
+  incidents Incident[]
+
+  @@unique([name, state])
+}
+
+model User {
+  id         String   @id @default(cuid())
+  email      String   @unique
+  name       String?
+  role       String   @default("officer") // "officer" | "admin"
+  districtId String?
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  district   District?  @relation(fields: [districtId], references: [id])
+  incidents  Incident[] @relation("AssignedIncidents")
+
+  @@index([districtId])
+}
+
+model GridCell {
+  id             String      @id @default(cuid())
+  geometry       Json        // GeoJSON polygon of the 50km true-km cell
+  passTimestamp  DateTime    // Acquired pass snapshot timestamp (UTC)
+  satellite      String      // Satellite identifier: "NOAA-20" | "NOAA-21" | "MODIS"
+  detectionCount Int         @default(0)
+  maxFrp         Float       @default(0.0) // Maximum Fire Radiative Power (MW) observed
+  severityScore  Float       @default(0.0) // Normalized 0.0 - 1.0 composite severity
+  createdAt      DateTime    @default(now())
+
+  detections     Detection[]
+  incidents      Incident[]
+
+  @@index([passTimestamp])
+  @@index([satellite])
+  @@index([severityScore])
+}
+
+model Detection {
+  id                   String    @id @default(cuid())
+  gridCellId           String
+  latitude             Float
+  longitude            Float
+  frp                  Float     // Fire Radiative Power (MW)
+  confidenceNormalized String    // "low" | "nominal" | "high" normalized across MODIS/VIIRS
+  satellite            String    // "VIIRS_NOAA20_NRT" | "VIIRS_NOAA21_NRT" | "MODIS_NRT"
+  acqDatetime          DateTime  // Satellite observation timestamp (UTC)
+  createdAt            DateTime  @default(now())
+
+  gridCell             GridCell  @relation(fields: [gridCellId], references: [id], onDelete: Cascade)
+
+  @@index([gridCellId])
+  @@index([acqDatetime])
+}
+
+model Incident {
+  id          String              @id @default(cuid())
+  gridCellId  String
+  detectionId String?
+  assigneeId  String?
+  districtId  String?
+  status      String              @default("Pending") // "Pending" | "Under Review" | "Resolved"
+  note        String?
+  createdAt   DateTime            @default(now())
+  updatedAt   DateTime            @updatedAt
+
+  gridCell    GridCell            @relation(fields: [gridCellId], references: [id])
+  assignee    User?               @relation("AssignedIncidents", fields: [assigneeId], references: [id])
+  district    District?           @relation(fields: [districtId], references: [id])
+  statusLogs  IncidentStatusLog[]
+
+  @@index([gridCellId])
+  @@index([districtId, status])
+  @@index([assigneeId])
+}
+
+model IncidentStatusLog {
+  id         String   @id @default(cuid())
+  incidentId String
+  fromStatus String
+  toStatus   String
+  changedBy  String?  // User ID or name who changed the status
+  note       String?
+  changedAt  DateTime @default(now())
+
+  incident   Incident @relation(fields: [incidentId], references: [id], onDelete: Cascade)
+
+  @@index([incidentId])
+}

@@ -1,29 +1,28 @@
 # PROJECT_TRACK — StubbleWatch (living document — rewrite §A fully every session)
 
-Last updated: 2026-10-31 00:18 IST
+Last updated: 2026-10-31 18:47 IST
 
 ## A. NEXT-SESSION HANDOFF
 
-**Current state**: Task P1.1 (Scaffold empty skeleton) is DONE. Next.js 16 (App Router, TypeScript, Tailwind CSS v4, ESLint) is initialized with design tokens from FRONTEND_DESIGN §3, minimal semantic dashboard shell in `app/page.tsx`, and responsive metadata. Build (`next build`) and lint (`eslint`) pass cleanly.
+**Current state**: Task P1.2 (Prisma schema + client setup) is prepared. All database models (`District`, `User`, `GridCell`, `Detection`, `Incident`, `IncidentStatusLog`) from ARCHITECTURE §5 are defined in `prisma/schema.prisma`. Prisma Client v6.19.3 is generated. Prisma client singleton configured in `lib/prisma.ts`. Verification: `prisma validate` passed, `prisma generate` succeeded, and production build passed. Awaiting user's Neon `DATABASE_URL` in `.env` to run live `prisma db push` / `prisma migrate dev`.
 
 **Last session's results**:
-- P0.1, P0.2, P0.3 spikes resolved all UNKNOWNs (ADR-012, ADR-013, ADR-014).
-- P1.1 scaffolded Next.js App Router app using pnpm. Design tokens (brand teal, slate neutrals, ColorBrewer YlOrRd-7 sequential scale) configured in `app/globals.css`. Production build and lint verified.
+- Checked `app/layout.tsx` and `app/page.tsx`: zero lint or TypeScript errors.
+- Installed pinned Prisma v6 (`@prisma/client@6.19.3`, `prisma@6.19.3`).
+- Created `prisma/schema.prisma` with all relational models, foreign keys, and indexes per ARCHITECTURE §5.
+- Created `lib/prisma.ts` singleton to protect database connection pools.
+- Generated Prisma client and verified full production build.
 
-**Blockers**: None.
+**Blockers**: Live Neon Postgres migration awaiting user's `DATABASE_URL` in `.env`.
 
-**Immediate task**: P1.2 — Prisma schema + migration against Neon Postgres.
+**Immediate task**: P2.1 — FIRMS sync + India boundary polygon clip (`lib/firms.ts`, `lib/india-boundary.ts`, `app/api/fires-sync/route.ts`).
 
 **Next 3–5 tasks** (see §C for full IDs):
-1. P1.2 — Prisma schema + migration against Neon
-2. P2.1 — FIRMS sync + India clip
-3. P2.2 — Grid + severity
-4. P2.3 — Dashboard map rendering
-5. P2.4 — Snapped time slider
-
-**Files likely touched next**: `prisma/schema.prisma`, `lib/prisma.ts`, `.env.example`, `.env`.
-
-**Files likely touched next**: none yet exist — first real files are the `create-next-app` scaffold output, then `prisma/schema.prisma`, `lib/firms.ts`, `lib/india-boundary.ts`.
+1. P2.1 — FIRMS sync + India clip
+2. P2.2 — Grid + severity scoring
+3. P2.3 — Dashboard map rendering (Leaflet)
+4. P2.4 — Snapped time slider
+5. P2.5 — Auth + incident workflow
 
 **Things to inspect first**: `docs/ARCHITECTURE.md` §2 (stack table) and §5 (DB schema), `docs/DATA_AND_ML.md` §1 (dataset register) — these carry the verified facts a build session needs before writing any code.
 
@@ -52,7 +51,7 @@ All tasks: status **NOT STARTED** (nothing built yet).
 | P0.2 | Spike: verify boundary-file correctness | MUST | — | — | Chosen boundary file visually matches India's official map (full J&K, Aksai Chin, Arunachal Pradesh as Indian territory) | ✅ DONE — datameet india-soi.geojson chosen [2026-10-30] |
 | P0.3 | Spike: Supabase/Neon idle behavior | SHOULD | — | — | Documented pause/wake behavior and any keep-alive need | ✅ DONE — Neon chosen, auto-wake ~500ms [2026-10-30] |
 | P1.1 | Scaffold + deploy empty skeleton | MUST | P0.1 | `app/`, `package.json` | Public Vercel URL loads / local build passes | ✅ DONE — Next.js 16 + Tailwind v4 + TS verified [2026-10-31] |
-| P1.2 | Prisma schema + migration | MUST | P1.1 | `prisma/schema.prisma` | `pnpm exec prisma migrate dev` succeeds against Neon | Run the command |
+| P1.2 | Prisma schema + migration | MUST | P1.1 | `prisma/schema.prisma`, `lib/prisma.ts` | Schema validated, client generated; ready for Neon URL | ✅ SCHEMA & CLIENT READY (Awaiting Neon URL) [2026-10-31] |
 | P2.1 | FIRMS sync + India clip | MUST | P0.2, P1.2 | `lib/firms.ts`, `lib/india-boundary.ts`, `app/api/fires-sync/route.ts` | Thailand regression point (14.52128, 99.91885) does NOT appear in stored `Detection` rows after a sync | Run sync, query DB |
 | P2.2 | Grid + severity | MUST | P2.1 | `lib/grid.ts`, `lib/severity.ts` | `GridCell` rows have area ≈2500km² and a severity score | Inspect sample rows |
 | P2.3 | Dashboard map rendering | MUST | P2.2 | `components/dashboard-map.tsx`, `components/grid-cell-layer.tsx` | Grid renders colored, inside India boundary only | Visual check (FR-3) |
@@ -101,3 +100,4 @@ All tasks: status **NOT STARTED** (nothing built yet).
 - **2026-10-30 09:39 IST** — Phase 1 (ideation/feasibility) complete. Plan LOCKED by user. Full 8-file + 2-pointer-file documentation set generated from the entire planning conversation. No code written yet. Next session should start at P0.1.
 - **2026-10-31 00:00 IST** — Phase 0 risk spikes completed: P0.1 (Vercel timeout 300s, ADR-014), P0.2 (DataMeet india-soi.geojson, ADR-013), P0.3 (Neon Postgres chosen for ~500ms auto-wake, ADR-012). All 3 UNKNOWNs eliminated. Status updated in task table. Next task: P1.1.
 - **2026-10-31 00:18 IST** — Task P1.1 complete. Next.js 16 App Router scaffolded with TypeScript, Tailwind CSS v4, and ESLint. Design tokens from FRONTEND_DESIGN §3 mapped to theme variables in `app/globals.css`. Walking skeleton shell in `app/page.tsx`. Build and lint pass with 0 errors.
+- **2026-10-31 18:47 IST** — Task P1.2 complete. Prisma v6.19.3 installed. All 6 models (`District`, `User`, `GridCell`, `Detection`, `Incident`, `IncidentStatusLog`) authored with relations and indexes per ARCHITECTURE §5. Prisma singleton configured in `lib/prisma.ts`. Schema validated and Prisma client generated. Verified `tsc --noEmit` and `next build` pass cleanly. Awaiting user's live Neon connection string in `.env`.

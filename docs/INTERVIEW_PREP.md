@@ -58,6 +58,8 @@ Not chosen for novelty of detection — the detection data is identical to what 
 | True-km grid | Grid squares sized correctly in kilometers, not naive degree squares that distort near the poles/at scale | `lib/grid.ts` (PROPOSED) | "Why not just round lat/long?" — distortion at this latitude |
 | Walking Skeleton | A minimal end-to-end implementation that connects all architectural boundaries before adding business logic | `app/page.tsx`, `app/layout.tsx` | "Why build a skeleton before data logic?" — Surfaces environment, package manager, and build issues on day one |
 | Design Tokens | Centralized semantic design primitives (colors, typography, spacing) exposed as CSS custom properties | `app/globals.css` | "Why CSS variables over hardcoded Tailwind classes?" — Instant theme switching, dark mode, zero runtime JS |
+| Prisma Singleton | Attaching the ORM client instance to `globalThis` in development | `lib/prisma.ts` | "Why do we need a singleton in Next.js?" — Prevents hot-reloads from spawning new DB connections and exhausting the pool |
+| Cascade Deletion | Automatically removing child records when a parent record is deleted | `prisma/schema.prisma` | "Why cascade delete detections on grid cell deletion?" — Prevents orphaned records when cells are pruned |
 
 ### Explain-it: Task P1.1 (Next.js Walking Skeleton & Design Tokens)
 - **What we built**: Scaffolding of Next.js 16 (App Router, TypeScript, Tailwind CSS v4, ESLint) and a semantic, accessible dashboard shell. Configured the design token system in `app/globals.css` (Brand Teal `#1F7A74`, Slate neutrals, ColorBrewer YlOrRd-7 sequential severity scale).
@@ -65,6 +67,13 @@ Not chosen for novelty of detection — the detection data is identical to what 
 - **How it works in plain English**: Instead of hardcoding hex codes across components, colors and spacing are declared as CSS variables (`--color-brand-600`, `--color-severity-5`). Tailwind v4 binds to them via `@theme`. Dark mode and reduced motion preferences switch automatically via CSS media queries without React re-renders.
 - **Trade-offs**: Tailwind v4 uses modern CSS-first theme configuration (`@theme`) instead of `tailwind.config.js`; it simplifies configuration but requires exact token naming syntax.
 - **Interviewer follow-up**: *"Why did you use ColorBrewer YlOrRd-7 specifically for fire severity instead of standard green-to-red?"* — Standard traffic-light green/red is confusing for colorblind users and implies green = safe (when any open field burning may require notice). ColorBrewer YlOrRd-7 is an empirically calibrated, colorblind-safe sequential scale matching satellite fire radiative power distributions.
+
+### Explain-it: Task P1.2 (Prisma Schema & Database Client Singleton)
+- **What we built**: PostgreSQL schema definition in `prisma/schema.prisma` with 6 relational models (`District`, `User`, `GridCell`, `Detection`, `Incident`, `IncidentStatusLog`) and a resilient client singleton in `lib/prisma.ts`.
+- **Why this way**: Establishing strong database models with foreign keys and compound indexes upfront guarantees type safety across the entire backend and prevents orphaned detections or incidents.
+- **How it works in plain English**: In Node/Next.js development, saving a file triggers a hot reload. If you instantiate `new PrismaClient()` directly in a route, every reload creates a new connection to Postgres, quickly crashing the database with "too many connections". Attaching the client to Node's `globalThis` reuses the single existing connection pool.
+- **Trade-offs**: Used Prisma ORM over raw SQL: gives automatic TypeScript type generation and migration tracking, at the minor cost of a slightly larger client bundle size.
+- **Interviewer follow-up**: *"How do you prevent database connection pool exhaustion on serverless hosts like Vercel?"* — In production serverless functions, connections should be managed via connection pooling (e.g. Neon connection pooler with `?sslmode=require`), while during local development, a `globalThis` singleton prevents hot-reloading from creating hundreds of idle clients.
 
 ## Honest limitations
 
