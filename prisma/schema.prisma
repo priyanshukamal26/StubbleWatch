@@ -59,7 +59,7 @@ model GridCell {
 
 model Detection {
   id                   String    @id @default(cuid())
-  gridCellId           String
+  gridCellId           String?
   latitude             Float
   longitude            Float
   frp                  Float     // Fire Radiative Power (MW)
@@ -68,7 +68,7 @@ model Detection {
   acqDatetime          DateTime  // Satellite observation timestamp (UTC)
   createdAt            DateTime  @default(now())
 
-  gridCell             GridCell  @relation(fields: [gridCellId], references: [id], onDelete: Cascade)
+  gridCell             GridCell? @relation(fields: [gridCellId], references: [id], onDelete: Cascade)
 
   @@index([gridCellId])
   @@index([acqDatetime])

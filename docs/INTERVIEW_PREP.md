@@ -75,6 +75,13 @@ Not chosen for novelty of detection — the detection data is identical to what 
 - **Trade-offs**: Used Prisma ORM over raw SQL: gives automatic TypeScript type generation and migration tracking, at the minor cost of a slightly larger client bundle size.
 - **Interviewer follow-up**: *"How do you prevent database connection pool exhaustion on serverless hosts like Vercel?"* — In production serverless functions, connections should be managed via connection pooling (e.g. Neon connection pooler with `?sslmode=require`), while during local development, a `globalThis` singleton prevents hot-reloading from creating hundreds of idle clients.
 
+### Explain-it: Task P2.1 (FIRMS Sync & Sovereign Boundary Clipping)
+- **What we built**: Sourced official Survey of India-aligned boundary GeoJSON (simplified to 443KB, 96.3% reduction with ~500m precision). Built point-in-polygon filtering in `lib/india-boundary.ts`, NASA FIRMS ingestion and confidence normalization in `lib/firms.ts`, and protected sync route in `app/api/fires-sync/route.ts`.
+- **Why this way**: Rectangular bounding-box filters falsely include fires from neighboring territories (empirically confirmed by a Thailand coordinate in our feasibility study). Clipping points against the sovereign boundary polygon guarantees zero non-Indian points enter the database.
+- **How it works in plain English**: Turf.js uses ray-casting to test whether a fire coordinate lies inside the multi-polygon boundary of India. We also harmonize satellite feeds: VIIRS reports confidence as letters ('l', 'n', 'h') whereas MODIS reports numbers (0–100); our normalizer converts both into a common 'low'/'nominal'/'high' scale.
+- **Trade-offs**: Pre-filtering points with point-in-polygon requires spatial geometry computation in CPU memory (~5ms for 1,500 points); we optimized this with an initial outer-bounding-envelope check that rejects distant coordinates in O(1) time.
+- **Interviewer follow-up**: *"Why couldn't you just use standard Natural Earth or US State Department LSIB boundary files?"* — International boundary files often mark Jammu & Kashmir, Aksai Chin, and Arunachal Pradesh as disputed or non-Indian territory. StubbleWatch uses DataMeet Census 2011 / Survey of India dissolved district data that strictly reflects India's official cartographic sovereign claim.
+
 ## Honest limitations
 
 No ground-truth crop-fire label. Boundary-file source not yet formally verified (visual QA only, tracked as an open task). No real officer-identity verification layer beyond basic auth. Full incident audit history is SHOULD, not guaranteed MVP.

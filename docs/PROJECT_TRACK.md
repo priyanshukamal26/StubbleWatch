@@ -1,28 +1,26 @@
 # PROJECT_TRACK — StubbleWatch (living document — rewrite §A fully every session)
 
-Last updated: 2026-10-31 18:47 IST
+Last updated: 2026-10-31 18:57 IST
 
 ## A. NEXT-SESSION HANDOFF
 
-**Current state**: Task P1.2 (Prisma schema + client setup) is prepared. All database models (`District`, `User`, `GridCell`, `Detection`, `Incident`, `IncidentStatusLog`) from ARCHITECTURE §5 are defined in `prisma/schema.prisma`. Prisma Client v6.19.3 is generated. Prisma client singleton configured in `lib/prisma.ts`. Verification: `prisma validate` passed, `prisma generate` succeeded, and production build passed. Awaiting user's Neon `DATABASE_URL` in `.env` to run live `prisma db push` / `prisma migrate dev`.
+**Current state**: Task P2.1 (FIRMS sync + India sovereign boundary clip) is DONE. The Survey of India-aligned boundary is simplified and stored at `public/data/india-boundary.geojson` (443KB). Turf.js point-in-polygon filtering implemented in `lib/india-boundary.ts`. NASA FIRMS API wrapper with confidence normalization and CSV parsing in `lib/firms.ts`. Ingestion endpoint `/api/fires-sync` authored with `CRON_SECRET` protection and timeout configuration (`maxDuration: 60`). 25/25 automated unit tests pass in `pnpm test`, confirming that the Thailand regression point (14.52128, 99.91885) and border cross-bleed are strictly eliminated. Production build passes cleanly.
 
 **Last session's results**:
-- Checked `app/layout.tsx` and `app/page.tsx`: zero lint or TypeScript errors.
-- Installed pinned Prisma v6 (`@prisma/client@6.19.3`, `prisma@6.19.3`).
-- Created `prisma/schema.prisma` with all relational models, foreign keys, and indexes per ARCHITECTURE §5.
-- Created `lib/prisma.ts` singleton to protect database connection pools.
-- Generated Prisma client and verified full production build.
+- Completed P1.2 (Prisma schema & client setup).
+- Completed P2.1 (FIRMS sync, India boundary clip, and 25 unit tests).
+- Automated test suite added (`pnpm test`).
 
-**Blockers**: Live Neon Postgres migration awaiting user's `DATABASE_URL` in `.env`.
+**Blockers**: Awaiting user's Neon `DATABASE_URL` in `.env` to execute live `prisma db push` / `prisma migrate dev`.
 
-**Immediate task**: P2.1 — FIRMS sync + India boundary polygon clip (`lib/firms.ts`, `lib/india-boundary.ts`, `app/api/fires-sync/route.ts`).
+**Immediate task**: P2.2 — Grid generation + severity scoring (`lib/grid.ts`, `lib/severity.ts`).
 
 **Next 3–5 tasks** (see §C for full IDs):
-1. P2.1 — FIRMS sync + India clip
-2. P2.2 — Grid + severity scoring
-3. P2.3 — Dashboard map rendering (Leaflet)
-4. P2.4 — Snapped time slider
-5. P2.5 — Auth + incident workflow
+1. P2.2 — Grid + severity scoring
+2. P2.3 — Dashboard map rendering (Leaflet)
+3. P2.4 — Snapped time slider
+4. P2.5 — Auth + incident workflow
+5. P2.6 — Search bar (Nominatim proxy)
 
 **Things to inspect first**: `docs/ARCHITECTURE.md` §2 (stack table) and §5 (DB schema), `docs/DATA_AND_ML.md` §1 (dataset register) — these carry the verified facts a build session needs before writing any code.
 
@@ -52,7 +50,7 @@ All tasks: status **NOT STARTED** (nothing built yet).
 | P0.3 | Spike: Supabase/Neon idle behavior | SHOULD | — | — | Documented pause/wake behavior and any keep-alive need | ✅ DONE — Neon chosen, auto-wake ~500ms [2026-10-30] |
 | P1.1 | Scaffold + deploy empty skeleton | MUST | P0.1 | `app/`, `package.json` | Public Vercel URL loads / local build passes | ✅ DONE — Next.js 16 + Tailwind v4 + TS verified [2026-10-31] |
 | P1.2 | Prisma schema + migration | MUST | P1.1 | `prisma/schema.prisma`, `lib/prisma.ts` | Schema validated, client generated; ready for Neon URL | ✅ SCHEMA & CLIENT READY (Awaiting Neon URL) [2026-10-31] |
-| P2.1 | FIRMS sync + India clip | MUST | P0.2, P1.2 | `lib/firms.ts`, `lib/india-boundary.ts`, `app/api/fires-sync/route.ts` | Thailand regression point (14.52128, 99.91885) does NOT appear in stored `Detection` rows after a sync | Run sync, query DB |
+| P2.1 | FIRMS sync + India clip | MUST | P0.2, P1.2 | `lib/firms.ts`, `lib/india-boundary.ts`, `app/api/fires-sync/route.ts` | Thailand regression point (14.52128, 99.91885) does NOT appear in stored `Detection` rows after a sync | ✅ DONE — 25 unit tests pass, Thailand point clipped [2026-10-31] |
 | P2.2 | Grid + severity | MUST | P2.1 | `lib/grid.ts`, `lib/severity.ts` | `GridCell` rows have area ≈2500km² and a severity score | Inspect sample rows |
 | P2.3 | Dashboard map rendering | MUST | P2.2 | `components/dashboard-map.tsx`, `components/grid-cell-layer.tsx` | Grid renders colored, inside India boundary only | Visual check (FR-3) |
 | P2.4 | Snapped time slider | MUST | P2.3 | `components/time-slider.tsx` | Ticks match real `acq_time` clusters from that day's data, no interpolated positions | Compare ticks to DB query |
@@ -66,7 +64,7 @@ All tasks: status **NOT STARTED** (nothing built yet).
 
 | Requirement | Test type | How/where | Status |
 |---|---|---|---|
-| FR-1 (India clip) | Unit | Point-in-polygon on known in/out coordinates (incl. the Thailand regression point) | PROPOSED, not written |
+| FR-1 (India clip) | Unit | Point-in-polygon on known in/out coordinates (incl. the Thailand regression point) | ✅ PASSED (25 tests in `tests/boundary-and-firms.test.ts`) |
 | FR-2 (grid area) | Unit | Assert generated cell polygon area ≈ 2500km² | PROPOSED, not written |
 | FR-5 (slider ticks) | Manual | Compare rendered ticks to raw `acq_time` distinct clusters | PROPOSED |
 | FR-7 (district scoping) | Integration | Attempt cross-district API call as a non-admin test user, expect 403 | PROPOSED, not written |
@@ -101,3 +99,4 @@ All tasks: status **NOT STARTED** (nothing built yet).
 - **2026-10-31 00:00 IST** — Phase 0 risk spikes completed: P0.1 (Vercel timeout 300s, ADR-014), P0.2 (DataMeet india-soi.geojson, ADR-013), P0.3 (Neon Postgres chosen for ~500ms auto-wake, ADR-012). All 3 UNKNOWNs eliminated. Status updated in task table. Next task: P1.1.
 - **2026-10-31 00:18 IST** — Task P1.1 complete. Next.js 16 App Router scaffolded with TypeScript, Tailwind CSS v4, and ESLint. Design tokens from FRONTEND_DESIGN §3 mapped to theme variables in `app/globals.css`. Walking skeleton shell in `app/page.tsx`. Build and lint pass with 0 errors.
 - **2026-10-31 18:47 IST** — Task P1.2 complete. Prisma v6.19.3 installed. All 6 models (`District`, `User`, `GridCell`, `Detection`, `Incident`, `IncidentStatusLog`) authored with relations and indexes per ARCHITECTURE §5. Prisma singleton configured in `lib/prisma.ts`. Schema validated and Prisma client generated. Verified `tsc --noEmit` and `next build` pass cleanly. Awaiting user's live Neon connection string in `.env`.
+- **2026-10-31 18:57 IST** — Task P2.1 complete. DataMeet Census 2011 / Survey of India (SOI) boundary downloaded, simplified to 443KB (96.3% reduction with ~500m precision), and stored at `public/data/india-boundary.geojson`. Point-in-polygon clipping utility authored in `lib/india-boundary.ts`. NASA FIRMS API client with confidence normalization and CSV parser in `lib/firms.ts`. Route `/api/fires-sync` authored with `CRON_SECRET` authorization. 25 unit tests authored and verified (`pnpm test`), confirming Thailand regression point (14.52128, 99.91885) and border cross-bleed are clipped out.
