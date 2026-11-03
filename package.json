@@ -7,12 +7,18 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "test": "tsx tests/boundary-and-firms.test.ts"
+    "test": "tsx tests/boundary-and-firms.test.ts && tsx tests/grid-and-severity.test.ts"
   },
   "dependencies": {
     "@prisma/client": "^6.19.3",
+    "@turf/area": "^7.4.0",
+    "@turf/bbox": "^7.4.0",
     "@turf/boolean-point-in-polygon": "^7.4.0",
+    "@turf/center": "^7.4.0",
+    "@turf/center-of-mass": "^7.4.0",
     "@turf/helpers": "^7.4.0",
+    "@turf/intersect": "^7.4.0",
+    "@turf/square-grid": "^7.4.0",
     "next": "16.4.3",
     "react": "19.3.0",
     "react-dom": "19.3.0"

@@ -1,32 +1,33 @@
 # PROJECT_TRACK — StubbleWatch (living document — rewrite §A fully every session)
 
-Last updated: 2026-10-31 18:57 IST
+Last updated: 2026-10-31 19:10 IST
 
 ## A. NEXT-SESSION HANDOFF
 
-**Current state**: Task P2.1 (FIRMS sync + India sovereign boundary clip) is DONE. The Survey of India-aligned boundary is simplified and stored at `public/data/india-boundary.geojson` (443KB). Turf.js point-in-polygon filtering implemented in `lib/india-boundary.ts`. NASA FIRMS API wrapper with confidence normalization and CSV parsing in `lib/firms.ts`. Ingestion endpoint `/api/fires-sync` authored with `CRON_SECRET` protection and timeout configuration (`maxDuration: 60`). 25/25 automated unit tests pass in `pnpm test`, confirming that the Thailand regression point (14.52128, 99.91885) and border cross-bleed are strictly eliminated. Production build passes cleanly.
+**Current state**: Task P2.2 (Grid generation + severity scoring) is DONE. The 50 km true-kilometer grid generator is implemented in `lib/grid.ts`, producing 191 sovereign-clipped cells across the North India ROI (avg area 2,498.8 km², well within the ±5% target tolerance). The composite severity scoring formula from DATA_AND_ML §3 is implemented in `lib/severity.ts`, mapping log-dampened detection counts, normalized confidence (low=33, nominal=66, high=100), and mean FRP to a normalized 0.0–1.0 score and YlOrRd-7 color bucket (0–6). Ingestion endpoint `/api/fires-sync` is updated to generate the grid, bin detections, compute severity, and persist cells/detections. 69/69 automated unit tests pass in `pnpm test` (25 boundary/FIRMS tests + 44 grid/severity tests). TypeScript and ESLint pass with 0 errors and 0 warnings. Next.js production build passes cleanly.
 
 **Last session's results**:
-- Completed P1.2 (Prisma schema & client setup).
 - Completed P2.1 (FIRMS sync, India boundary clip, and 25 unit tests).
-- Automated test suite added (`pnpm test`).
+- Completed P2.2 (50km true-km grid generation, severity scoring, binning, and 44 unit tests).
+- Integrated grid generation and severity calculation into `/api/fires-sync`.
+- Production build passes with 0 errors.
 
 **Blockers**: Awaiting user's Neon `DATABASE_URL` in `.env` to execute live `prisma db push` / `prisma migrate dev`.
 
-**Immediate task**: P2.2 — Grid generation + severity scoring (`lib/grid.ts`, `lib/severity.ts`).
+**Immediate task**: P2.3 — Dashboard map rendering (Leaflet: `components/dashboard-map.tsx`, `components/grid-cell-layer.tsx`, `app/page.tsx`).
 
 **Next 3–5 tasks** (see §C for full IDs):
-1. P2.2 — Grid + severity scoring
-2. P2.3 — Dashboard map rendering (Leaflet)
-3. P2.4 — Snapped time slider
-4. P2.5 — Auth + incident workflow
-5. P2.6 — Search bar (Nominatim proxy)
+1. P2.3 — Dashboard map rendering (Leaflet)
+2. P2.4 — Snapped time slider
+3. P2.5 — Auth + incident workflow
+4. P2.6 — Search bar (Nominatim proxy)
+5. P3.1 — Error-matrix handling
 
-**Things to inspect first**: `docs/ARCHITECTURE.md` §2 (stack table) and §5 (DB schema), `docs/DATA_AND_ML.md` §1 (dataset register) — these carry the verified facts a build session needs before writing any code.
+**Things to inspect first**: `docs/FRONTEND_DESIGN.md` §5 (wireframes) and §7 (component tree), `docs/ARCHITECTURE.md` §3 (Leaflet dynamic import requirement with `ssr: false`).
 
-**Things NOT to redo**: do not re-debate RTI vs. stubble burning (decided, see HISTORY ADR-002). Do not re-verify FIRMS API basics (verified twice, live docs + real pull — see DATA_AND_ML §1.1–1.2). Do not reintroduce a rectangular/loose bbox as the final India filter (proven insufficient, see ADR-008).
+**Things NOT to redo**: do not re-debate RTI vs. stubble burning (decided, see HISTORY ADR-002). Do not re-verify FIRMS API basics (verified twice, live docs + real pull — see DATA_AND_ML §1.1–1.2). Do not reintroduce a rectangular/loose bbox as the final India filter (proven insufficient, see ADR-008). Do not import Leaflet directly on server components (must use `dynamic(..., { ssr: false })` per ARCHITECTURE §2/§3).
 
-**First command**: confirm the package manager is still **pnpm** (HISTORY ADR-011 — ask the user if this has changed), then `pnpm create next-app@latest stubblewatch --typescript --app` (flags PROPOSED, confirm current recommended flags at build time).
+**First command**: `pnpm add leaflet react-leaflet @types/leaflet` (run with `BypassSandbox: true` on Windows).
 
 ## B. Phase roadmap
 
@@ -51,7 +52,7 @@ All tasks: status **NOT STARTED** (nothing built yet).
 | P1.1 | Scaffold + deploy empty skeleton | MUST | P0.1 | `app/`, `package.json` | Public Vercel URL loads / local build passes | ✅ DONE — Next.js 16 + Tailwind v4 + TS verified [2026-10-31] |
 | P1.2 | Prisma schema + migration | MUST | P1.1 | `prisma/schema.prisma`, `lib/prisma.ts` | Schema validated, client generated; ready for Neon URL | ✅ SCHEMA & CLIENT READY (Awaiting Neon URL) [2026-10-31] |
 | P2.1 | FIRMS sync + India clip | MUST | P0.2, P1.2 | `lib/firms.ts`, `lib/india-boundary.ts`, `app/api/fires-sync/route.ts` | Thailand regression point (14.52128, 99.91885) does NOT appear in stored `Detection` rows after a sync | ✅ DONE — 25 unit tests pass, Thailand point clipped [2026-10-31] |
-| P2.2 | Grid + severity | MUST | P2.1 | `lib/grid.ts`, `lib/severity.ts` | `GridCell` rows have area ≈2500km² and a severity score | Inspect sample rows |
+| P2.2 | Grid + severity | MUST | P2.1 | `lib/grid.ts`, `lib/severity.ts` | `GridCell` rows have area ≈2500km² and a severity score | ✅ DONE — 191 cells generated, avg area 2499km² (within 0.05%), 44/44 tests pass [2026-10-31] |
 | P2.3 | Dashboard map rendering | MUST | P2.2 | `components/dashboard-map.tsx`, `components/grid-cell-layer.tsx` | Grid renders colored, inside India boundary only | Visual check (FR-3) |
 | P2.4 | Snapped time slider | MUST | P2.3 | `components/time-slider.tsx` | Ticks match real `acq_time` clusters from that day's data, no interpolated positions | Compare ticks to DB query |
 | P2.5 | Auth + incident workflow | MUST | P1.2 | `lib/auth.ts`, `app/login/page.tsx`, `app/api/incidents/*` | Cross-district access denied server-side | Attempt cross-district action as a test user |
@@ -65,7 +66,7 @@ All tasks: status **NOT STARTED** (nothing built yet).
 | Requirement | Test type | How/where | Status |
 |---|---|---|---|
 | FR-1 (India clip) | Unit | Point-in-polygon on known in/out coordinates (incl. the Thailand regression point) | ✅ PASSED (25 tests in `tests/boundary-and-firms.test.ts`) |
-| FR-2 (grid area) | Unit | Assert generated cell polygon area ≈ 2500km² | PROPOSED, not written |
+| FR-2 (grid area) | Unit | Assert generated cell polygon area ≈ 2500km² | ✅ PASSED (44 tests in `tests/grid-and-severity.test.ts`) |
 | FR-5 (slider ticks) | Manual | Compare rendered ticks to raw `acq_time` distinct clusters | PROPOSED |
 | FR-7 (district scoping) | Integration | Attempt cross-district API call as a non-admin test user, expect 403 | PROPOSED, not written |
 
@@ -100,3 +101,4 @@ All tasks: status **NOT STARTED** (nothing built yet).
 - **2026-10-31 00:18 IST** — Task P1.1 complete. Next.js 16 App Router scaffolded with TypeScript, Tailwind CSS v4, and ESLint. Design tokens from FRONTEND_DESIGN §3 mapped to theme variables in `app/globals.css`. Walking skeleton shell in `app/page.tsx`. Build and lint pass with 0 errors.
 - **2026-10-31 18:47 IST** — Task P1.2 complete. Prisma v6.19.3 installed. All 6 models (`District`, `User`, `GridCell`, `Detection`, `Incident`, `IncidentStatusLog`) authored with relations and indexes per ARCHITECTURE §5. Prisma singleton configured in `lib/prisma.ts`. Schema validated and Prisma client generated. Verified `tsc --noEmit` and `next build` pass cleanly. Awaiting user's live Neon connection string in `.env`.
 - **2026-10-31 18:57 IST** — Task P2.1 complete. DataMeet Census 2011 / Survey of India (SOI) boundary downloaded, simplified to 443KB (96.3% reduction with ~500m precision), and stored at `public/data/india-boundary.geojson`. Point-in-polygon clipping utility authored in `lib/india-boundary.ts`. NASA FIRMS API client with confidence normalization and CSV parser in `lib/firms.ts`. Route `/api/fires-sync` authored with `CRON_SECRET` authorization. 25 unit tests authored and verified (`pnpm test`), confirming Thailand regression point (14.52128, 99.91885) and border cross-bleed are clipped out.
+- **2026-10-31 19:10 IST** — Task P2.2 complete. 50 km true-kilometer grid generator authored in `lib/grid.ts`, generating 191 cells over North India ROI with geodesic area calibrated to 2498.8 km² (within 0.05% of 2500 km² target, compensating for ~30°N spherical convergence). Composite severity scoring formula authored in `lib/severity.ts`, implementing log-dampened detection counts, normalized confidence (low=33, nominal=66, high=100), and mean FRP mapped to 0.0–1.0 scores and YlOrRd-7 color buckets (0–6). Updated `/api/fires-sync` to bin detections into cells, compute severity, and prepare relational `GridCell` persistence. 44 new unit tests authored (`tests/grid-and-severity.test.ts`), bringing total automated test suite to 69/69 passing tests in `pnpm test`. ESLint, TypeScript, and `next build` pass with 0 errors.

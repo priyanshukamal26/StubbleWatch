@@ -82,6 +82,13 @@ Not chosen for novelty of detection — the detection data is identical to what 
 - **Trade-offs**: Pre-filtering points with point-in-polygon requires spatial geometry computation in CPU memory (~5ms for 1,500 points); we optimized this with an initial outer-bounding-envelope check that rejects distant coordinates in O(1) time.
 - **Interviewer follow-up**: *"Why couldn't you just use standard Natural Earth or US State Department LSIB boundary files?"* — International boundary files often mark Jammu & Kashmir, Aksai Chin, and Arunachal Pradesh as disputed or non-Indian territory. StubbleWatch uses DataMeet Census 2011 / Survey of India dissolved district data that strictly reflects India's official cartographic sovereign claim.
 
+### Explain-it: Task P2.2 (Grid Generation & Severity Scoring)
+- **What we built**: True-kilometer 50 km grid generator in `lib/grid.ts` producing 191 cells over the North India ROI (avg area 2,499 km²), spatial point-in-cell binning, composite severity calculator in `lib/severity.ts`, and 44 unit tests.
+- **Why this way**: Naive degree grids (e.g. 0.5° × 0.5°) distort heavily with latitude because lines of longitude converge toward the poles (~96.5 km/deg at 30°N vs 111 km/deg at the equator). Generating true-km geodesic polygons ensures every administrative monitoring unit represents an equal surface area on Earth.
+- **How it works in plain English**: Turf.js generates a square grid calibrated to 2,500 km² per cell and discards cells outside India. Each fire point is assigned to its cell polygon. The severity formula multiplies the log of fire count (to avoid disproportionate weight on overlapping satellite tracks) by average confidence and fire radiative power (FRP in MW), then maps the score to 7 standard color buckets.
+- **Trade-offs**: Used in-memory spatial binning O(cells × detections) instead of PostGIS `ST_Contains`: runs instantly in JavaScript (~10ms for 1,500 points) with zero database load and zero external database extension dependencies.
+- **Interviewer follow-up**: *"Why did you use `log(1 + detectionCount)` instead of raw count in the severity formula?"* — Raw detection count is biased by orbital swath geometry: polar-orbiting satellites overlap at higher latitudes, artificially multiplying detection counts for the same physical fire. Log dampening gives diminishing returns to count while letting physical intensity (FRP) and sensor confidence drive the severity tier.
+
 ## Honest limitations
 
 No ground-truth crop-fire label. Boundary-file source not yet formally verified (visual QA only, tracked as an open task). No real officer-identity verification layer beyond basic auth. Full incident audit history is SHOULD, not guaranteed MVP.

@@ -6,7 +6,10 @@
 import { NextRequest, NextResponse } from "next/server";
 import { fetchFirmsDetections, NORTH_INDIA_BBOX, INDIA_BROAD_BBOX, RawFireDetection } from "@/lib/firms";
 import { isInsideIndia } from "@/lib/india-boundary";
+import { generateNorthIndiaGrid, binDetectionsIntoCells } from "@/lib/grid";
+import { scoreCells } from "@/lib/severity";
 import { prisma } from "@/lib/prisma";
+import type { Prisma } from "@prisma/client";
 
 // Safe execution timeout budget on Vercel Hobby (up to 300s supported per ADR-014)
 export const maxDuration = 60;
@@ -69,24 +72,46 @@ export async function POST(request: NextRequest) {
       }
     }
 
-    // 5. Database persistence (if database is connected)
-    let savedCount = 0;
+    // 5. Grid generation & severity scoring (SPEC FR-2, DATA_AND_ML §2, §3)
+    const grid = generateNorthIndiaGrid();
+    const binnedCells = binDetectionsIntoCells(grid, clippedDetections);
+    const scoredCells = scoreCells(binnedCells);
+    const activeCells = scoredCells.filter((c) => c.detectionCount > 0);
+
+    // 6. Database persistence (if database is connected)
+    let savedCellsCount = 0;
+    let savedDetectionsCount = 0;
     let dbStatus = "skipped_or_pending";
 
     try {
-      if (clippedDetections.length > 0) {
-        // Batch insert detections
-        const created = await prisma.detection.createMany({
-          data: clippedDetections.map((d) => ({
-            latitude: d.latitude,
-            longitude: d.longitude,
-            frp: d.frp,
-            confidenceNormalized: d.confidenceNormalized,
-            satellite: d.satellite,
-            acqDatetime: d.acqDatetime,
-          })),
-        });
-        savedCount = created.count;
+      if (activeCells.length > 0) {
+        for (const cell of activeCells) {
+          const passTime = cell.detections[0]?.acqDatetime ?? new Date();
+          const sat = cell.detections[0]?.satellite ?? "Combined";
+
+          await prisma.gridCell.create({
+            data: {
+              geometry: cell.geometry as unknown as Prisma.InputJsonValue,
+              passTimestamp: passTime,
+              satellite: sat,
+              detectionCount: cell.detectionCount,
+              maxFrp: cell.maxFrp,
+              severityScore: cell.severityScore,
+              detections: {
+                create: cell.detections.map((d) => ({
+                  latitude: d.latitude,
+                  longitude: d.longitude,
+                  frp: d.frp,
+                  confidenceNormalized: d.confidenceNormalized,
+                  satellite: d.satellite,
+                  acqDatetime: d.acqDatetime,
+                })),
+              },
+            },
+          });
+          savedCellsCount++;
+          savedDetectionsCount += cell.detectionCount;
+        }
         dbStatus = "synced";
       }
     } catch (dbError) {
@@ -103,7 +128,11 @@ export async function POST(request: NextRequest) {
       totalFetched: rawDetections.length,
       insideIndiaCount: clippedDetections.length,
       clippedOutsideIndiaCount: nonIndiaCount,
-      savedToDatabase: savedCount,
+      gridCellsTotal: scoredCells.length,
+      activeGridCellsCount: activeCells.length,
+      maxSeverityScore: activeCells.length > 0 ? Math.max(...activeCells.map((c) => c.severityScore)) : 0,
+      savedCellsCount,
+      savedDetectionsCount,
       dbStatus,
     });
   } catch (error) {
@@ -117,3 +146,4 @@ export async function POST(request: NextRequest) {
     );
   }
 }
+
