@@ -1,10 +1,84 @@
+"use client";
+
+// StubbleWatch Dashboard Page
+// Interactive North India satellite fire monitoring dashboard.
+// Architecture reference: docs/ARCHITECTURE.md §1.2, §3
+// Design reference: docs/FRONTEND_DESIGN.md §3, §4, §5
+
+import dynamic from "next/dynamic";
+import { useState, useEffect } from "react";
+import type { DashboardGridCell } from "@/components/grid-cell-layer";
+import { SEVERITY_HEX, severityToBucket } from "@/lib/severity";
+
+// Leaflet map must be dynamically imported with ssr: false (ADR-010 / ARCHITECTURE §2)
+const DashboardMap = dynamic(() => import("@/components/dashboard-map"), {
+  ssr: false,
+  loading: () => (
+    <div className="flex h-full min-h-[460px] w-full flex-col items-center justify-center rounded-lg border border-[var(--border-subtle)] bg-slate-50 dark:bg-slate-900/50 p-8 text-center animate-pulse">
+      <div className="h-10 w-10 rounded-full border-2 border-brand-600 border-t-transparent animate-spin mb-3" />
+      <p className="text-sm font-medium text-[var(--text-primary)]">
+        Loading Satellite Observation Grid...
+      </p>
+      <p className="text-xs text-[var(--text-secondary)] mt-1">
+        Preparing 50km true-km cells clipped to Survey of India boundary
+      </p>
+    </div>
+  ),
+});
+
 export default function DashboardPage() {
+  const [cells, setCells] = useState<DashboardGridCell[]>([]);
+  const [selectedCell, setSelectedCell] = useState<DashboardGridCell | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [dataSource, setDataSource] = useState<string>("loading");
+
+  // Fetch grid cells from API
+  useEffect(() => {
+    async function loadGrid() {
+      try {
+        setLoading(true);
+        const res = await fetch("/api/grid?pass=latest");
+        if (!res.ok) {
+          throw new Error(`Failed to load grid data: HTTP ${res.status}`);
+        }
+        const data = await res.json();
+        setCells(data.cells || []);
+        setDataSource(data.source || "api");
+
+        // Pre-select the highest severity cell if any fires exist
+        const activeCells = (data.cells || []).filter((c: DashboardGridCell) => c.detectionCount > 0);
+        if (activeCells.length > 0) {
+          const topCell = [...activeCells].sort((a, b) => b.severityScore - a.severityScore)[0];
+          setSelectedCell(topCell);
+        }
+      } catch (err) {
+        console.error("Grid load error:", err);
+        setError((err as Error).message);
+      } finally {
+        setLoading(false);
+      }
+    }
+
+    loadGrid();
+  }, []);
+
+  // Compute aggregate stats across the ROI
+  const activeCells = cells.filter((c) => c.detectionCount > 0);
+  const totalDetections = activeCells.reduce((sum, c) => sum + c.detectionCount, 0);
+  const maxFrpObserved = activeCells.length > 0 ? Math.max(...activeCells.map((c) => c.maxFrp)) : 0;
+
+  // Top severity cells for the parallel accessible list (FRONTEND_DESIGN §4)
+  const topCells = [...activeCells]
+    .sort((a, b) => b.severityScore - a.severityScore)
+    .slice(0, 5);
+
   return (
     <div className="flex min-h-screen flex-col bg-[var(--bg-primary)]">
       {/* Top Navigation Bar — FRONTEND_DESIGN §2 */}
       <header className="sticky top-0 z-30 flex h-14 items-center justify-between border-b border-[var(--border-subtle)] bg-[var(--bg-surface)] px-4 sm:px-6">
         <div className="flex items-center gap-3">
-          <div className="flex h-8 w-8 items-center justify-center rounded bg-brand-600 text-white font-semibold text-sm">
+          <div className="flex h-8 w-8 items-center justify-center rounded bg-brand-600 text-white font-semibold text-sm shadow-xs">
             SW
           </div>
           <div>
@@ -12,138 +86,267 @@ export default function DashboardPage() {
               StubbleWatch
             </h1>
             <p className="text-xs text-[var(--text-secondary)]">
-              North India Fire Monitoring · Walking Skeleton
+              North India Satellite Fire Monitor · 50km Grid
             </p>
           </div>
         </div>
 
         <div className="flex items-center gap-3">
           <div className="hidden sm:flex items-center gap-2 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-primary)] px-3 py-1 text-xs">
-            <span className="h-2 w-2 rounded-full bg-semantic-success" />
+            <span className="h-2 w-2 rounded-full bg-semantic-success animate-pulse" />
             <span className="font-medium text-[var(--text-secondary)]">
-              Pipeline: Ready
+              {dataSource === "database" ? "Postgres Sync" : "In-Memory Demonstration"}
             </span>
           </div>
 
           <div className="flex items-center gap-2 text-xs text-[var(--text-secondary)]">
             <span className="rounded bg-brand-100 dark:bg-brand-950 px-2 py-0.5 font-medium text-brand-700 dark:text-brand-300">
-              Demo Mode
+              District: Punjab & ROI
             </span>
           </div>
         </div>
       </header>
 
-      {/* Main Workspace — Walking Skeleton Layout */}
-      <main className="flex flex-1 flex-col p-4 sm:p-6 lg:p-8">
-        <div className="mx-auto flex w-full max-w-7xl flex-1 flex-col gap-6">
-          {/* Status Banner */}
-          <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5 shadow-xs">
-            <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-              <div>
-                <h2 className="text-base font-medium text-[var(--text-primary)]">
-                  System Architecture & Walking Skeleton
-                </h2>
-                <p className="text-xs text-[var(--text-secondary)] mt-0.5">
-                  Phase 1 Walking Skeleton: App Router, Tailwind Design Tokens, and Vercel Serverless pipeline ready.
-                </p>
+      {/* Main Workspace */}
+      <main className="flex flex-1 flex-col p-3 sm:p-5 lg:p-6">
+        <div className="mx-auto flex w-full max-w-7xl flex-1 flex-col gap-4 sm:gap-6">
+          {/* Quick Metrics Bar — FRONTEND_DESIGN §5 */}
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+            <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-3 sm:p-4">
+              <span className="text-[11px] font-medium uppercase tracking-wider text-[var(--text-secondary)]">
+                Active Fire Cells
+              </span>
+              <div className="mt-1 flex items-baseline gap-2">
+                <span className="font-mono text-xl sm:text-2xl font-semibold text-[var(--text-primary)]">
+                  {loading ? "..." : activeCells.length}
+                </span>
+                <span className="text-xs text-[var(--text-secondary)]">/ {cells.length || 191}</span>
               </div>
-              <div className="flex items-center gap-2">
-                <span className="tabular-nums text-xs font-mono text-[var(--text-secondary)]">
-                  v0.1.0-alpha
+            </div>
+
+            <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-3 sm:p-4">
+              <span className="text-[11px] font-medium uppercase tracking-wider text-[var(--text-secondary)]">
+                Observed Fires
+              </span>
+              <div className="mt-1 flex items-baseline gap-2">
+                <span className="font-mono text-xl sm:text-2xl font-semibold text-brand-700 dark:text-brand-400">
+                  {loading ? "..." : totalDetections}
+                </span>
+                <span className="text-xs text-[var(--text-secondary)]">detections</span>
+              </div>
+            </div>
+
+            <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-3 sm:p-4">
+              <span className="text-[11px] font-medium uppercase tracking-wider text-[var(--text-secondary)]">
+                Peak Fire Radiative Power
+              </span>
+              <div className="mt-1 flex items-baseline gap-2">
+                <span className="font-mono text-xl sm:text-2xl font-semibold text-semantic-danger">
+                  {loading ? "..." : maxFrpObserved.toFixed(1)}
+                </span>
+                <span className="text-xs text-[var(--text-secondary)]">MW</span>
+              </div>
+            </div>
+
+            <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-3 sm:p-4">
+              <span className="text-[11px] font-medium uppercase tracking-wider text-[var(--text-secondary)]">
+                Cartographic Scope
+              </span>
+              <div className="mt-1 flex items-baseline gap-2">
+                <span className="text-xs sm:text-sm font-medium text-[var(--text-primary)]">
+                  Survey of India (SOI)
                 </span>
               </div>
+              <span className="text-[10px] text-brand-600 block mt-0.5">Sovereign Boundary Clipped</span>
             </div>
           </div>
 
-          {/* Grid Layout for Map Placeholder and Inspection Queue */}
-          <div className="grid flex-1 grid-cols-1 gap-6 lg:grid-cols-3">
-            {/* Map Area Placeholder (Leaflet in P2.3) */}
+          {/* Grid Layout: Map Viewport + Cell Detail Panel */}
+          <div className="grid flex-1 grid-cols-1 gap-4 lg:grid-cols-3">
+            {/* Map Area — Leaflet Component with GeoJSON Grid */}
             <section
               aria-label="Satellite Fire Observation Map"
-              className="flex flex-col rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-6 lg:col-span-2 min-h-[360px] justify-between"
+              className="flex flex-col rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-3 sm:p-4 lg:col-span-2 min-h-[480px] lg:min-h-[560px]"
             >
-              <div>
-                <div className="flex items-center justify-between border-b border-[var(--border-subtle)] pb-3">
-                  <h3 className="text-xs font-semibold uppercase tracking-wider text-[var(--text-secondary)]">
-                    Satellite Observation Grid (50km)
-                  </h3>
-                  <span className="text-xs text-brand-600 font-medium">
-                    Boundary: India SOI Polygon Clip
+              <div className="flex items-center justify-between border-b border-[var(--border-subtle)] pb-2.5 mb-3">
+                <div className="flex items-center gap-2">
+                  <h2 className="text-xs font-semibold uppercase tracking-wider text-[var(--text-secondary)]">
+                    Satellite Observation Map
+                  </h2>
+                  <span className="text-[11px] text-brand-600 font-medium">
+                    · 50km True-km Grid
                   </span>
                 </div>
-                <div className="mt-8 flex flex-col items-center justify-center text-center p-8">
-                  <div className="h-12 w-12 rounded-full bg-brand-50 dark:bg-brand-950 flex items-center justify-center text-brand-600 mb-3">
-                    <svg
-                      className="h-6 w-6"
-                      fill="none"
-                      viewBox="0 0 24 24"
-                      stroke="currentColor"
-                      aria-hidden="true"
-                    >
-                      <path
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                        strokeWidth={1.5}
-                        d="M9 20l-5.447-2.724A1 1 0 013 16.382V5.618a1 1 0 011.447-.894L9 7m0 13l6-3m-6 3V7m6 10l4.553 2.276A1 1 0 0021 18.382V7.618a1 1 0 00-.553-.894L15 4m0 13V4m0 0L9 7"
-                      />
-                    </svg>
-                  </div>
-                  <p className="text-sm font-medium text-[var(--text-primary)]">
-                    Leaflet Map Viewport Container
-                  </p>
-                  <p className="mt-1 max-w-sm text-xs text-[var(--text-secondary)]">
-                    Scheduled for Phase 2 (P2.3). Displays true-km 50km cells over Punjab, Haryana, UP, and Rajasthan clipped strictly to official Indian sovereign territory.
-                  </p>
+                <div className="text-xs text-[var(--text-secondary)]">
+                  <span className="font-mono text-[11px]">72.5°E–81.5°E, 26.5°N–33.5°N</span>
                 </div>
               </div>
 
-              {/* Discrete Pass Slider Placeholder (P2.4) */}
-              <div className="rounded-md border border-[var(--border-subtle)] bg-[var(--bg-primary)] p-3 text-xs text-[var(--text-secondary)]">
-                <div className="flex items-center justify-between">
-                  <span className="font-medium text-[var(--text-primary)]">
-                    Discrete Satellite-Pass Timeline
-                  </span>
-                  <span className="tabular-nums">
-                    Passes: NOAA-20 · NOAA-21 · MODIS Aqua/Terra
+              {/* Map Container */}
+              <div className="flex-1 w-full relative min-h-[400px]">
+                {error ? (
+                  <div className="flex h-full w-full flex-col items-center justify-center p-6 text-center">
+                    <p className="text-sm font-semibold text-semantic-danger">Map Data Loading Error</p>
+                    <p className="text-xs text-[var(--text-secondary)] mt-1">{error}</p>
+                  </div>
+                ) : (
+                  <DashboardMap
+                    cells={cells}
+                    selectedCellId={selectedCell?.id}
+                    onSelectCell={(cell) => setSelectedCell(cell)}
+                    className="w-full h-full min-h-[400px]"
+                  />
+                )}
+              </div>
+
+              {/* Satellite Pass Timeline Bar — Precursor for P2.4 */}
+              <div className="mt-3 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-primary)] p-2.5 text-xs text-[var(--text-secondary)]">
+                <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1">
+                  <div className="flex items-center gap-2">
+                    <span className="h-2 w-2 rounded-full bg-brand-600" />
+                    <span className="font-medium text-[var(--text-primary)]">
+                      Pass Cluster: NOAA-20 (08:28 UTC) · NOAA-21 (07:31 UTC) · MODIS (10:45 UTC)
+                    </span>
+                  </div>
+                  <span className="text-[11px] text-slate-500">
+                    Discrete Satellite Snapshot
                   </span>
                 </div>
               </div>
             </section>
 
-            {/* Sidebar / Incident Queue Placeholder */}
+            {/* Sidebar: Cell Detail Drawer & Incident Action Queue */}
             <aside
-              aria-label="District Incident Queue"
-              className="flex flex-col rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-6 justify-between"
+              aria-label="Selected Cell Inspection"
+              className="flex flex-col rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4 sm:p-5 justify-between gap-4"
             >
               <div>
                 <div className="flex items-center justify-between border-b border-[var(--border-subtle)] pb-3">
                   <h3 className="text-xs font-semibold uppercase tracking-wider text-[var(--text-secondary)]">
-                    Incident Workflow
+                    Cell Inspection Panel
                   </h3>
-                  <span className="text-xs text-[var(--text-secondary)]">
-                    District Scope: Enforced
+                  <span className="text-xs text-brand-600 font-medium">
+                    {selectedCell ? selectedCell.id : "No Selection"}
                   </span>
                 </div>
 
-                <div className="mt-4 flex flex-col gap-3">
-                  <div className="rounded border border-[var(--border-subtle)] p-3 text-xs">
+                {selectedCell ? (
+                  <div className="mt-4 space-y-4">
+                    {/* Severity Badge */}
                     <div className="flex items-center justify-between">
-                      <span className="font-medium text-[var(--text-primary)]">
-                        Ludhiana West Grid #42
-                      </span>
-                      <span className="rounded bg-severity-5 px-1.5 py-0.5 text-[10px] font-semibold text-white">
-                        High FRP
-                      </span>
+                      <span className="text-xs text-[var(--text-secondary)]">Severity Level</span>
+                      <div className="flex items-center gap-2">
+                        <span
+                          className="h-3 w-3 rounded-full border border-black/20"
+                          style={{
+                            backgroundColor:
+                              SEVERITY_HEX[
+                                selectedCell.severityBucket ??
+                                  severityToBucket(selectedCell.severityScore)
+                              ],
+                          }}
+                        />
+                        <span className="font-semibold text-xs text-[var(--text-primary)]">
+                          Tier {(selectedCell.severityBucket ?? severityToBucket(selectedCell.severityScore)) + 1} of 7 ({(selectedCell.severityScore * 100).toFixed(0)}%)
+                        </span>
+                      </div>
                     </div>
-                    <p className="mt-1 text-[var(--text-secondary)]">
-                      Sample cell detection. Ready for Prisma database integration in Task P1.2.
+
+                    {/* Stats Grid */}
+                    <div className="grid grid-cols-2 gap-2.5">
+                      <div className="rounded-md border border-[var(--border-subtle)] bg-[var(--bg-primary)] p-2.5">
+                        <span className="text-[10px] uppercase text-[var(--text-secondary)] block">Fires Detected</span>
+                        <span className="font-mono text-lg font-semibold text-[var(--text-primary)]">
+                          {selectedCell.detectionCount}
+                        </span>
+                      </div>
+                      <div className="rounded-md border border-[var(--border-subtle)] bg-[var(--bg-primary)] p-2.5">
+                        <span className="text-[10px] uppercase text-[var(--text-secondary)] block">Peak FRP</span>
+                        <span className="font-mono text-lg font-semibold text-semantic-danger">
+                          {selectedCell.maxFrp.toFixed(1)} <span className="text-xs font-normal">MW</span>
+                        </span>
+                      </div>
+                    </div>
+
+                    {/* Coordinates */}
+                    {selectedCell.centerLat && selectedCell.centerLng && (
+                      <div className="rounded-md border border-[var(--border-subtle)] p-2.5 text-xs">
+                        <span className="text-[10px] uppercase text-[var(--text-secondary)] block mb-1">
+                          Cell Center (Approx)
+                        </span>
+                        <span className="font-mono text-[11px] text-[var(--text-primary)]">
+                          {selectedCell.centerLat.toFixed(2)}°N, {selectedCell.centerLng.toFixed(2)}°E
+                        </span>
+                      </div>
+                    )}
+
+                    {/* Action button for Incident Workflow (P2.5) */}
+                    <div className="pt-2">
+                      <button
+                        type="button"
+                        onClick={() => alert(`Incident creation for ${selectedCell.id} will be connected in Task P2.5 (Auth + Incident Workflow).`)}
+                        className="w-full rounded-md bg-brand-600 px-3.5 py-2 text-xs font-medium text-white shadow-xs hover:bg-brand-700 focus:outline-hidden focus:ring-2 focus:ring-brand-500 transition-colors cursor-pointer"
+                      >
+                        Create District Incident
+                      </button>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="mt-8 flex flex-col items-center justify-center text-center p-4">
+                    <p className="text-xs text-[var(--text-secondary)]">
+                      Click any grid cell on the map to inspect its fire detections and severity score.
                     </p>
                   </div>
-                </div>
+                )}
+
+                {/* Parallel Accessible Cell List (FRONTEND_DESIGN §4) */}
+                {topCells.length > 0 && (
+                  <div className="mt-6 border-t border-[var(--border-subtle)] pt-4">
+                    <h4 className="text-[11px] font-semibold uppercase tracking-wider text-[var(--text-secondary)] mb-2">
+                      Highest Severity Cells (Priority)
+                    </h4>
+                    <div className="space-y-1.5" role="list">
+                      {topCells.map((cell) => {
+                        const bucket = cell.severityBucket ?? severityToBucket(cell.severityScore);
+                        const isCurrent = selectedCell?.id === cell.id;
+                        return (
+                          <button
+                            key={cell.id}
+                            type="button"
+                            onClick={() => setSelectedCell(cell)}
+                            className={`w-full flex items-center justify-between p-2 rounded text-xs transition-colors cursor-pointer ${
+                              isCurrent
+                                ? "bg-brand-50 dark:bg-brand-950/60 border border-brand-500 font-medium"
+                                : "hover:bg-[var(--bg-primary)] border border-transparent"
+                            }`}
+                          >
+                            <div className="flex items-center gap-2">
+                              <span
+                                className="h-2.5 w-2.5 rounded-full"
+                                style={{ backgroundColor: SEVERITY_HEX[bucket] }}
+                              />
+                              <span className="font-mono text-[11px] text-[var(--text-primary)]">{cell.id}</span>
+                            </div>
+                            <div className="flex items-center gap-2 text-[11px]">
+                              <span className="font-mono text-slate-600 dark:text-slate-400">
+                                {cell.detectionCount} fires
+                              </span>
+                              <span className="font-mono font-medium text-semantic-danger">
+                                {cell.maxFrp.toFixed(1)} MW
+                              </span>
+                            </div>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
               </div>
 
-              <div className="border-t border-[var(--border-subtle)] pt-3 text-[11px] text-[var(--text-secondary)]">
-                Secured District Nodal Officer Context
+              {/* Status Footer */}
+              <div className="border-t border-[var(--border-subtle)] pt-3 text-[11px] text-[var(--text-secondary)] flex items-center justify-between">
+                <span>District Nodal Officer</span>
+                <span className="font-mono text-[10px]">P2.3 Verified</span>
               </div>
             </aside>
           </div>

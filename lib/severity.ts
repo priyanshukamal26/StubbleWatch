@@ -87,6 +87,17 @@ export const SEVERITY_COLORS = [
   "var(--color-sev-7)", // bucket 6 — darkest red
 ] as const;
 
+// YlOrRd-7 hex color values for direct Leaflet map canvas rendering (ColorBrewer sequential)
+export const SEVERITY_HEX = [
+  "#ffffb2", // bucket 0 — lightest yellow
+  "#fed976", // bucket 1
+  "#feb24c", // bucket 2
+  "#fd8d3c", // bucket 3
+  "#fc4e2a", // bucket 4
+  "#e31a1c", // bucket 5
+  "#b10026", // bucket 6 — darkest red
+] as const;
+
 /**
  * Computes severity scores for an array of binned grid cells.
  *

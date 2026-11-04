@@ -89,6 +89,13 @@ Not chosen for novelty of detection — the detection data is identical to what 
 - **Trade-offs**: Used in-memory spatial binning O(cells × detections) instead of PostGIS `ST_Contains`: runs instantly in JavaScript (~10ms for 1,500 points) with zero database load and zero external database extension dependencies.
 - **Interviewer follow-up**: *"Why did you use `log(1 + detectionCount)` instead of raw count in the severity formula?"* — Raw detection count is biased by orbital swath geometry: polar-orbiting satellites overlap at higher latitudes, artificially multiplying detection counts for the same physical fire. Log dampening gives diminishing returns to count while letting physical intensity (FRP) and sensor confidence drive the severity tier.
 
+### Explain-it: Task P2.3 (Dashboard Map Rendering with Leaflet)
+- **What we built**: Interactive Leaflet map container (`components/dashboard-map.tsx`), grid cell polygon layer (`components/grid-cell-layer.tsx`), grid API route (`app/api/grid/route.ts`), and dashboard shell (`app/page.tsx`).
+- **Why this way**: Leaflet is lightweight (~40KB gzip vs ~200KB+ for MapLibre/Mapbox), has no proprietary token requirement or credit-card dependencies, and effortlessly renders flat 2D GeoJSON polygon overlays.
+- **How it works in plain English**: Leaflet accesses browser-only DOM globals like `window` and `document`. In Next.js SSR, running this on the server causes a crash, so we dynamically import the map with `ssr: false`. The map renders a clean Carto Positron basemap, overlays the official Survey of India sovereign boundary, and shades 191 cells using ColorBrewer YlOrRd-7 sequential fills.
+- **Trade-offs**: Chose GeoJSON SVG vector rendering over raster tile generation or WebGL: at ~190 cells, SVG DOM nodes render at a crisp 60fps without the build and maintenance complexity of a tile-server pipeline.
+- **Interviewer follow-up**: *"Why did you dynamically import the map with `ssr: false` instead of using standard Next.js server components?"* — Leaflet directly manipulates browser DOM elements and reads `window.navigator` during module initialization. Attempting server-side rendering results in `ReferenceError: window is not defined`. Dynamic client loading with a fallback loading skeleton prevents hydration mismatches and guarantees zero-crash SSR.
+
 ## Honest limitations
 
 No ground-truth crop-fire label. Boundary-file source not yet formally verified (visual QA only, tracked as an open task). No real officer-identity verification layer beyond basic auth. Full incident audit history is SHOULD, not guaranteed MVP.
