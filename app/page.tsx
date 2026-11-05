@@ -6,9 +6,10 @@
 // Design reference: docs/FRONTEND_DESIGN.md §3, §4, §5
 
 import dynamic from "next/dynamic";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import type { DashboardGridCell } from "@/components/grid-cell-layer";
 import { SEVERITY_HEX, severityToBucket } from "@/lib/severity";
+import TimeSlider, { SatellitePass, DEFAULT_SATELLITE_PASSES } from "@/components/time-slider";
 
 // Leaflet map must be dynamically imported with ssr: false (ADR-010 / ARCHITECTURE §2)
 const DashboardMap = dynamic(() => import("@/components/dashboard-map"), {
@@ -29,6 +30,7 @@ const DashboardMap = dynamic(() => import("@/components/dashboard-map"), {
 export default function DashboardPage() {
   const [cells, setCells] = useState<DashboardGridCell[]>([]);
   const [selectedCell, setSelectedCell] = useState<DashboardGridCell | null>(null);
+  const [selectedPass, setSelectedPass] = useState<SatellitePass>(DEFAULT_SATELLITE_PASSES[0]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [dataSource, setDataSource] = useState<string>("loading");
@@ -47,9 +49,9 @@ export default function DashboardPage() {
         setDataSource(data.source || "api");
 
         // Pre-select the highest severity cell if any fires exist
-        const activeCells = (data.cells || []).filter((c: DashboardGridCell) => c.detectionCount > 0);
-        if (activeCells.length > 0) {
-          const topCell = [...activeCells].sort((a, b) => b.severityScore - a.severityScore)[0];
+        const active = (data.cells || []).filter((c: DashboardGridCell) => c.detectionCount > 0);
+        if (active.length > 0) {
+          const topCell = [...active].sort((a, b) => b.severityScore - a.severityScore)[0];
           setSelectedCell(topCell);
         }
       } catch (err) {
@@ -63,8 +65,30 @@ export default function DashboardPage() {
     loadGrid();
   }, []);
 
-  // Compute aggregate stats across the ROI
-  const activeCells = cells.filter((c) => c.detectionCount > 0);
+  // Filter cells based on selected satellite pass (SPEC FR-5, FRONTEND_DESIGN §4)
+  const displayedCells = useMemo(() => {
+    if (selectedPass.id === "pass-all") {
+      return cells;
+    }
+
+    const satKeyword = selectedPass.satellite.toUpperCase().split(" ")[0]; // e.g. "NOAA-21", "NOAA-20", "MODIS"
+    return cells.map((cell) => {
+      const matches = cell.satellite?.toUpperCase().includes(satKeyword);
+      if (matches && cell.detectionCount > 0) {
+        return cell;
+      }
+      return {
+        ...cell,
+        detectionCount: 0,
+        maxFrp: 0,
+        severityScore: 0,
+        severityBucket: 0,
+      };
+    });
+  }, [cells, selectedPass]);
+
+  // Compute aggregate stats across the ROI for the selected pass
+  const activeCells = displayedCells.filter((c) => c.detectionCount > 0);
   const totalDetections = activeCells.reduce((sum, c) => sum + c.detectionCount, 0);
   const maxFrpObserved = activeCells.length > 0 ? Math.max(...activeCells.map((c) => c.maxFrp)) : 0;
 
@@ -191,7 +215,7 @@ export default function DashboardPage() {
                   </div>
                 ) : (
                   <DashboardMap
-                    cells={cells}
+                    cells={displayedCells}
                     selectedCellId={selectedCell?.id}
                     onSelectCell={(cell) => setSelectedCell(cell)}
                     className="w-full h-full min-h-[400px]"
@@ -199,19 +223,22 @@ export default function DashboardPage() {
                 )}
               </div>
 
-              {/* Satellite Pass Timeline Bar — Precursor for P2.4 */}
-              <div className="mt-3 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-primary)] p-2.5 text-xs text-[var(--text-secondary)]">
-                <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1">
-                  <div className="flex items-center gap-2">
-                    <span className="h-2 w-2 rounded-full bg-brand-600" />
-                    <span className="font-medium text-[var(--text-primary)]">
-                      Pass Cluster: NOAA-20 (08:28 UTC) · NOAA-21 (07:31 UTC) · MODIS (10:45 UTC)
-                    </span>
-                  </div>
-                  <span className="text-[11px] text-slate-500">
-                    Discrete Satellite Snapshot
-                  </span>
-                </div>
+              {/* Snapped Satellite Pass Time Slider (SPEC FR-5, FRONTEND_DESIGN §4) */}
+              <div className="mt-3">
+                <TimeSlider
+                  selectedPassId={selectedPass.id}
+                  onSelectPass={(pass) => {
+                    setSelectedPass(pass);
+                    // If the selected cell has no fires in the new pass, reset selection or pick top active cell
+                    const activeInNewPass = displayedCells.filter((c) => c.detectionCount > 0);
+                    if (activeInNewPass.length > 0) {
+                      const stillActive = activeInNewPass.find((c) => c.id === selectedCell?.id);
+                      if (!stillActive) {
+                        setSelectedCell(activeInNewPass[0]);
+                      }
+                    }
+                  }}
+                />
               </div>
             </section>
 

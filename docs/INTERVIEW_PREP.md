@@ -96,6 +96,13 @@ Not chosen for novelty of detection — the detection data is identical to what 
 - **Trade-offs**: Chose GeoJSON SVG vector rendering over raster tile generation or WebGL: at ~190 cells, SVG DOM nodes render at a crisp 60fps without the build and maintenance complexity of a tile-server pipeline.
 - **Interviewer follow-up**: *"Why did you dynamically import the map with `ssr: false` instead of using standard Next.js server components?"* — Leaflet directly manipulates browser DOM elements and reads `window.navigator` during module initialization. Attempting server-side rendering results in `ReferenceError: window is not defined`. Dynamic client loading with a fallback loading skeleton prevents hydration mismatches and guarantees zero-crash SSR.
 
+### Explain-it: Task P2.4 (Snapped Satellite-Pass Time Slider)
+- **What we built**: Discrete satellite-pass slider component in `components/time-slider.tsx`, 22 unit tests in `tests/time-slider.test.ts`, and live pass-filtering integration on the dashboard map in `app/page.tsx`.
+- **Why this way**: Low Earth Orbit (LEO) polar-orbiting satellites do not provide a continuous video stream; they scan a specific region of Earth only during discrete overpasses (~4–6 times per day). A continuous time slider would falsely imply real-time or interpolated fire data between passes.
+- **How it works in plain English**: The slider snaps strictly to verified overpass clusters (NOAA-21 morning at 07:31 UTC, NOAA-20 at 08:28 UTC, NOAA-21 orbital overlap at 09:11 UTC, and MODIS Aqua at 10:45 UTC). Each tick node's diameter scales with detection volume, colored by satellite (teal for MODIS, tan for NOAA-20, slate-blue for NOAA-21), with full keyboard arrow and Home/End support.
+- **Trade-offs**: Built a custom accessible slider instead of using an HTML `<input type="range">`: native range inputs don't natively support variable-radius nodes, discrete categorical ticks, or custom multi-attribute hover tooltips.
+- **Interviewer follow-up**: *"Why does NOAA-21 have two separate pass clusters (~07:31 UTC and ~09:11 UTC) only 1 hour and 40 minutes apart?"* — Earth rotates beneath polar-orbiting satellites (~100 min orbital period). At mid-latitudes like North India (~30°N), adjacent orbital swaths overlap at the edges, giving a primary full-swath pass followed by a partial edge-overlap pass on the next orbit.
+
 ## Honest limitations
 
 No ground-truth crop-fire label. Boundary-file source not yet formally verified (visual QA only, tracked as an open task). No real officer-identity verification layer beyond basic auth. Full incident audit history is SHOULD, not guaranteed MVP.
