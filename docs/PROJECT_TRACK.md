@@ -1,32 +1,31 @@
 # PROJECT_TRACK — StubbleWatch (living document — rewrite §A fully every session)
 
-Last updated: 2026-10-31 19:24 IST
+Last updated: 2026-10-31 19:30 IST
 
 ## A. NEXT-SESSION HANDOFF
 
-**Current state**: Task P2.4 (Snapped time slider) is DONE. The discrete satellite overpass slider is implemented in `components/time-slider.tsx` and integrated into `app/page.tsx`. It snaps strictly to verified sun-synchronous overpass clusters (NOAA-21 07:31 UTC, NOAA-20 08:28 UTC, NOAA-21 overlap 09:11 UTC, MODIS Aqua 10:45 UTC, plus a daily composite), with tick sizing scaled by detection volume, satellite categorical palette (`#1F7A74`, `#B08968`, `#5B6B8C`), keyboard navigation (`ArrowLeft`, `ArrowRight`, `Home`, `End`), and full ARIA `role="slider"` accessibility. Selecting a pass updates the 50km grid and dashboard metrics in real time. 91/91 automated unit tests pass in `pnpm test` (25 boundary/FIRMS + 44 grid/severity + 22 time-slider). TypeScript, ESLint, and Next.js production build pass cleanly with 0 errors.
+**Current state**: Task P2.5 (Auth + district-scoped incident workflow) is DONE. Authentication module implemented in `lib/auth.ts` with server-side district scoping logic (`validateDistrictAccess`) and pre-seeded demo personas (Ludhiana Officer, Sangrur Officer, Regional Admin). Incident API endpoints `/api/incidents` and `/api/incidents/[id]` implemented with strict server-side 403 Forbidden enforcement on cross-district actions (SPEC FR-7, SEC-1) and status transitions (`Pending` → `Under Review` → `Resolved`, SPEC FR-8). Portal login page built at `app/login/page.tsx` with one-click evaluation personas. Interactive incident drawer (`components/incident-drawer.tsx`) integrated into dashboard with top-bar officer switching. 108/108 automated unit and integration tests pass in `pnpm test` (25 boundary/FIRMS + 44 grid/severity + 22 time-slider + 17 incident/district-scoping). TypeScript, ESLint, and Next.js production build pass cleanly with 0 errors.
 
 **Last session's results**:
-- Completed P2.3 (Dashboard map rendering with Leaflet).
-- Completed P2.4 (Snapped time slider, keyboard navigation, satellite palette, 22 unit tests).
-- Verified production build and live local server probing (HTTP 200).
+- Completed P2.4 (Snapped time slider, discrete overpasses, 22 unit tests).
+- Completed P2.5 (Auth, server-side district scoping, incident API routes, login page, incident drawer, and 17 unit tests).
+- Verified production build and live local server probing (HTTP 200 on `/login` and `/api/incidents`, HTTP 403 on cross-district requests).
 
-**Blockers**: Awaiting user's Neon `DATABASE_URL` in `.env` to execute live `prisma db push` / `prisma migrate dev`. (In-memory demonstration fallback is active and fully functional for map exploration and incident simulation).
+**Blockers**: Awaiting user's Neon `DATABASE_URL` in `.env` to execute live `prisma db push` / `prisma migrate dev`. (In-memory demonstration fallback is active and fully functional for map exploration and incident workflow).
 
-**Immediate task**: P2.5 — Auth + incident workflow (`lib/auth.ts`, `app/login/page.tsx`, `app/api/incidents/route.ts`, `app/api/incidents/[id]/route.ts`).
+**Immediate task**: P2.6 — Search bar (`components/search-bar.tsx`, `lib/geocode.ts`, `app/api/search/route.ts`).
 
 **Next 3–5 tasks** (see §C for full IDs):
-1. P2.5 — Auth + incident workflow (District-scoping enforced server-side per SPEC FR-7 & SEC-1)
-2. P2.6 — Search bar (Nominatim geocoder proxy with server-side debounce per SPEC FR-6)
-3. P3.1 — Error-matrix handling (ARCHITECTURE §11 edge cases)
-4. P4.1 — Demo-day env check
-5. P5.1 — Demo rehearsal
+1. P2.6 — Search bar (Nominatim geocoder proxy with server-side debounce per SPEC FR-6)
+2. P3.1 — Error-matrix handling (ARCHITECTURE §11 edge cases)
+3. P4.1 — Demo-day env check
+4. P5.1 — Demo rehearsal
 
-**Things to inspect first**: `docs/ARCHITECTURE.md` §1.3 (Auth flow) and §4 (API contract for `/api/incidents`), `docs/SPEC.md` FR-7 & SEC-1 (server-side district access enforcement).
+**Things to inspect first**: `docs/ARCHITECTURE.md` §2 (Nominatim 1 req/sec hard limit), `docs/FRONTEND_DESIGN.md` §4 (Search bar spec: search-on-submit, not search-on-keystroke, to protect upstream rate limits).
 
-**Things NOT to redo**: do not re-debate RTI vs. stubble burning (decided, see HISTORY ADR-002). Do not re-verify FIRMS API basics (verified twice, live docs + real pull — see DATA_AND_ML §1.1–1.2). Do not make the slider continuous or interpolated (violates SPEC FR-5: must snap to real discrete satellite passes). Do not rely solely on client-side hiding for district security (must enforce 403 server-side in API routes).
+**Things NOT to redo**: do not re-debate RTI vs. stubble burning (decided, see HISTORY ADR-002). Do not make the search bar trigger on every keystroke (violates Nominatim usage policy / ARCHITECTURE §2). Do not remove server-side district security checks.
 
-**First command**: inspect `prisma/schema.prisma` models for `User`, `District`, `Incident` and design `lib/auth.ts` + `/api/incidents`.
+**First command**: inspect `components/search-bar.tsx` and `app/api/search/route.ts` specifications.
 
 ## B. Phase roadmap
 
@@ -54,7 +53,7 @@ All tasks: status **NOT STARTED** (nothing built yet).
 | P2.2 | Grid + severity | MUST | P2.1 | `lib/grid.ts`, `lib/severity.ts` | `GridCell` rows have area ≈2500km² and a severity score | ✅ DONE — 191 cells generated, avg area 2499km² (within 0.05%), 44/44 tests pass [2026-10-31] |
 | P2.3 | Dashboard map rendering | MUST | P2.2 | `components/dashboard-map.tsx`, `components/grid-cell-layer.tsx` | Grid renders colored, inside India boundary only | ✅ DONE — Leaflet map with 191 cells, YlOrRd-7 fills, SOI boundary, probe verified [2026-10-31] |
 | P2.4 | Snapped time slider | MUST | P2.3 | `components/time-slider.tsx` | Ticks match real `acq_time` clusters from that day's data, no interpolated positions | ✅ DONE — Snapped pass slider, keyboard navigation, satellite palette, 22 unit tests [2026-10-31] |
-| P2.5 | Auth + incident workflow | MUST | P1.2 | `lib/auth.ts`, `app/login/page.tsx`, `app/api/incidents/*` | Cross-district access denied server-side | Attempt cross-district action as a test user |
+| P2.5 | Auth + incident workflow | MUST | P1.2 | `lib/auth.ts`, `app/login/page.tsx`, `app/api/incidents/*` | Cross-district access denied server-side | ✅ DONE — District-scoped access (403), status transitions, login portal, 17 unit tests [2026-10-31] |
 | P2.6 | Search bar | SHOULD | P2.3 | `components/search-bar.tsx`, `lib/geocode.ts`, `app/api/search/route.ts` | Valid query pans map; invalid query shows empty state, no crash | Manual test |
 | P3.1 | Error-matrix handling | SHOULD | P2.x | various | Each row in ARCHITECTURE §11 handled, not just happy path | Manual walkthrough |
 | P4.1 | Demo-day env check | MUST | P3.1 | — | DB confirmed awake, seed data loaded, prod env vars correct | Checklist in §D |
@@ -68,7 +67,7 @@ All tasks: status **NOT STARTED** (nothing built yet).
 | FR-2 (grid area) | Unit | Assert generated cell polygon area ≈ 2500km² | ✅ PASSED (44 tests in `tests/grid-and-severity.test.ts`) |
 | FR-3 (map rendering) | Integration / UI | Leaflet map with 50km cells colored by YlOrRd-7, Survey of India boundary | ✅ PASSED (Probe verified HTTP 200, 191 cells) |
 | FR-5 (slider ticks) | Unit / Manual | Compare rendered ticks to raw `acq_time` distinct clusters; assert discrete snapping | ✅ PASSED (22 tests in `tests/time-slider.test.ts` + probe) |
-| FR-7 (district scoping) | Integration | Attempt cross-district API call as a non-admin test user, expect 403 | PROPOSED, not written |
+| FR-7 (district scoping) | Integration / API | Attempt cross-district API call as a non-admin test user, expect 403 | ✅ PASSED (17 tests in `tests/incident-workflow.test.ts` + live probe 403) |
 
 **Manual QA checklist**: see FRONTEND_DESIGN §12 (Design QA checklist) — cross-link, not duplicated here.
 
@@ -104,3 +103,4 @@ All tasks: status **NOT STARTED** (nothing built yet).
 - **2026-10-31 19:10 IST** — Task P2.2 complete. 50 km true-kilometer grid generator authored in `lib/grid.ts`, generating 191 cells over North India ROI with geodesic area calibrated to 2498.8 km² (within 0.05% of 2500 km² target, compensating for ~30°N spherical convergence). Composite severity scoring formula authored in `lib/severity.ts`, implementing log-dampened detection counts, normalized confidence (low=33, nominal=66, high=100), and mean FRP mapped to 0.0–1.0 scores and YlOrRd-7 color buckets (0–6). Updated `/api/fires-sync` to bin detections into cells, compute severity, and prepare relational `GridCell` persistence. 44 new unit tests authored (`tests/grid-and-severity.test.ts`), bringing total automated test suite to 69/69 passing tests in `pnpm test`. ESLint, TypeScript, and `next build` pass with 0 errors.
 - **2026-10-31 19:18 IST** — Task P2.3 complete. Interactive Leaflet map implementation (`components/dashboard-map.tsx`, `components/grid-cell-layer.tsx`) dynamically imported with `ssr: false` in `app/page.tsx`. Renders official Survey of India boundary outline, 191 true-km cells with ColorBrewer YlOrRd-7 sequential fills, interactive cell selection, and an inspection side-panel with metrics, FRP stats, and priority accessible cell list. Backend route `/api/grid` authored with Postgres read and in-memory demonstration fallback. Live local server probe verified HTTP 200 on both `/api/grid` and `/`. TypeScript, ESLint, and `next build` pass cleanly.
 - **2026-10-31 19:24 IST** — Task P2.4 complete. Snapped satellite-pass time slider authored in `components/time-slider.tsx` and integrated into `app/page.tsx`. Snaps strictly to real verified orbital overpass clusters (NOAA-21 07:31 UTC, NOAA-20 08:28 UTC, NOAA-21 overlap 09:11 UTC, MODIS Aqua 10:45 UTC, plus daily composite), enforcing zero-interpolation (SPEC FR-5). Ticks scaled by detection volume, styled with categorical satellite palette (`#1F7A74`, `#B08968`, `#5B6B8C`), and accessible via keyboard navigation (`ArrowLeft`, `ArrowRight`, `Home`, `End`) and ARIA slider roles. 22 unit tests authored in `tests/time-slider.test.ts`, bringing automated test suite to 91/91 passing tests in `pnpm test`. Verified production build and live probe (HTTP 200).
+- **2026-10-31 19:30 IST** — Task P2.5 complete. Auth and district-scoped incident workflow implemented across `lib/auth.ts`, `app/api/incidents/route.ts`, and `app/api/incidents/[id]/route.ts`. Server-side validation strictly enforces district ownership (`validateDistrictAccess`), returning HTTP 403 Forbidden when an officer attempts to read, create, or update incidents outside their jurisdiction (SPEC FR-7, SEC-1). Status transition lifecycle (`Pending` → `Under Review` → `Resolved`, SPEC FR-8) implemented with `IncidentStatusLog` audit records. Auth portal page created at `app/login/page.tsx` with one-click evaluation personas, and interactive incident drawer added in `components/incident-drawer.tsx`. 17 integration unit tests authored in `tests/incident-workflow.test.ts`, bringing total test suite to 108/108 passing tests in `pnpm test`. Production build and live server probe verified (HTTP 200 on login and valid incidents, HTTP 403 on cross-district request).

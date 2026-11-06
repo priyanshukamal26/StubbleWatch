@@ -10,6 +10,8 @@ import { useState, useEffect, useMemo } from "react";
 import type { DashboardGridCell } from "@/components/grid-cell-layer";
 import { SEVERITY_HEX, severityToBucket } from "@/lib/severity";
 import TimeSlider, { SatellitePass, DEFAULT_SATELLITE_PASSES } from "@/components/time-slider";
+import IncidentDrawer from "@/components/incident-drawer";
+import { DEMO_USERS, DEFAULT_USER } from "@/lib/auth";
 
 // Leaflet map must be dynamically imported with ssr: false (ADR-010 / ARCHITECTURE §2)
 const DashboardMap = dynamic(() => import("@/components/dashboard-map"), {
@@ -31,9 +33,13 @@ export default function DashboardPage() {
   const [cells, setCells] = useState<DashboardGridCell[]>([]);
   const [selectedCell, setSelectedCell] = useState<DashboardGridCell | null>(null);
   const [selectedPass, setSelectedPass] = useState<SatellitePass>(DEFAULT_SATELLITE_PASSES[0]);
+  const [isDrawerOpen, setIsDrawerOpen] = useState(false);
+  const [currentUserKey, setCurrentUserKey] = useState("ludhiana-officer");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [dataSource, setDataSource] = useState<string>("loading");
+
+  const currentUser = DEMO_USERS[currentUserKey] || DEFAULT_USER;
 
   // Fetch grid cells from API
   useEffect(() => {
@@ -124,9 +130,21 @@ export default function DashboardPage() {
           </div>
 
           <div className="flex items-center gap-2 text-xs text-[var(--text-secondary)]">
-            <span className="rounded bg-brand-100 dark:bg-brand-950 px-2 py-0.5 font-medium text-brand-700 dark:text-brand-300">
-              District: Punjab & ROI
-            </span>
+            <label htmlFor="persona-select" className="sr-only">Active Officer Persona</label>
+            <select
+              id="persona-select"
+              value={currentUserKey}
+              onChange={(e) => {
+                const key = e.target.value;
+                setCurrentUserKey(key);
+                document.cookie = `sw_session=${key}; path=/; max-age=86400; SameSite=Lax`;
+              }}
+              className="rounded bg-brand-100 dark:bg-brand-950 px-2 py-1 font-medium text-brand-700 dark:text-brand-300 text-xs border border-brand-200 dark:border-brand-900 cursor-pointer outline-hidden focus:ring-1 focus:ring-brand-500"
+            >
+              <option value="ludhiana-officer">Officer: Ludhiana (Harpreet Singh)</option>
+              <option value="sangrur-officer">Officer: Sangrur (Gurpreet Kaur)</option>
+              <option value="regional-admin">Admin: Regional (Dr. Rajesh Sharma)</option>
+            </select>
           </div>
         </div>
       </header>
@@ -311,10 +329,10 @@ export default function DashboardPage() {
                     <div className="pt-2">
                       <button
                         type="button"
-                        onClick={() => alert(`Incident creation for ${selectedCell.id} will be connected in Task P2.5 (Auth + Incident Workflow).`)}
+                        onClick={() => setIsDrawerOpen(true)}
                         className="w-full rounded-md bg-brand-600 px-3.5 py-2 text-xs font-medium text-white shadow-xs hover:bg-brand-700 focus:outline-hidden focus:ring-2 focus:ring-brand-500 transition-colors cursor-pointer"
                       >
-                        Create District Incident
+                        Manage / Dispatch Incident
                       </button>
                     </div>
                   </div>
@@ -373,12 +391,20 @@ export default function DashboardPage() {
               {/* Status Footer */}
               <div className="border-t border-[var(--border-subtle)] pt-3 text-[11px] text-[var(--text-secondary)] flex items-center justify-between">
                 <span>District Nodal Officer</span>
-                <span className="font-mono text-[10px]">P2.3 Verified</span>
+                <span className="font-mono text-[10px]">P2.5 Verified</span>
               </div>
             </aside>
           </div>
         </div>
       </main>
+
+      {/* Incident Workflow Drawer (SPEC FR-7, FR-8) */}
+      <IncidentDrawer
+        isOpen={isDrawerOpen}
+        onClose={() => setIsDrawerOpen(false)}
+        selectedCell={selectedCell}
+        currentUser={currentUser}
+      />
     </div>
   );
 }

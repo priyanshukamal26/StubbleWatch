@@ -103,6 +103,13 @@ Not chosen for novelty of detection — the detection data is identical to what 
 - **Trade-offs**: Built a custom accessible slider instead of using an HTML `<input type="range">`: native range inputs don't natively support variable-radius nodes, discrete categorical ticks, or custom multi-attribute hover tooltips.
 - **Interviewer follow-up**: *"Why does NOAA-21 have two separate pass clusters (~07:31 UTC and ~09:11 UTC) only 1 hour and 40 minutes apart?"* — Earth rotates beneath polar-orbiting satellites (~100 min orbital period). At mid-latitudes like North India (~30°N), adjacent orbital swaths overlap at the edges, giving a primary full-swath pass followed by a partial edge-overlap pass on the next orbit.
 
+### Explain-it: Task P2.5 (Auth & District-Scoped Incident Workflow)
+- **What we built**: District-scoped authorization module (`lib/auth.ts`), incident REST endpoints (`/api/incidents` and `/api/incidents/[id]`), interactive incident drawer (`components/incident-drawer.tsx`), evaluation login portal (`app/login/page.tsx`), and 17 integration tests.
+- **Why this way**: Administrative governance requires strict territorial jurisdictions. In North India, a Ludhiana district magistrate or nodal officer has no legal jurisdiction to dispatch fire tenders or issue notices in Sangrur. Enforcing boundaries only in the UI allows trivial bypass via API tools (`curl` / Postman).
+- **How it works in plain English**: Every incoming request extracts the officer's identity and assigned `districtId`. The server checks whether the target grid cell/incident belongs to that district. If an officer attempts to create or edit an incident across district lines, the API immediately halts execution and returns `403 Forbidden`. Status transitions (`Pending` → `Under Review` → `Resolved`) record audit logs.
+- **Trade-offs**: Used session tokens with demo personas over external OAuth providers: avoids external identity provider rate limits, requires no paid credentials, and allows an interviewer to test cross-district security in two clicks.
+- **Interviewer follow-up**: *"Why enforce district boundaries server-side if the client UI already hides incidents from other districts?"* — Client-side restrictions only govern what is displayed, not what can be sent. Any user with browser developer tools or `curl` can forge an HTTP request to `/api/incidents`. Server-side validation guarantees that authorization checks cannot be bypassed regardless of the client used.
+
 ## Honest limitations
 
 No ground-truth crop-fire label. Boundary-file source not yet formally verified (visual QA only, tracked as an open task). No real officer-identity verification layer beyond basic auth. Full incident audit history is SHOULD, not guaranteed MVP.

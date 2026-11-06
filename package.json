@@ -7,7 +7,7 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "test": "tsx tests/boundary-and-firms.test.ts && tsx tests/grid-and-severity.test.ts && tsx tests/time-slider.test.ts"
+    "test": "tsx tests/boundary-and-firms.test.ts && tsx tests/grid-and-severity.test.ts && tsx tests/time-slider.test.ts && tsx tests/incident-workflow.test.ts"
   },
   "dependencies": {
     "@prisma/client": "^6.19.3",
