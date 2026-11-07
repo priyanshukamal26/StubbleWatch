@@ -11,6 +11,8 @@ import type { DashboardGridCell } from "@/components/grid-cell-layer";
 import { SEVERITY_HEX, severityToBucket } from "@/lib/severity";
 import TimeSlider, { SatellitePass, DEFAULT_SATELLITE_PASSES } from "@/components/time-slider";
 import IncidentDrawer from "@/components/incident-drawer";
+import SearchBar from "@/components/search-bar";
+import type { GeocodeResult } from "@/lib/geocode";
 import { DEMO_USERS, DEFAULT_USER } from "@/lib/auth";
 
 // Leaflet map must be dynamically imported with ssr: false (ADR-010 / ARCHITECTURE §2)
@@ -33,6 +35,7 @@ export default function DashboardPage() {
   const [cells, setCells] = useState<DashboardGridCell[]>([]);
   const [selectedCell, setSelectedCell] = useState<DashboardGridCell | null>(null);
   const [selectedPass, setSelectedPass] = useState<SatellitePass>(DEFAULT_SATELLITE_PASSES[0]);
+  const [searchTarget, setSearchTarget] = useState<{ lat: number; lng: number; displayName?: string } | null>(null);
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
   const [currentUserKey, setCurrentUserKey] = useState("ludhiana-officer");
   const [loading, setLoading] = useState(true);
@@ -40,6 +43,33 @@ export default function DashboardPage() {
   const [dataSource, setDataSource] = useState<string>("loading");
 
   const currentUser = DEMO_USERS[currentUserKey] || DEFAULT_USER;
+
+  // Handle location found from SearchBar (SPEC FR-6)
+  const handleLocationFound = (result: GeocodeResult) => {
+    setSearchTarget({
+      lat: result.latitude,
+      lng: result.longitude,
+      displayName: result.displayName,
+    });
+
+    // Check if the coordinates fall within one of our displayed cells or select the closest one
+    if (cells.length > 0) {
+      let closestCell = cells[0];
+      let minDistanceSq = Infinity;
+      for (const cell of cells) {
+        if (cell.centerLat && cell.centerLng) {
+          const dLat = cell.centerLat - result.latitude;
+          const dLng = cell.centerLng - result.longitude;
+          const distSq = dLat * dLat + dLng * dLng;
+          if (distSq < minDistanceSq) {
+            minDistanceSq = distSq;
+            closestCell = cell;
+          }
+        }
+      }
+      setSelectedCell(closestCell);
+    }
+  };
 
   // Fetch grid cells from API
   useEffect(() => {
@@ -121,6 +151,11 @@ export default function DashboardPage() {
           </div>
         </div>
 
+        {/* Desktop Search Bar (SPEC FR-6, FRONTEND_DESIGN §4) */}
+        <div className="hidden md:flex flex-1 max-w-xs lg:max-w-md mx-4">
+          <SearchBar onLocationFound={handleLocationFound} className="w-full" />
+        </div>
+
         <div className="flex items-center gap-3">
           <div className="hidden sm:flex items-center gap-2 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-primary)] px-3 py-1 text-xs">
             <span className="h-2 w-2 rounded-full bg-semantic-success animate-pulse" />
@@ -152,6 +187,11 @@ export default function DashboardPage() {
       {/* Main Workspace */}
       <main className="flex flex-1 flex-col p-3 sm:p-5 lg:p-6">
         <div className="mx-auto flex w-full max-w-7xl flex-1 flex-col gap-4 sm:gap-6">
+          {/* Mobile Search Bar (FRONTEND_DESIGN §2) */}
+          <div className="md:hidden w-full">
+            <SearchBar onLocationFound={handleLocationFound} className="w-full" />
+          </div>
+
           {/* Quick Metrics Bar — FRONTEND_DESIGN §5 */}
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
             <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-3 sm:p-4">
@@ -236,6 +276,7 @@ export default function DashboardPage() {
                     cells={displayedCells}
                     selectedCellId={selectedCell?.id}
                     onSelectCell={(cell) => setSelectedCell(cell)}
+                    searchTarget={searchTarget}
                     className="w-full h-full min-h-[400px]"
                   />
                 )}

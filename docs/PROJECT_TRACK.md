@@ -1,31 +1,30 @@
 # PROJECT_TRACK — StubbleWatch (living document — rewrite §A fully every session)
 
-Last updated: 2026-10-31 19:30 IST
+Last updated: 2026-10-31 19:42 IST
 
 ## A. NEXT-SESSION HANDOFF
 
-**Current state**: Task P2.5 (Auth + district-scoped incident workflow) is DONE. Authentication module implemented in `lib/auth.ts` with server-side district scoping logic (`validateDistrictAccess`) and pre-seeded demo personas (Ludhiana Officer, Sangrur Officer, Regional Admin). Incident API endpoints `/api/incidents` and `/api/incidents/[id]` implemented with strict server-side 403 Forbidden enforcement on cross-district actions (SPEC FR-7, SEC-1) and status transitions (`Pending` → `Under Review` → `Resolved`, SPEC FR-8). Portal login page built at `app/login/page.tsx` with one-click evaluation personas. Interactive incident drawer (`components/incident-drawer.tsx`) integrated into dashboard with top-bar officer switching. 108/108 automated unit and integration tests pass in `pnpm test` (25 boundary/FIRMS + 44 grid/severity + 22 time-slider + 17 incident/district-scoping). TypeScript, ESLint, and Next.js production build pass cleanly with 0 errors.
+**Current state**: Task P2.6 (Place & coordinate search bar with Nominatim proxy) is DONE. Geocoder proxy implemented in `lib/geocode.ts` supporting both decimal coordinates ("30.9, 75.85") and named places, backed by pre-cached North India demo locations (Ludhiana, Sangrur, Bathinda, Amritsar, Delhi, etc.) and server-side rate limits (1 req/sec) with North India viewbox constraints. API route at `/api/search` handles queries returning 200 on valid places/coordinates and 404 on unresolvable queries. Search component built at `components/search-bar.tsx` with search-on-submit (Enter/click) to protect upstream OpenStreetMap limits (SPEC FR-6, ARCHITECTURE §2). Integrated into dashboard header and mobile view with programmatic map camera pan (`MapFlyTo`), selected cell focus, and `CircleMarker` target pin. Total automated test suite now stands at **133/133 passing tests** in `pnpm test` (25 boundary/FIRMS + 44 grid/severity + 22 time-slider + 17 incident/scoping + 25 geocode/coordinate parsing). TypeScript, ESLint, and Next.js production build pass cleanly with 0 errors.
 
 **Last session's results**:
-- Completed P2.4 (Snapped time slider, discrete overpasses, 22 unit tests).
 - Completed P2.5 (Auth, server-side district scoping, incident API routes, login page, incident drawer, and 17 unit tests).
-- Verified production build and live local server probing (HTTP 200 on `/login` and `/api/incidents`, HTTP 403 on cross-district requests).
+- Completed P2.6 (Search bar, Nominatim geocoder proxy, coordinate parser, cached locations, MapFlyTo camera pan, 25 unit tests).
+- Verified production build and live local server probing (HTTP 200 on `/api/search?q=Ludhiana`, HTTP 200 on coordinates `30.9, 75.85`, HTTP 404 on invalid query, and HTTP 200 on `/` dashboard).
 
-**Blockers**: Awaiting user's Neon `DATABASE_URL` in `.env` to execute live `prisma db push` / `prisma migrate dev`. (In-memory demonstration fallback is active and fully functional for map exploration and incident workflow).
+**Blockers**: Awaiting user's Neon `DATABASE_URL` in `.env` to execute live `prisma db push` / `prisma migrate dev`. (In-memory demonstration fallback is active and fully functional for map exploration, search, and incident workflow).
 
-**Immediate task**: P2.6 — Search bar (`components/search-bar.tsx`, `lib/geocode.ts`, `app/api/search/route.ts`).
+**Immediate task**: P3.1 — Error-matrix handling (ARCHITECTURE §11 edge cases: FIRMS timeout fallback banner, empty-pass messaging, boundary load degradation, unassigned district view).
 
 **Next 3–5 tasks** (see §C for full IDs):
-1. P2.6 — Search bar (Nominatim geocoder proxy with server-side debounce per SPEC FR-6)
-2. P3.1 — Error-matrix handling (ARCHITECTURE §11 edge cases)
-3. P4.1 — Demo-day env check
-4. P5.1 — Demo rehearsal
+1. P3.1 — Error-matrix handling (ARCHITECTURE §11 edge cases)
+2. P4.1 — Demo-day env check
+3. P5.1 — Demo rehearsal
 
-**Things to inspect first**: `docs/ARCHITECTURE.md` §2 (Nominatim 1 req/sec hard limit), `docs/FRONTEND_DESIGN.md` §4 (Search bar spec: search-on-submit, not search-on-keystroke, to protect upstream rate limits).
+**Things to inspect first**: `docs/ARCHITECTURE.md` §11 (Error matrix: FIRMS timeout, empty-pass handling, boundary load failure, unassigned district).
 
 **Things NOT to redo**: do not re-debate RTI vs. stubble burning (decided, see HISTORY ADR-002). Do not make the search bar trigger on every keystroke (violates Nominatim usage policy / ARCHITECTURE §2). Do not remove server-side district security checks.
 
-**First command**: inspect `components/search-bar.tsx` and `app/api/search/route.ts` specifications.
+**First command**: inspect `docs/ARCHITECTURE.md` §11 error matrix scenarios.
 
 ## B. Phase roadmap
 
@@ -54,7 +53,7 @@ All tasks: status **NOT STARTED** (nothing built yet).
 | P2.3 | Dashboard map rendering | MUST | P2.2 | `components/dashboard-map.tsx`, `components/grid-cell-layer.tsx` | Grid renders colored, inside India boundary only | ✅ DONE — Leaflet map with 191 cells, YlOrRd-7 fills, SOI boundary, probe verified [2026-10-31] |
 | P2.4 | Snapped time slider | MUST | P2.3 | `components/time-slider.tsx` | Ticks match real `acq_time` clusters from that day's data, no interpolated positions | ✅ DONE — Snapped pass slider, keyboard navigation, satellite palette, 22 unit tests [2026-10-31] |
 | P2.5 | Auth + incident workflow | MUST | P1.2 | `lib/auth.ts`, `app/login/page.tsx`, `app/api/incidents/*` | Cross-district access denied server-side | ✅ DONE — District-scoped access (403), status transitions, login portal, 17 unit tests [2026-10-31] |
-| P2.6 | Search bar | SHOULD | P2.3 | `components/search-bar.tsx`, `lib/geocode.ts`, `app/api/search/route.ts` | Valid query pans map; invalid query shows empty state, no crash | Manual test |
+| P2.6 | Search bar | SHOULD | P2.3 | `components/search-bar.tsx`, `lib/geocode.ts`, `app/api/search/route.ts` | Valid query pans map; invalid query shows empty state, no crash | ✅ DONE — Geocoder proxy, search-on-submit, coordinate parser, cached locations, MapFlyTo, 25 unit tests, live probe verified [2026-10-31] |
 | P3.1 | Error-matrix handling | SHOULD | P2.x | various | Each row in ARCHITECTURE §11 handled, not just happy path | Manual walkthrough |
 | P4.1 | Demo-day env check | MUST | P3.1 | — | DB confirmed awake, seed data loaded, prod env vars correct | Checklist in §D |
 | P5.1 | Demo rehearsal | MUST | P4.1 | — | Full officer journey runnable without a live FIRMS call | Dry run |
@@ -67,6 +66,7 @@ All tasks: status **NOT STARTED** (nothing built yet).
 | FR-2 (grid area) | Unit | Assert generated cell polygon area ≈ 2500km² | ✅ PASSED (44 tests in `tests/grid-and-severity.test.ts`) |
 | FR-3 (map rendering) | Integration / UI | Leaflet map with 50km cells colored by YlOrRd-7, Survey of India boundary | ✅ PASSED (Probe verified HTTP 200, 191 cells) |
 | FR-5 (slider ticks) | Unit / Manual | Compare rendered ticks to raw `acq_time` distinct clusters; assert discrete snapping | ✅ PASSED (22 tests in `tests/time-slider.test.ts` + probe) |
+| FR-6 (search / geocode) | Unit / Integration | Coordinate parsing + place lookup with caching, search-on-submit | ✅ PASSED (25 tests in `tests/geocode.test.ts` + live probe HTTP 200/404) |
 | FR-7 (district scoping) | Integration / API | Attempt cross-district API call as a non-admin test user, expect 403 | ✅ PASSED (17 tests in `tests/incident-workflow.test.ts` + live probe 403) |
 
 **Manual QA checklist**: see FRONTEND_DESIGN §12 (Design QA checklist) — cross-link, not duplicated here.
@@ -104,3 +104,4 @@ All tasks: status **NOT STARTED** (nothing built yet).
 - **2026-10-31 19:18 IST** — Task P2.3 complete. Interactive Leaflet map implementation (`components/dashboard-map.tsx`, `components/grid-cell-layer.tsx`) dynamically imported with `ssr: false` in `app/page.tsx`. Renders official Survey of India boundary outline, 191 true-km cells with ColorBrewer YlOrRd-7 sequential fills, interactive cell selection, and an inspection side-panel with metrics, FRP stats, and priority accessible cell list. Backend route `/api/grid` authored with Postgres read and in-memory demonstration fallback. Live local server probe verified HTTP 200 on both `/api/grid` and `/`. TypeScript, ESLint, and `next build` pass cleanly.
 - **2026-10-31 19:24 IST** — Task P2.4 complete. Snapped satellite-pass time slider authored in `components/time-slider.tsx` and integrated into `app/page.tsx`. Snaps strictly to real verified orbital overpass clusters (NOAA-21 07:31 UTC, NOAA-20 08:28 UTC, NOAA-21 overlap 09:11 UTC, MODIS Aqua 10:45 UTC, plus daily composite), enforcing zero-interpolation (SPEC FR-5). Ticks scaled by detection volume, styled with categorical satellite palette (`#1F7A74`, `#B08968`, `#5B6B8C`), and accessible via keyboard navigation (`ArrowLeft`, `ArrowRight`, `Home`, `End`) and ARIA slider roles. 22 unit tests authored in `tests/time-slider.test.ts`, bringing automated test suite to 91/91 passing tests in `pnpm test`. Verified production build and live probe (HTTP 200).
 - **2026-10-31 19:30 IST** — Task P2.5 complete. Auth and district-scoped incident workflow implemented across `lib/auth.ts`, `app/api/incidents/route.ts`, and `app/api/incidents/[id]/route.ts`. Server-side validation strictly enforces district ownership (`validateDistrictAccess`), returning HTTP 403 Forbidden when an officer attempts to read, create, or update incidents outside their jurisdiction (SPEC FR-7, SEC-1). Status transition lifecycle (`Pending` → `Under Review` → `Resolved`, SPEC FR-8) implemented with `IncidentStatusLog` audit records. Auth portal page created at `app/login/page.tsx` with one-click evaluation personas, and interactive incident drawer added in `components/incident-drawer.tsx`. 17 integration unit tests authored in `tests/incident-workflow.test.ts`, bringing total test suite to 108/108 passing tests in `pnpm test`. Production build and live server probe verified (HTTP 200 on login and valid incidents, HTTP 403 on cross-district request).
+- **2026-10-31 19:42 IST** — Task P2.6 complete. Place and coordinate search bar implemented across `lib/geocode.ts`, `app/api/search/route.ts`, `components/search-bar.tsx`, and `components/dashboard-map.tsx`. Supports both raw decimal coordinates ("30.9, 75.85") and named place queries. Strictly respects upstream OpenStreetMap/Nominatim 1 req/sec policy via search-on-submit (Enter/button click), local in-memory caching for demo locations (Ludhiana, Sangrur, Bathinda, Amritsar, Delhi, etc.), viewbox restriction to North India ROI, and server-side rate guarding. Integrated with Leaflet map via `MapFlyTo` programmatic camera fly-to and `CircleMarker` target pin. 25 unit tests authored in `tests/geocode.test.ts`, bringing automated test suite to 133/133 passing tests in `pnpm test`. Next.js production build and live server probe verified (HTTP 200 on coordinates and cached places, HTTP 404 on unknown queries). Next task: P3.1.

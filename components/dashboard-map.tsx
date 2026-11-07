@@ -6,7 +6,7 @@
 // Spec reference: docs/SPEC.md FR-3, FR-4
 
 import { useEffect, useState } from "react";
-import { MapContainer, TileLayer, GeoJSON, ZoomControl } from "react-leaflet";
+import { MapContainer, TileLayer, GeoJSON, ZoomControl, useMap, CircleMarker, Popup } from "react-leaflet";
 import "leaflet/dist/leaflet.css";
 import GridCellLayer, { DashboardGridCell } from "./grid-cell-layer";
 import { SEVERITY_HEX } from "@/lib/severity";
@@ -16,10 +16,22 @@ import type { PathOptions } from "leaflet";
 const NORTH_INDIA_CENTER: [number, number] = [30.2, 76.5];
 const DEFAULT_ZOOM = 7;
 
+// Helper component that programmatically pans the map when search target changes (SPEC FR-6)
+function MapFlyTo({ target }: { target: { lat: number; lng: number } | null | undefined }) {
+  const map = useMap();
+  useEffect(() => {
+    if (target) {
+      map.flyTo([target.lat, target.lng], 9, { duration: 1.2 });
+    }
+  }, [target, map]);
+  return null;
+}
+
 interface DashboardMapProps {
   cells: DashboardGridCell[];
   selectedCellId?: string | null;
   onSelectCell?: (cell: DashboardGridCell) => void;
+  searchTarget?: { lat: number; lng: number; displayName?: string } | null;
   className?: string;
 }
 
@@ -27,6 +39,7 @@ export default function DashboardMap({
   cells,
   selectedCellId,
   onSelectCell,
+  searchTarget,
   className = "w-full h-full",
 }: DashboardMapProps) {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -91,6 +104,32 @@ export default function DashboardMap({
           selectedCellId={selectedCellId}
           onSelectCell={onSelectCell}
         />
+
+        {/* Programmatic Pan/Zoom to Searched Location (SPEC FR-6) */}
+        <MapFlyTo target={searchTarget} />
+
+        {/* Searched Location Marker & Highlight */}
+        {searchTarget && (
+          <CircleMarker
+            center={[searchTarget.lat, searchTarget.lng]}
+            radius={8}
+            pathOptions={{
+              color: "#1F7A74",
+              fillColor: "#2D9A93",
+              fillOpacity: 0.9,
+              weight: 3,
+            }}
+          >
+            <Popup>
+              <div className="p-1 font-sans text-xs">
+                <span className="font-semibold text-slate-900 block">Searched Location</span>
+                <span className="text-slate-600 block text-[11px] mt-0.5">
+                  {searchTarget.displayName || `${searchTarget.lat.toFixed(4)}, ${searchTarget.lng.toFixed(4)}`}
+                </span>
+              </div>
+            </Popup>
+          </CircleMarker>
+        )}
       </MapContainer>
 
       {/* Floating Severity Legend (FRONTEND_DESIGN §3.1 ColorBrewer YlOrRd-7) */}
