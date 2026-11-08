@@ -41,6 +41,14 @@ export const DEMO_USERS: Record<string, UserSession> = {
     districtId: null, // Admin oversees all districts
     districtName: "All North India Districts",
   },
+  "unassigned-officer": {
+    id: "user-unassigned-01",
+    email: "observer@stubblewatch.gov.in",
+    name: "Sunil Verma (State Observer / Unassigned)",
+    role: "officer",
+    districtId: null, // Scenario 4 in ARCHITECTURE §11: User has no district assigned
+    districtName: null,
+  },
 };
 
 export const DEFAULT_USER = DEMO_USERS["ludhiana-officer"];

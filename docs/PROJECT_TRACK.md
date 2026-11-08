@@ -1,30 +1,37 @@
 # PROJECT_TRACK — StubbleWatch (living document — rewrite §A fully every session)
 
-Last updated: 2026-10-31 19:42 IST
+Last updated: 2026-10-31 19:51 IST
 
 ## A. NEXT-SESSION HANDOFF
 
-**Current state**: Task P2.6 (Place & coordinate search bar with Nominatim proxy) is DONE. Geocoder proxy implemented in `lib/geocode.ts` supporting both decimal coordinates ("30.9, 75.85") and named places, backed by pre-cached North India demo locations (Ludhiana, Sangrur, Bathinda, Amritsar, Delhi, etc.) and server-side rate limits (1 req/sec) with North India viewbox constraints. API route at `/api/search` handles queries returning 200 on valid places/coordinates and 404 on unresolvable queries. Search component built at `components/search-bar.tsx` with search-on-submit (Enter/click) to protect upstream OpenStreetMap limits (SPEC FR-6, ARCHITECTURE §2). Integrated into dashboard header and mobile view with programmatic map camera pan (`MapFlyTo`), selected cell focus, and `CircleMarker` target pin. Total automated test suite now stands at **133/133 passing tests** in `pnpm test` (25 boundary/FIRMS + 44 grid/severity + 22 time-slider + 17 incident/scoping + 25 geocode/coordinate parsing). TypeScript, ESLint, and Next.js production build pass cleanly with 0 errors.
+**Current state**: Task P3.1 (Error-matrix handling) is DONE. All 7 degradation and error-handling scenarios from ARCHITECTURE §11 are implemented, tested, and verified:
+1. FIRMS API down/slow: API returns 502 with fallback retention message; dashboard gracefully maintains previously synced observation data.
+2. Nominatim rate-limited: Proxy handles 429 status and provides actionable "wait a moment before trying again" user message.
+3. Zero-detection cell: Styled with subtle neutral border (`#CBD5D5`) and transparent fill; sidebar inspection panel displays "Clear · Zero Fires" with safe inspection log actions.
+4. User has no district assigned (`districtId = null`): Pre-seeded "unassigned-officer" (Sunil Verma) demo persona; active read-only observer view; incident creation forms and status mutation buttons are disabled with administrative assignment guidance; backend strictly returns 403 Forbidden.
+5. Boundary file fails to load: Fallback bounding box (`lib/fallback-boundary.ts`) automatically engages conservative North India ROI bbox `[72.5, 26.5]` to `[81.5, 33.5]`; map displays amber degraded indicator badge.
+6. Empty satellite pass: Active cell filtering detects zero detections and renders a clean, neutral notification ("No satellite fire detections observed during this overpass. Clear conditions.").
+7. Cross-district action: Server-side validation (`validateDistrictAccess`) blocks cross-district requests with HTTP 403 Forbidden; incident drawer explicitly shows territorial restriction warnings.
+Total automated test suite now stands at **148/148 passing tests** in `pnpm test` (25 boundary/FIRMS + 44 grid/severity + 22 time-slider + 17 incident/scoping + 25 geocode/coordinate parsing + 15 error-matrix). TypeScript, ESLint, and Next.js production build pass cleanly with 0 errors.
 
 **Last session's results**:
-- Completed P2.5 (Auth, server-side district scoping, incident API routes, login page, incident drawer, and 17 unit tests).
 - Completed P2.6 (Search bar, Nominatim geocoder proxy, coordinate parser, cached locations, MapFlyTo camera pan, 25 unit tests).
-- Verified production build and live local server probing (HTTP 200 on `/api/search?q=Ludhiana`, HTTP 200 on coordinates `30.9, 75.85`, HTTP 404 on invalid query, and HTTP 200 on `/` dashboard).
+- Completed P3.1 (Error matrix handling: unassigned district persona, degraded boundary fallback, zero-cell state, empty-pass banner, 15 unit tests).
+- Verified production build and live local server probing (HTTP 403 on unassigned officer and cross-district action, HTTP 200 on login and dashboard).
 
 **Blockers**: Awaiting user's Neon `DATABASE_URL` in `.env` to execute live `prisma db push` / `prisma migrate dev`. (In-memory demonstration fallback is active and fully functional for map exploration, search, and incident workflow).
 
-**Immediate task**: P3.1 — Error-matrix handling (ARCHITECTURE §11 edge cases: FIRMS timeout fallback banner, empty-pass messaging, boundary load degradation, unassigned district view).
+**Immediate task**: P4.1 — Demo-day env check (confirming environment variables, seed data scripts, and awake status per PROJECT_TRACK §D).
 
 **Next 3–5 tasks** (see §C for full IDs):
-1. P3.1 — Error-matrix handling (ARCHITECTURE §11 edge cases)
-2. P4.1 — Demo-day env check
-3. P5.1 — Demo rehearsal
+1. P4.1 — Demo-day env check
+2. P5.1 — Demo rehearsal
 
-**Things to inspect first**: `docs/ARCHITECTURE.md` §11 (Error matrix: FIRMS timeout, empty-pass handling, boundary load failure, unassigned district).
+**Things to inspect first**: `docs/PROJECT_TRACK.md` §D (Demo-day checklist) and `docs/INTERVIEW_PREP.md` (Live-demo script).
 
 **Things NOT to redo**: do not re-debate RTI vs. stubble burning (decided, see HISTORY ADR-002). Do not make the search bar trigger on every keystroke (violates Nominatim usage policy / ARCHITECTURE §2). Do not remove server-side district security checks.
 
-**First command**: inspect `docs/ARCHITECTURE.md` §11 error matrix scenarios.
+**First command**: inspect `docs/PROJECT_TRACK.md` §D demo-day checklist items.
 
 ## B. Phase roadmap
 
@@ -54,7 +61,7 @@ All tasks: status **NOT STARTED** (nothing built yet).
 | P2.4 | Snapped time slider | MUST | P2.3 | `components/time-slider.tsx` | Ticks match real `acq_time` clusters from that day's data, no interpolated positions | ✅ DONE — Snapped pass slider, keyboard navigation, satellite palette, 22 unit tests [2026-10-31] |
 | P2.5 | Auth + incident workflow | MUST | P1.2 | `lib/auth.ts`, `app/login/page.tsx`, `app/api/incidents/*` | Cross-district access denied server-side | ✅ DONE — District-scoped access (403), status transitions, login portal, 17 unit tests [2026-10-31] |
 | P2.6 | Search bar | SHOULD | P2.3 | `components/search-bar.tsx`, `lib/geocode.ts`, `app/api/search/route.ts` | Valid query pans map; invalid query shows empty state, no crash | ✅ DONE — Geocoder proxy, search-on-submit, coordinate parser, cached locations, MapFlyTo, 25 unit tests, live probe verified [2026-10-31] |
-| P3.1 | Error-matrix handling | SHOULD | P2.x | various | Each row in ARCHITECTURE §11 handled, not just happy path | Manual walkthrough |
+| P3.1 | Error-matrix handling | SHOULD | P2.x | various | Each row in ARCHITECTURE §11 handled, not just happy path | ✅ DONE — All 7 scenarios handled: unassigned persona, degraded bbox fallback, 0-detection styling, empty-pass banner, 403 enforcement, 15 unit tests [2026-10-31] |
 | P4.1 | Demo-day env check | MUST | P3.1 | — | DB confirmed awake, seed data loaded, prod env vars correct | Checklist in §D |
 | P5.1 | Demo rehearsal | MUST | P4.1 | — | Full officer journey runnable without a live FIRMS call | Dry run |
 
@@ -105,3 +112,4 @@ All tasks: status **NOT STARTED** (nothing built yet).
 - **2026-10-31 19:24 IST** — Task P2.4 complete. Snapped satellite-pass time slider authored in `components/time-slider.tsx` and integrated into `app/page.tsx`. Snaps strictly to real verified orbital overpass clusters (NOAA-21 07:31 UTC, NOAA-20 08:28 UTC, NOAA-21 overlap 09:11 UTC, MODIS Aqua 10:45 UTC, plus daily composite), enforcing zero-interpolation (SPEC FR-5). Ticks scaled by detection volume, styled with categorical satellite palette (`#1F7A74`, `#B08968`, `#5B6B8C`), and accessible via keyboard navigation (`ArrowLeft`, `ArrowRight`, `Home`, `End`) and ARIA slider roles. 22 unit tests authored in `tests/time-slider.test.ts`, bringing automated test suite to 91/91 passing tests in `pnpm test`. Verified production build and live probe (HTTP 200).
 - **2026-10-31 19:30 IST** — Task P2.5 complete. Auth and district-scoped incident workflow implemented across `lib/auth.ts`, `app/api/incidents/route.ts`, and `app/api/incidents/[id]/route.ts`. Server-side validation strictly enforces district ownership (`validateDistrictAccess`), returning HTTP 403 Forbidden when an officer attempts to read, create, or update incidents outside their jurisdiction (SPEC FR-7, SEC-1). Status transition lifecycle (`Pending` → `Under Review` → `Resolved`, SPEC FR-8) implemented with `IncidentStatusLog` audit records. Auth portal page created at `app/login/page.tsx` with one-click evaluation personas, and interactive incident drawer added in `components/incident-drawer.tsx`. 17 integration unit tests authored in `tests/incident-workflow.test.ts`, bringing total test suite to 108/108 passing tests in `pnpm test`. Production build and live server probe verified (HTTP 200 on login and valid incidents, HTTP 403 on cross-district request).
 - **2026-10-31 19:42 IST** — Task P2.6 complete. Place and coordinate search bar implemented across `lib/geocode.ts`, `app/api/search/route.ts`, `components/search-bar.tsx`, and `components/dashboard-map.tsx`. Supports both raw decimal coordinates ("30.9, 75.85") and named place queries. Strictly respects upstream OpenStreetMap/Nominatim 1 req/sec policy via search-on-submit (Enter/button click), local in-memory caching for demo locations (Ludhiana, Sangrur, Bathinda, Amritsar, Delhi, etc.), viewbox restriction to North India ROI, and server-side rate guarding. Integrated with Leaflet map via `MapFlyTo` programmatic camera fly-to and `CircleMarker` target pin. 25 unit tests authored in `tests/geocode.test.ts`, bringing automated test suite to 133/133 passing tests in `pnpm test`. Next.js production build and live server probe verified (HTTP 200 on coordinates and cached places, HTTP 404 on unknown queries). Next task: P3.1.
+- **2026-10-31 19:51 IST** — Task P3.1 complete. Error-matrix handling (ARCHITECTURE §11) implemented and verified across all 7 scenarios: (1) FIRMS API outage/timeout returns 502 with fallback data retention; (2) Nominatim rate-limiting formats 429 retry guidance; (3) Zero-detection cells render neutral/transparent styling with "Clear · Zero Fires" detail state; (4) Unassigned officer persona (`districtId = null`, Sunil Verma) displays read-only observer view with disabled dispatch actions and administrative guidance; (5) Boundary load failure falls back to conservative North India ROI bounding box (`lib/fallback-boundary.ts`) with degraded mode indicator; (6) Empty satellite pass renders neutral notification banner; (7) Cross-district incident dispatching strictly enforces HTTP 403 Forbidden with user-friendly territorial boundary alerts. Authored 15 unit tests in `tests/error-matrix.test.ts`, bringing automated test suite to 148/148 passing tests in `pnpm test`. Verified production build and live local server probes (HTTP 403 on unassigned & cross-district actions, HTTP 200 on login & dashboard). Next task: P4.1.

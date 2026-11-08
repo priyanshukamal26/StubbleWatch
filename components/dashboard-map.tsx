@@ -10,6 +10,7 @@ import { MapContainer, TileLayer, GeoJSON, ZoomControl, useMap, CircleMarker, Po
 import "leaflet/dist/leaflet.css";
 import GridCellLayer, { DashboardGridCell } from "./grid-cell-layer";
 import { SEVERITY_HEX } from "@/lib/severity";
+import { FALLBACK_BBOX_GEOJSON } from "@/lib/fallback-boundary";
 import type { PathOptions } from "leaflet";
 
 // North India default view center [lat, lng] — covers Punjab, Haryana, Delhi NCR
@@ -44,8 +45,9 @@ export default function DashboardMap({
 }: DashboardMapProps) {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const [boundaryGeoJson, setBoundaryGeoJson] = useState<any>(null);
+  const [isBoundaryDegraded, setIsBoundaryDegraded] = useState(false);
 
-  // Load official India sovereign boundary outline on mount
+  // Load official India sovereign boundary outline on mount (Error Matrix Scenario 5)
   useEffect(() => {
     fetch("/data/india-boundary.geojson")
       .then((res) => {
@@ -54,9 +56,12 @@ export default function DashboardMap({
       })
       .then((data) => {
         setBoundaryGeoJson(data);
+        setIsBoundaryDegraded(false);
       })
       .catch((err) => {
-        console.warn("Could not load India boundary outline:", err);
+        console.warn("Could not load official India boundary outline. Falling back to ROI bounding box (degraded):", err);
+        setBoundaryGeoJson(FALLBACK_BBOX_GEOJSON);
+        setIsBoundaryDegraded(true);
       });
   }, []);
 
@@ -131,6 +136,14 @@ export default function DashboardMap({
           </CircleMarker>
         )}
       </MapContainer>
+
+      {/* Boundary Fallback Indicator (Error Matrix Scenario 5) */}
+      {isBoundaryDegraded && (
+        <div className="absolute top-3 left-3 z-[1000] rounded bg-amber-600/90 text-white px-2.5 py-1 text-[11px] font-medium shadow-md backdrop-blur-xs flex items-center gap-1.5 border border-amber-700">
+          <span>⚠️</span>
+          <span>Degraded: Sovereign boundary offline, ROI bounding box active</span>
+        </div>
+      )}
 
       {/* Floating Severity Legend (FRONTEND_DESIGN §3.1 ColorBrewer YlOrRd-7) */}
       <div className="absolute bottom-4 left-4 z-[1000] bg-white/95 backdrop-blur-sm border border-slate-200 rounded-md shadow-md p-2.5 text-xs text-slate-800">

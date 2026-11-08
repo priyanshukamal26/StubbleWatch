@@ -179,6 +179,7 @@ export default function DashboardPage() {
               <option value="ludhiana-officer">Officer: Ludhiana (Harpreet Singh)</option>
               <option value="sangrur-officer">Officer: Sangrur (Gurpreet Kaur)</option>
               <option value="regional-admin">Admin: Regional (Dr. Rajesh Sharma)</option>
+              <option value="unassigned-officer">Observer: Unassigned (Sunil Verma)</option>
             </select>
           </div>
         </div>
@@ -264,6 +265,16 @@ export default function DashboardPage() {
                 </div>
               </div>
 
+              {/* Empty Pass Banner (Error Matrix Scenario 6) */}
+              {activeCells.length === 0 && !loading && (
+                <div className="mb-2.5 rounded-md bg-slate-100 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 p-2.5 text-xs text-slate-700 dark:text-slate-300 flex items-center gap-2">
+                  <span className="text-slate-400">ℹ️</span>
+                  <span>
+                    No satellite fire detections observed during <strong>{selectedPass.satellite}</strong> pass ({selectedPass.timeUtc} UTC). Clear or cloud-obscured atmospheric conditions across North India.
+                  </span>
+                </div>
+              )}
+
               {/* Map Container */}
               <div className="flex-1 w-full relative min-h-[400px]">
                 {error ? (
@@ -322,19 +333,28 @@ export default function DashboardPage() {
                     <div className="flex items-center justify-between">
                       <span className="text-xs text-[var(--text-secondary)]">Severity Level</span>
                       <div className="flex items-center gap-2">
-                        <span
-                          className="h-3 w-3 rounded-full border border-black/20"
-                          style={{
-                            backgroundColor:
-                              SEVERITY_HEX[
-                                selectedCell.severityBucket ??
-                                  severityToBucket(selectedCell.severityScore)
-                              ],
-                          }}
-                        />
-                        <span className="font-semibold text-xs text-[var(--text-primary)]">
-                          Tier {(selectedCell.severityBucket ?? severityToBucket(selectedCell.severityScore)) + 1} of 7 ({(selectedCell.severityScore * 100).toFixed(0)}%)
-                        </span>
+                        {selectedCell.detectionCount === 0 ? (
+                          <span className="font-medium text-xs text-slate-500 flex items-center gap-1.5">
+                            <span className="h-2.5 w-2.5 rounded-full bg-slate-300 dark:bg-slate-700" />
+                            Clear (0%) · Zero Fires
+                          </span>
+                        ) : (
+                          <>
+                            <span
+                              className="h-3 w-3 rounded-full border border-black/20"
+                              style={{
+                                backgroundColor:
+                                  SEVERITY_HEX[
+                                    selectedCell.severityBucket ??
+                                      severityToBucket(selectedCell.severityScore)
+                                  ],
+                              }}
+                            />
+                            <span className="font-semibold text-xs text-[var(--text-primary)]">
+                              Tier {(selectedCell.severityBucket ?? severityToBucket(selectedCell.severityScore)) + 1} of 7 ({(selectedCell.severityScore * 100).toFixed(0)}%)
+                            </span>
+                          </>
+                        )}
                       </div>
                     </div>
 
@@ -371,9 +391,15 @@ export default function DashboardPage() {
                       <button
                         type="button"
                         onClick={() => setIsDrawerOpen(true)}
-                        className="w-full rounded-md bg-brand-600 px-3.5 py-2 text-xs font-medium text-white shadow-xs hover:bg-brand-700 focus:outline-hidden focus:ring-2 focus:ring-brand-500 transition-colors cursor-pointer"
+                        className={`w-full rounded-md px-3.5 py-2 text-xs font-medium shadow-xs transition-colors cursor-pointer ${
+                          selectedCell.detectionCount === 0
+                            ? "bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-300 dark:hover:bg-slate-700"
+                            : "bg-brand-600 text-white hover:bg-brand-700 focus:outline-hidden focus:ring-2 focus:ring-brand-500"
+                        }`}
                       >
-                        Manage / Dispatch Incident
+                        {selectedCell.detectionCount === 0
+                          ? "Inspect Clear Cell / Log Report"
+                          : "Manage / Dispatch Incident"}
                       </button>
                     </div>
                   </div>

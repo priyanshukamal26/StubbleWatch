@@ -69,6 +69,13 @@ export default function IncidentDrawer({
   const inferredDistrictId = cellNumber < 70 ? "dist-ludhiana" : "dist-sangrur";
   const inferredDistrictName = cellNumber < 70 ? "Ludhiana" : "Sangrur";
 
+  // Error Matrix Scenarios 4 & 7: Check jurisdiction access
+  const isUnassigned = currentUser.role === "officer" && !currentUser.districtId;
+  const isCrossDistrict =
+    currentUser.role === "officer" &&
+    Boolean(currentUser.districtId) &&
+    currentUser.districtId !== inferredDistrictId;
+
   // Create Incident handler
   const handleCreateIncident = async () => {
     setSubmitting(true);
@@ -276,7 +283,7 @@ export default function IncidentDrawer({
                   <div className="grid grid-cols-3 gap-2">
                     <button
                       type="button"
-                      disabled={submitting || cellIncident.status === "Pending"}
+                      disabled={submitting || isUnassigned || isCrossDistrict || cellIncident.status === "Pending"}
                       onClick={() => handleUpdateStatus(cellIncident.id, "Pending")}
                       className="px-2.5 py-1.5 rounded text-xs font-medium border border-slate-300 dark:border-slate-700 hover:bg-white dark:hover:bg-slate-800 disabled:opacity-40 transition-colors cursor-pointer"
                     >
@@ -284,7 +291,7 @@ export default function IncidentDrawer({
                     </button>
                     <button
                       type="button"
-                      disabled={submitting || cellIncident.status === "Under Review"}
+                      disabled={submitting || isUnassigned || isCrossDistrict || cellIncident.status === "Under Review"}
                       onClick={() => handleUpdateStatus(cellIncident.id, "Under Review")}
                       className="px-2.5 py-1.5 rounded text-xs font-medium border border-amber-300 dark:border-amber-700 text-amber-800 dark:text-amber-300 hover:bg-amber-50 dark:hover:bg-amber-950 disabled:opacity-40 transition-colors cursor-pointer"
                     >
@@ -292,14 +299,53 @@ export default function IncidentDrawer({
                     </button>
                     <button
                       type="button"
-                      disabled={submitting || cellIncident.status === "Resolved"}
+                      disabled={submitting || isUnassigned || isCrossDistrict || cellIncident.status === "Resolved"}
                       onClick={() => handleUpdateStatus(cellIncident.id, "Resolved")}
                       className="px-2.5 py-1.5 rounded text-xs font-medium border border-green-300 dark:border-green-700 text-green-800 dark:text-green-300 hover:bg-green-50 dark:hover:bg-green-950 disabled:opacity-40 transition-colors cursor-pointer"
                     >
                       Resolve
                     </button>
                   </div>
+                  {(isUnassigned || isCrossDistrict) && (
+                    <p className="mt-2 text-[10px] text-amber-700 dark:text-amber-300">
+                      Status modification disabled: {isUnassigned ? "Unassigned district jurisdiction" : `Restricted to ${inferredDistrictName} officer`}.
+                    </p>
+                  )}
                 </div>
+              </div>
+            ) : isUnassigned ? (
+              /* Scenario 4: User has no district assigned */
+              <div className="rounded-md border border-amber-200 dark:border-amber-900/60 bg-amber-50 dark:bg-amber-950/40 p-3.5 text-xs text-amber-900 dark:text-amber-200 space-y-1.5">
+                <span className="font-semibold block flex items-center gap-1.5">
+                  <span>ℹ️</span> Read-Only Observer Mode (Scenario 4)
+                </span>
+                <p className="text-[11px] text-amber-800 dark:text-amber-300 leading-relaxed">
+                  You are signed in as an unassigned state observer without a specific district jurisdiction. You have full read access to monitor satellite detections, but incident creation and team dispatching are disabled.
+                </p>
+                <div className="pt-1">
+                  <span className="inline-block text-[10px] font-mono bg-white dark:bg-amber-900/40 px-2 py-0.5 rounded border border-amber-300 dark:border-amber-800">
+                    Resolution: Regional Administrator must assign a district ID
+                  </span>
+                </div>
+              </div>
+            ) : isCrossDistrict ? (
+              /* Scenario 7: Officer tries cross-district action */
+              <div className="space-y-3">
+                <div className="rounded-md border border-red-200 dark:border-red-900/60 bg-red-50 dark:bg-red-950/40 p-3.5 text-xs text-red-900 dark:text-red-200 space-y-1">
+                  <span className="font-semibold block flex items-center gap-1.5">
+                    <span>🛑</span> Cross-District Boundary Restriction (SPEC FR-7)
+                  </span>
+                  <p className="text-[11px] text-red-800 dark:text-red-300">
+                    This cell belongs to <strong>{inferredDistrictName}</strong> district. As the <strong>{currentUser.districtName}</strong> district officer, your dispatch jurisdiction is strictly restricted to your territory.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  disabled={true}
+                  className="w-full rounded-md bg-slate-200 dark:bg-slate-800 py-2.5 text-xs font-medium text-slate-500 cursor-not-allowed border border-slate-300 dark:border-slate-700"
+                >
+                  Dispatch Restricted to {inferredDistrictName} Officer
+                </button>
               </div>
             ) : (
               /* Create Incident Form */

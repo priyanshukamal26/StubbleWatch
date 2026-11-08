@@ -188,6 +188,28 @@ export default function LoginPage() {
                   All Districts
                 </span>
               </button>
+
+              <button
+                type="button"
+                onClick={() => {
+                  setEmail("observer@stubblewatch.gov.in");
+                  setPassword("demo123");
+                  handleSignIn("observer@stubblewatch.gov.in");
+                }}
+                className="w-full flex items-center justify-between p-2.5 rounded-lg border border-[var(--border-subtle)] hover:bg-[var(--bg-primary)] text-left transition-colors cursor-pointer"
+              >
+                <div>
+                  <div className="text-xs font-medium text-[var(--text-primary)]">
+                    Sunil Verma
+                  </div>
+                  <div className="text-[10px] text-[var(--text-secondary)]">
+                    State Observer · Read-Only (Unassigned District)
+                  </div>
+                </div>
+                <span className="text-[10px] font-medium text-amber-600 bg-amber-50 dark:bg-amber-950 px-2 py-0.5 rounded">
+                  Unassigned
+                </span>
+              </button>
             </div>
           </div>
         </div>
