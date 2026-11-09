@@ -52,6 +52,18 @@ export function normalizeSeverity(rawScore: number): number {
 }
 
 /**
+ * Convenience helper combining raw computation and normalization.
+ */
+export function calculateSeverityScore(
+  detectionCount: number,
+  meanConfidenceNumeric: number,
+  meanFrp: number
+): number {
+  const raw = computeRawSeverity(detectionCount, meanConfidenceNumeric, meanFrp);
+  return normalizeSeverity(raw);
+}
+
+/**
  * Maps a normalized severity score (0–1) to a YlOrRd-7 color bucket index (0–6).
  * Percentile thresholds from FRONTEND_DESIGN §3.1:
  *   Bucket 0 (lightest yellow): 0.00 – 0.10

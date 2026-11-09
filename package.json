@@ -7,7 +7,12 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "test": "tsx tests/boundary-and-firms.test.ts && tsx tests/grid-and-severity.test.ts && tsx tests/time-slider.test.ts && tsx tests/incident-workflow.test.ts && tsx tests/geocode.test.ts && tsx tests/error-matrix.test.ts"
+    "test": "tsx tests/boundary-and-firms.test.ts && tsx tests/grid-and-severity.test.ts && tsx tests/time-slider.test.ts && tsx tests/incident-workflow.test.ts && tsx tests/geocode.test.ts && tsx tests/error-matrix.test.ts",
+    "demo-check": "tsx scripts/demo-check.ts",
+    "seed": "tsx prisma/seed.ts"
+  },
+  "prisma": {
+    "seed": "tsx prisma/seed.ts"
   },
   "dependencies": {
     "@prisma/client": "^6.19.3",
