@@ -1,30 +1,25 @@
 # PROJECT_TRACK — StubbleWatch (living document — rewrite §A fully every session)
 
-Last updated: 2026-10-31 20:00 IST
+Last updated: 2026-10-31 23:25 IST
 
 ## A. NEXT-SESSION HANDOFF
 
-**Current state**: ALL PROJECT ROADMAP PHASES (Phase 0 through Phase 5, Tasks P0.1–P5.1) are **100% COMPLETE AND FULLY VERIFIED**!
-- **Phase 0 (Risk Spikes)**: Vercel 300s function timeout verified; official Survey of India boundary GeoJSON confirmed; Neon auto-wake documented (P0.1, P0.2, P0.3).
-- **Phase 1 (Walking Skeleton)**: Next.js 16 App Router scaffolded with Tailwind v4, design tokens, and Prisma relational schema (P1.1, P1.2).
-- **Phase 2 (MVP Slices)**:
-  - P2.1: NASA FIRMS ingestion with sovereign India point-in-polygon clip (eliminates Thailand regression point).
-  - P2.2: 50km true-km geodesic grid (191 cells over North India ROI, calibrated within 0.05% of 2500 km²) and composite severity formula.
-  - P2.3: Leaflet interactive choropleth map with ColorBrewer YlOrRd-7 sequential fills and SOI boundary outline.
-  - P2.4: Snapped satellite-pass time slider adhering strictly to verified orbital overpasses (NOAA-20, NOAA-21, MODIS Aqua) with keyboard accessibility.
-  - P2.5: Territorial auth (`validateDistrictAccess`) with server-side 403 Forbidden enforcement, incident lifecycle (`Pending` → `Under Review` → `Resolved`), login portal, and incident drawer.
-  - P2.6: Nominatim geocoder proxy with search-on-submit, coordinate parsing, regional pre-caching, and programmatic `MapFlyTo` camera pan.
-- **Phase 3 (Stabilisation)**: Full Error Matrix coverage (ARCHITECTURE §11) across all 7 scenarios, including degraded ROI bbox fallback and unassigned observer mode (P3.1).
-- **Phase 4 (Deploy Hardening)**: Preflight check harness in `scripts/demo-check.ts` (15/15 checks pass) and database seeder in `prisma/seed.ts` (P4.1).
-- **Phase 5 (Demo Prep)**: Full automated 6-step "demo that cannot fail" rehearsal in `scripts/demo-rehearsal.ts` verified against the live production build (P5.1).
+**Current state**: ALL ROADMAP TASKS (P0.1–P5.1) COMPLETE, PLUS ALL IDE, TYPESCRIPT, LINT, AND SCHEMA CHECKS IN `dashboard-map.tsx`, `incident-drawer.tsx`, AND `package.json` RESOLVED!
+- **Component & Dependency Fixes**:
+  - `package.json`: Moved `@types/leaflet` from `dependencies` to `devDependencies`, added `@types/geojson`, ran `pnpm install` cleanly.
+  - `lib/fallback-boundary.ts`: Explicitly typed `FALLBACK_BBOX_GEOJSON` as `FeatureCollection<Polygon>` to resolve TS2345 string literal vs GeoJsonObject assignment in `dashboard-map.tsx`.
+  - `components/dashboard-map.tsx`: Replaced loose `any` with `GeoJsonObject | null`, added reactive `key` to React-Leaflet `<GeoJSON>`, simplified `style={boundaryStyle}`, tightened `MapFlyTo` effect dependencies to coordinates (`[target?.lat, target?.lng, map]`), and replaced non-standard `backdrop-blur-xs` with `backdrop-blur-sm`.
+  - `components/incident-drawer.tsx`: Added `aria-hidden="true"` and `backdrop-blur-sm` to ambient backdrop to eliminate `jsx-a11y/click-events-have-key-events` / `no-static-element-interactions`, added keyboard Escape listener for modal a11y, extracted `STATUS_PILL_CLASSES` to eliminate nested ternaries, resolved conflicting `block flex` classes to `flex items-center gap-1.5 font-semibold`, and fixed `shadow-2xs` to `shadow-xs`.
+- **Automated Test Suite**: **148/148 passing tests** in `pnpm test` (25 boundary/FIRMS + 44 grid/severity + 22 time-slider + 17 incident/scoping + 25 geocode/coordinate parsing + 15 error-matrix).
+- **TypeScript & Linting**: `pnpm exec tsc --noEmit` exits with 0 errors; `pnpm lint` exits with 0 warnings.
+- **Production Next.js Build**: Turbopack production build compiles and generates all static and dynamic routes cleanly with 0 errors (`pnpm exec next build`).
+- **Preflight & Rehearsal**: 15/15 preflight checks passing (`pnpm run demo-check`); 6-step automated evaluation rehearsal passing (`pnpm run demo-rehearsal`).
 
-**Automated Test Suite**: **148/148 passing tests** in `pnpm test` (25 boundary/FIRMS + 44 grid/severity + 22 time-slider + 17 incident/scoping + 25 geocode/coordinate parsing + 15 error-matrix). TypeScript, ESLint, and Next.js production build pass cleanly with 0 errors.
-
-**Pending User Input**: The user can optionally paste their Neon `DATABASE_URL` in `.env` and run `pnpm run seed` or `npx prisma db push` to migrate real PostgreSQL. When not connected, the resilient in-memory demonstration fallback is completely active and flawless for presentation.
+**Pending User Input**: The user can optionally paste their Neon `DATABASE_URL` in `.env` whenever ready. All local in-memory fallback systems are active and ready for live presentation without requiring a live remote database.
 
 **Immediate task**: Ready for evaluator presentation, academic defense, or deployment!
 
-**Things to inspect first**: `docs/INTERVIEW_PREP.md` for 90-second pitch, cross-question bank, and the 6-step live-demo walkthrough.
+**Things to inspect first**: `docs/INTERVIEW_PREP.md` for the 90-second pitch, cross-question bank, and the 6-step live-demo walkthrough.
 
 **First command**: run `pnpm run demo-rehearsal` to see the live rehearsal pass in seconds, or `pnpm run dev` / `pnpm start` to open the app in a browser.
 

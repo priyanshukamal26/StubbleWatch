@@ -2,7 +2,9 @@
 // Universal client/server constant for Error Matrix Scenario 5 (ARCHITECTURE §11)
 // Used when india-boundary.geojson fails to load over the network.
 
-export const FALLBACK_BBOX_GEOJSON = {
+import type { FeatureCollection, Polygon } from "geojson";
+
+export const FALLBACK_BBOX_GEOJSON: FeatureCollection<Polygon> = {
   type: "FeatureCollection",
   features: [
     {
@@ -23,3 +25,4 @@ export const FALLBACK_BBOX_GEOJSON = {
     },
   ],
 };
+

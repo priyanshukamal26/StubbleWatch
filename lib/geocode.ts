@@ -148,3 +148,4 @@ export async function geocodeQuery(query: string): Promise<GeocodeResult | null>
     throw err;
   }
 }
+

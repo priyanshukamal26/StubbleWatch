@@ -239,3 +239,4 @@ main().catch((err) => {
   console.error("Rehearsal failed:", err);
   process.exit(1);
 });
+

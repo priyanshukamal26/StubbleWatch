@@ -12,6 +12,7 @@ import GridCellLayer, { DashboardGridCell } from "./grid-cell-layer";
 import { SEVERITY_HEX } from "@/lib/severity";
 import { FALLBACK_BBOX_GEOJSON } from "@/lib/fallback-boundary";
 import type { PathOptions } from "leaflet";
+import type { GeoJsonObject } from "geojson";
 
 // North India default view center [lat, lng] — covers Punjab, Haryana, Delhi NCR
 const NORTH_INDIA_CENTER: [number, number] = [30.2, 76.5];
@@ -21,10 +22,10 @@ const DEFAULT_ZOOM = 7;
 function MapFlyTo({ target }: { target: { lat: number; lng: number } | null | undefined }) {
   const map = useMap();
   useEffect(() => {
-    if (target) {
+    if (target?.lat != null && target?.lng != null) {
       map.flyTo([target.lat, target.lng], 9, { duration: 1.2 });
     }
-  }, [target, map]);
+  }, [target?.lat, target?.lng, map]);
   return null;
 }
 
@@ -43,8 +44,7 @@ export default function DashboardMap({
   searchTarget,
   className = "w-full h-full",
 }: DashboardMapProps) {
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const [boundaryGeoJson, setBoundaryGeoJson] = useState<any>(null);
+  const [boundaryGeoJson, setBoundaryGeoJson] = useState<GeoJsonObject | null>(null);
   const [isBoundaryDegraded, setIsBoundaryDegraded] = useState(false);
 
   // Load official India sovereign boundary outline on mount (Error Matrix Scenario 5)
@@ -98,8 +98,9 @@ export default function DashboardMap({
         {/* Official India Sovereign Boundary Layer */}
         {boundaryGeoJson && (
           <GeoJSON
+            key={isBoundaryDegraded ? "degraded-boundary" : "official-boundary"}
             data={boundaryGeoJson}
-            style={() => boundaryStyle}
+            style={boundaryStyle}
           />
         )}
 
@@ -139,7 +140,7 @@ export default function DashboardMap({
 
       {/* Boundary Fallback Indicator (Error Matrix Scenario 5) */}
       {isBoundaryDegraded && (
-        <div className="absolute top-3 left-3 z-[1000] rounded bg-amber-600/90 text-white px-2.5 py-1 text-[11px] font-medium shadow-md backdrop-blur-xs flex items-center gap-1.5 border border-amber-700">
+        <div className="absolute top-3 left-3 z-[1000] rounded bg-amber-600/90 text-white px-2.5 py-1 text-[11px] font-medium shadow-md backdrop-blur-sm flex items-center gap-1.5 border border-amber-700">
           <span>⚠️</span>
           <span>Degraded: Sovereign boundary offline, ROI bounding box active</span>
         </div>

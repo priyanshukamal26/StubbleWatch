@@ -75,6 +75,15 @@ Status: ACCEPTED. Context: Phase 0 spike P0.1 checked current Vercel Hobby limit
 
 ## Session log
 
+**Session 3 — 2026-10-31**
+Goal: Resolve IDE/TypeScript/lint/schema errors in `dashboard-map.tsx`, `incident-drawer.tsx`, and `package.json`.
+Outcome:
+- `package.json`: Moved `@types/leaflet` from `dependencies` to `devDependencies`, added `@types/geojson`, ran `pnpm install` cleanly.
+- `lib/fallback-boundary.ts`: Added explicit `FeatureCollection<Polygon>` typing from `geojson` to fix TS2345 string literal type mismatch.
+- `components/dashboard-map.tsx`: Added `GeoJsonObject` type import from `geojson`, removed `any` and eslint-disable, passed `boundaryStyle` directly, added stable `key` to `<GeoJSON>`, tightened `MapFlyTo` coordinate dependencies, and replaced `backdrop-blur-xs` with `backdrop-blur-sm`.
+- `components/incident-drawer.tsx`: Added `aria-hidden="true"` to ambient backdrop, added Escape key event listener for modal a11y, extracted `STATUS_PILL_CLASSES` to eliminate nested ternary expressions, fixed conflicting `block flex` classes, replaced `shadow-2xs` with `shadow-xs`, and simplified `disabled={true}` to `disabled`.
+- Verification: 148/148 unit & integration tests pass (`pnpm test`); 15/15 demo preflight checks pass (`pnpm run demo-check`); TypeScript compiles cleanly (`tsc --noEmit`); ESLint passes with 0 warnings (`eslint`); Next.js Turbopack production build compiles with 0 errors (`next build`).
+
 **Session 2 — 2026-10-31**
 Goal: Execute Phase 0 risk spikes (P0.1, P0.2, P0.3), resolve all UNKNOWNs, update documentation, and scaffold the Next.js walking skeleton (Phase 1).
 Outcome: P0.1, P0.2, P0.3 completed and documented. ADR-012, ADR-013, ADR-014 recorded. All 3 UNKNOWNs eliminated.

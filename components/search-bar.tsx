@@ -114,3 +114,4 @@ export default function SearchBar({ onLocationFound, className = "" }: SearchBar
     </div>
   );
 }
+
