@@ -65,17 +65,17 @@ export default function GridCellLayer({
 
         if (isSelected) {
           style = {
-            color: "#1F7A74", // brand-600
-            weight: 3,
-            fillColor: hasDetections ? fillColor : "#1F7A74",
-            fillOpacity: hasDetections ? 0.85 : 0.2,
+            color: "#000000", // crisp black tactical border
+            weight: 2.5,
+            fillColor: hasDetections ? fillColor : "#000000",
+            fillOpacity: hasDetections ? 0.85 : 0.15,
           };
         } else if (isHovered) {
           style = {
-            color: "#334155", // slate-700
-            weight: 2,
-            fillColor: hasDetections ? fillColor : "rgba(31, 122, 116, 0.15)",
-            fillOpacity: hasDetections ? 0.8 : 0.15,
+            color: "#000000",
+            weight: 1.5,
+            fillColor: hasDetections ? fillColor : "rgba(0, 0, 0, 0.1)",
+            fillOpacity: hasDetections ? 0.8 : 0.1,
           };
         } else if (hasDetections) {
           style = {

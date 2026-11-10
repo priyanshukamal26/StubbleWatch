@@ -1,27 +1,26 @@
 # PROJECT_TRACK — StubbleWatch (living document — rewrite §A fully every session)
 
-Last updated: 2026-10-31 23:25 IST
+Last updated: 2026-11-01 00:50 IST
 
 ## A. NEXT-SESSION HANDOFF
 
-**Current state**: ALL ROADMAP TASKS (P0.1–P5.1) COMPLETE, PLUS ALL IDE, TYPESCRIPT, LINT, AND SCHEMA CHECKS IN `dashboard-map.tsx`, `incident-drawer.tsx`, AND `package.json` RESOLVED!
-- **Component & Dependency Fixes**:
-  - `package.json`: Moved `@types/leaflet` from `dependencies` to `devDependencies`, added `@types/geojson`, ran `pnpm install` cleanly.
-  - `lib/fallback-boundary.ts`: Explicitly typed `FALLBACK_BBOX_GEOJSON` as `FeatureCollection<Polygon>` to resolve TS2345 string literal vs GeoJsonObject assignment in `dashboard-map.tsx`.
-  - `components/dashboard-map.tsx`: Replaced loose `any` with `GeoJsonObject | null`, added reactive `key` to React-Leaflet `<GeoJSON>`, simplified `style={boundaryStyle}`, tightened `MapFlyTo` effect dependencies to coordinates (`[target?.lat, target?.lng, map]`), and replaced non-standard `backdrop-blur-xs` with `backdrop-blur-sm`.
-  - `components/incident-drawer.tsx`: Added `aria-hidden="true"` and `backdrop-blur-sm` to ambient backdrop to eliminate `jsx-a11y/click-events-have-key-events` / `no-static-element-interactions`, added keyboard Escape listener for modal a11y, extracted `STATUS_PILL_CLASSES` to eliminate nested ternaries, resolved conflicting `block flex` classes to `flex items-center gap-1.5 font-semibold`, and fixed `shadow-2xs` to `shadow-xs`.
-- **Automated Test Suite**: **148/148 passing tests** in `pnpm test` (25 boundary/FIRMS + 44 grid/severity + 22 time-slider + 17 incident/scoping + 25 geocode/coordinate parsing + 15 error-matrix).
-- **TypeScript & Linting**: `pnpm exec tsc --noEmit` exits with 0 errors; `pnpm lint` exits with 0 warnings.
-- **Production Next.js Build**: Turbopack production build compiles and generates all static and dynamic routes cleanly with 0 errors (`pnpm exec next build`).
-- **Preflight & Rehearsal**: 15/15 preflight checks passing (`pnpm run demo-check`); 6-step automated evaluation rehearsal passing (`pnpm run demo-rehearsal`).
+**Current state**: LANDING AND REPORTING PAGES REDESIGNED AS PER TACTICAL SURVEILLANCE TELEMETRY SPEC; CARTO "API KEY REQUIRED" WATERMARK REMOVED!
+- **Tactical UI Implementation**:
+  - Landing View (`/`): Screenshot 1 redesign with `TopHeader` (`STUBBLEWATCH SYS.01`), `KpiMetricsRow` (4 KPI metric blocks), `Plate 01` Map with `SURVEILLANCE HUD`, custom `[ + ] [ - ] [ ⛶ ]` buttons, FRP bar, distance scale, `OrbitalTimeline` (4 overpass cards), and `IncidentDossier` (metadata matrix, alert dispatch, and sector priority queue with PDF export).
+  - Reporting View (`/report` & `GROUND VERIFICATION` tab): Screenshot 2 redesign with 50/50 split layout: Left Radar Telemetry Viewport with Sangrur sector grid and `TARGET: GRID-92 [ACTIVE_CLUSTER]` reticle; Right `[INCIDENT WORKFLOW // GRID-92]` dossier with `SEC_01` Sensor Matrix, `SEC_02` Jurisdiction Roster (Gurpreet Kaur), `SEC_03` Incident Record (field log), and `SEC_04` Workflow State Controls (`[ PENDING ]`, `■ UNDER REVIEW`, `[ RESOLVE ]`).
+  - Map Basemap: Switched to Esri World Light Gray Base (`server.arcgisonline.com`). Completely eliminated the "API KEY REQUIRED" watermark, 100% free, zero cost, no key needed.
+- **Automated Tests**: **148/148 passing tests** in `pnpm test`.
+- **TypeScript & Linting**: `pnpm exec tsc --noEmit` and `pnpm lint` pass with 0 errors.
+- **Production Build**: Both `/` and `/report` build and prerender cleanly via Turbopack (`pnpm exec next build`).
+- **Live Dev Server**: Active at `http://localhost:3000` (landing) and `http://localhost:3000/report` (reporting).
 
-**Pending User Input**: The user can optionally paste their Neon `DATABASE_URL` in `.env` whenever ready. All local in-memory fallback systems are active and ready for live presentation without requiring a live remote database.
+**Pending User Input**: The user can paste their Neon `DATABASE_URL` in `.env` whenever ready.
 
-**Immediate task**: Ready for evaluator presentation, academic defense, or deployment!
+**Immediate task**: Presentation or evaluation walkthrough with the evaluator!
 
 **Things to inspect first**: `docs/INTERVIEW_PREP.md` for the 90-second pitch, cross-question bank, and the 6-step live-demo walkthrough.
 
-**First command**: run `pnpm run demo-rehearsal` to see the live rehearsal pass in seconds, or `pnpm run dev` / `pnpm start` to open the app in a browser.
+**First command**: open `http://localhost:3000` in browser to view the tactical surveillance dashboard, or `http://localhost:3000/report` for the incident workflow dossier.
 
 ## B. Phase roadmap
 

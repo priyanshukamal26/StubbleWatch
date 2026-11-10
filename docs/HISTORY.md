@@ -75,6 +75,14 @@ Status: ACCEPTED. Context: Phase 0 spike P0.1 checked current Vercel Hobby limit
 
 ## Session log
 
+**Session 4 — 2026-11-01**
+Goal: Redesign Landing and Reporting pages as per tactical surveillance screenshots and remove Carto "API KEY REQUIRED" watermark from the map.
+Outcome:
+- Map Basemap: Replaced Carto with Esri World Light Gray Base (server.arcgisonline.com), eliminating the API key watermark completely with a 100% free, zero-key canvas.
+- Landing View (`/`): Full visual parity with Screenshot 1: `TopHeader` (`SYS.01`, coordinate breadcrumb, tactical tabs, Gurpreet Kaur officer badge, status badge), `KpiMetricsRow` (4 KPI cards), `Plate 01` map with `SURVEILLANCE HUD` overlay, custom zoom/recenter controls, ColorBrewer FRP scale, graphic scale bar, `OrbitalTimeline` (4 overpass cards), and `IncidentDossier` (metadata matrix, alert dispatch, and sector priority queue with PDF export).
+- Reporting View (`/report` & `GROUND VERIFICATION` tab): Full visual parity with Screenshot 2: Left 50% Radar Telemetry Viewport with Sangrur sector grid and `TARGET: GRID-92 [ACTIVE_CLUSTER]` reticle; Right 50% `[INCIDENT WORKFLOW // GRID-92]` with `SEC_01` Sensor Data Matrix, `SEC_02` Jurisdiction Roster (Gurpreet Kaur ID-4091), `SEC_03` Incident Record (editable field log), and `SEC_04` Workflow State Controls (`[ PENDING ]`, `■ UNDER REVIEW`, `[ RESOLVE ]`).
+- Verification: 148/148 tests passing (`pnpm test`), 15/15 demo checks passing (`pnpm run demo-check`), TypeScript & ESLint pass with 0 errors, Next.js build clean for both `/` and `/report`, and live dev server responding with 200 OK on both routes.
+
 **Session 3 — 2026-10-31**
 Goal: Resolve IDE/TypeScript/lint/schema errors in `dashboard-map.tsx`, `incident-drawer.tsx`, and `package.json`.
 Outcome:
