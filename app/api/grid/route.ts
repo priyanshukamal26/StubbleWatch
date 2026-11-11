@@ -10,6 +10,7 @@ import { generateNorthIndiaGrid, binDetectionsIntoCells } from "@/lib/grid";
 import { scoreCells } from "@/lib/severity";
 import { fetchFirmsDetections, NORTH_INDIA_BBOX, type RawFireDetection } from "@/lib/firms";
 import { isInsideIndia } from "@/lib/india-boundary";
+import { getLocationDetails } from "@/lib/gazetteer";
 
 // In-memory cache for live NASA FIRMS detections (10 min TTL)
 let cachedFirmsDetections: RawFireDetection[] | null = null;
@@ -154,6 +155,7 @@ export async function GET(request: NextRequest) {
       const hasRealDetections = c.detectionCount > 0;
       const satSet = new Set(c.detections.map((d) => d.satellite).filter(Boolean));
       const realSat = satSet.size > 0 ? Array.from(satSet).join(" / ") : "NOAA-20 / VIIRS";
+      const loc = getLocationDetails(c.centerLat, c.centerLng);
 
       if (hasRealDetections) {
         return {
@@ -168,6 +170,13 @@ export async function GET(request: NextRequest) {
           severityBucket: c.severityBucket,
           centerLat: c.centerLat,
           centerLng: c.centerLng,
+          district: loc.district,
+          city: loc.city,
+          state: loc.state,
+          locationLabel: loc.label,
+          shortLabel: loc.shortLabel,
+          subLabel: loc.subLabel,
+          parcelName: loc.parcelName,
           isActive: true,
           status: "confirmed_fire_cluster",
         };
@@ -189,6 +198,13 @@ export async function GET(request: NextRequest) {
         severityBucket: 0,
         centerLat: c.centerLat,
         centerLng: c.centerLng,
+        district: loc.district,
+        city: loc.city,
+        state: loc.state,
+        locationLabel: loc.label,
+        shortLabel: loc.shortLabel,
+        subLabel: loc.subLabel,
+        parcelName: loc.parcelName,
         isActive: true,
         status: "surveillance_baseline_nominal",
       };

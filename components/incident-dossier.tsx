@@ -61,9 +61,12 @@ export default function IncidentDossier({
   const tierNum = Math.min(Math.max(Math.ceil(frp / 8.5), 1), 7);
 
   const knownSelected = KNOWN_SECTOR_NAMES[cellId.toLowerCase()];
-  const sectorTitle = knownSelected?.name || `${cellId.toUpperCase()} SECTOR`;
-  const sectorRegion = knownSelected?.region || `Surveillance Sector • Lat ${lat}° N, ${lng}° E • North India ROI`;
-  const targetParcel = knownSelected?.parcel || `Rural Agricultural Parcel #${cellId.replace("grid-", "")}`;
+  const sectorTitle = selectedCell?.district
+    ? `${(selectedCell.city || selectedCell.district).toUpperCase()} SECTOR [${(selectedCell.state || "ROI").toUpperCase()}]`
+    : (knownSelected?.name || `${cellId.toUpperCase()} SECTOR`);
+
+  const sectorRegion = selectedCell?.subLabel || knownSelected?.region || `Surveillance Sector • Lat ${lat}° N, ${lng}° E • North India ROI`;
+  const targetParcel = selectedCell?.parcelName || knownSelected?.parcel || `Rural Agricultural Parcel #${cellId.replace("grid-", "")}`;
 
   // Dynamically derive top 5 priority sectors from real cells if available
   const prioritySectors: PrioritySector[] = useMemo(() => {
@@ -77,7 +80,9 @@ export default function IncidentDossier({
 
     return sorted.map((c) => {
       const known = KNOWN_SECTOR_NAMES[c.id.toLowerCase()];
-      const name = known ? known.name.replace(" SECTOR", "") : `${c.id.toUpperCase()}`;
+      const name = c.shortLabel
+        ? `${c.city || c.district} (${c.state === "Punjab" ? "PB" : c.state === "Haryana" ? "HR" : c.state === "Uttar Pradesh" ? "UP" : "ROI"})`
+        : (known ? known.name.replace(" SECTOR", "") : `${c.id.toUpperCase()}`);
       const calculatedTier = Math.min(Math.max(Math.ceil(c.maxFrp / 8.5), 1), 7);
       return {
         id: c.id,

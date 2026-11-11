@@ -83,6 +83,16 @@ Outcome:
 - Reporting View (`/report` & `GROUND VERIFICATION` tab): Full visual parity with Screenshot 2: Left 50% Radar Telemetry Viewport with Sangrur sector grid and `TARGET: GRID-92 [ACTIVE_CLUSTER]` reticle; Right 50% `[INCIDENT WORKFLOW // GRID-92]` with `SEC_01` Sensor Data Matrix, `SEC_02` Jurisdiction Roster (Gurpreet Kaur ID-4091), `SEC_03` Incident Record (editable field log), and `SEC_04` Workflow State Controls (`[ PENDING ]`, `■ UNDER REVIEW`, `[ RESOLVE ]`).
 - Verification: 148/148 tests passing (`pnpm test`), 15/15 demo checks passing (`pnpm run demo-check`), TypeScript & ESLint pass with 0 errors, Next.js build clean for both `/` and `/report`, and live dev server responding with 200 OK on both routes.
 
+**Session 5 — 2026-11-10**
+Goal: Resolve Bhagalpur geocoding discrepancy, implement regional gazetteer mapping for all 191 sectors, and attach city/district names to the grid.
+Outcome:
+- Root Cause Identified for Bhagalpur Query: Prior geocoding had a hardcoded `viewbox` filter that restricted Nominatim to North India, causing it to return a small village named "Bhagalpur, Gabhana, Aligarh, Uttar Pradesh" (28.11°N, 77.88°E) near `GRID-143`, rather than the major city of Bhagalpur in Bihar (25.28°N, 87.13°E).
+- National Geocoding Fix: Removed the restrictive `viewbox` parameter so searches across India resolve to their genuine highest-importance coordinates (`Bhagalpur, Bihar, India`).
+- Out-of-Coverage Advisory Banner: Added an explicit check (`isWithinNorthIndiaGrid`). When a user searches a location outside the North India stubble harvest basin (such as Bhagalpur, Bihar), the map centers on the location with a pin, and a clear tactical warning banner informs the user that the location is outside the active North India monitoring basin, preventing false snapping to an arbitrary UP cell like `GRID-143`.
+- Regional Gazetteer & District Association: Created `lib/gazetteer.ts` with comprehensive landmarks across Punjab, Haryana, Delhi-NCR, Western UP, Northern Rajasthan, and border zones. All 191 grid sectors now return rich `district`, `city`, `state`, and `locationLabel` metadata.
+- UI Enhancements: Map hover tooltips, Incident Dossier titles, Priority Queue table, TopHeader, and Plate Header now clearly display district and city names for all sectors (e.g. `GRID-91: Sangrur, PB`, `GRID-143: Khurja / Bulandshahr, UP`, `GRID-63: Nihal Singh Wala / Ludhiana, PB`).
+- Verification: 148/148 tests pass (`pnpm test`), 15/15 demo checks pass (`pnpm run demo-check`), TypeScript clean (`tsc --noEmit`).
+
 **Session 4 — 2026-11-10**
 Goal: Validate newly provided NASA FIRMS MAP_KEY, ingest real multi-satellite data across North India, clip against Survey of India sovereign boundary, activate all 191 sectors, and update UI telemetry.
 Outcome:

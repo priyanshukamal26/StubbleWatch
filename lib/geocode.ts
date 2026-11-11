@@ -4,18 +4,22 @@
 // Architecture reference: docs/ARCHITECTURE.md §2, §4
 // Spec reference: docs/SPEC.md FR-6
 
+import { isWithinNorthIndiaGrid } from "./gazetteer";
+
 export interface GeocodeResult {
   displayName: string;
   latitude: number;
   longitude: number;
   boundingbox?: [number, number, number, number]; // [south, north, west, east]
   source: "coordinate_parse" | "cache" | "nominatim";
+  isWithinCoverage?: boolean;
 }
 
 // In-memory cache for demo-day resilience and upstream rate protection
 const GEOCODE_CACHE = new Map<string, GeocodeResult>();
 
 // Pre-cached common North India locations for zero-network demo reliability (FRONTEND_DESIGN §13)
+// Also includes key national benchmark cities to ensure immediate accurate resolution
 const PRECACHED_LOCATIONS: Record<string, { lat: number; lng: number; name: string }> = {
   ludhiana: { lat: 30.9010, lng: 75.8573, name: "Ludhiana, Punjab, India" },
   amritsar: { lat: 31.6340, lng: 74.8723, name: "Amritsar, Punjab, India" },
@@ -26,6 +30,10 @@ const PRECACHED_LOCATIONS: Record<string, { lat: number; lng: number; name: stri
   karnal: { lat: 29.6857, lng: 76.9905, name: "Karnal, Haryana, India" },
   delhi: { lat: 28.6139, lng: 77.2090, name: "New Delhi, Delhi, India" },
   chandigarh: { lat: 30.7333, lng: 76.7794, name: "Chandigarh, India" },
+  bhagalpur: { lat: 25.2861, lng: 87.1304, name: "Bhagalpur, Bihar, India" },
+  patna: { lat: 25.5941, lng: 85.1376, name: "Patna, Bihar, India" },
+  bulandshahr: { lat: 28.4000, lng: 77.8500, name: "Bulandshahr, Uttar Pradesh, India" },
+  aligarh: { lat: 27.8900, lng: 78.0800, name: "Aligarh, Uttar Pradesh, India" },
 };
 
 // Populate initial cache
@@ -35,6 +43,7 @@ for (const [key, loc] of Object.entries(PRECACHED_LOCATIONS)) {
     latitude: loc.lat,
     longitude: loc.lng,
     source: "cache",
+    isWithinCoverage: isWithinNorthIndiaGrid(loc.lat, loc.lng),
   });
 }
 
@@ -81,6 +90,7 @@ export async function geocodeQuery(query: string): Promise<GeocodeResult | null>
       latitude: coords.latitude,
       longitude: coords.longitude,
       source: "coordinate_parse",
+      isWithinCoverage: isWithinNorthIndiaGrid(coords.latitude, coords.longitude),
     };
   }
 
@@ -89,12 +99,10 @@ export async function geocodeQuery(query: string): Promise<GeocodeResult | null>
     return GEOCODE_CACHE.get(normalized)!;
   }
 
-  // 3. Upstream Nominatim query
+  // 3. Upstream Nominatim query (queries pan-India, ranked by OSM importance without biasing to hamlets)
   try {
-    // North India viewbox: 72.5°E, 33.5°N, 81.5°E, 26.5°N (minLng, maxLat, maxLng, minLat)
-    const viewbox = "72.5,33.5,81.5,26.5";
     const encoded = encodeURIComponent(query.trim());
-    const url = `https://nominatim.openstreetmap.org/search?q=${encoded}&format=json&countrycodes=in&viewbox=${viewbox}&bounded=0&limit=1`;
+    const url = `https://nominatim.openstreetmap.org/search?q=${encoded}&format=json&countrycodes=in&limit=5`;
 
     const res = await fetch(url, {
       headers: {
@@ -127,6 +135,7 @@ export async function geocodeQuery(query: string): Promise<GeocodeResult | null>
       latitude: lat,
       longitude: lon,
       source: "nominatim",
+      isWithinCoverage: isWithinNorthIndiaGrid(lat, lon),
     };
 
     // Cache result to protect rate limit
@@ -142,6 +151,7 @@ export async function geocodeQuery(query: string): Promise<GeocodeResult | null>
           latitude: cached.lat,
           longitude: cached.lng,
           source: "cache",
+          isWithinCoverage: isWithinNorthIndiaGrid(cached.lat, cached.lng),
         };
       }
     }

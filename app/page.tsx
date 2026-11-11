@@ -17,6 +17,7 @@ import StatusFooter from "@/components/status-footer";
 import SearchBar from "@/components/search-bar";
 import type { GeocodeResult } from "@/lib/geocode";
 import { DEMO_USERS, DEFAULT_USER } from "@/lib/auth";
+import { isWithinNorthIndiaGrid } from "@/lib/gazetteer";
 
 // Leaflet map dynamically imported with ssr: false (ADR-010 / ARCHITECTURE §2)
 const DashboardMap = dynamic(() => import("@/components/dashboard-map"), {
@@ -44,6 +45,7 @@ export default function DashboardPage() {
   const [, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [mapLayer, setMapLayer] = useState<"thermal" | "smoke" | "wind" | "rgb">("thermal");
+  const [coverageNotice, setCoverageNotice] = useState<{ message: string; isOutOfCoverage: boolean } | null>(null);
 
   const currentUser = DEMO_USERS[currentUserKey] || DEFAULT_USER;
 
@@ -55,21 +57,36 @@ export default function DashboardPage() {
       displayName: result.displayName,
     });
 
-    if (cells.length > 0) {
-      let closestCell = cells[0];
-      let minDistanceSq = Infinity;
-      for (const cell of cells) {
-        if (cell.centerLat && cell.centerLng) {
-          const dLat = cell.centerLat - result.latitude;
-          const dLng = cell.centerLng - result.longitude;
-          const distSq = dLat * dLat + dLng * dLng;
-          if (distSq < minDistanceSq) {
-            minDistanceSq = distSq;
-            closestCell = cell;
+    const isInside = isWithinNorthIndiaGrid(result.latitude, result.longitude);
+
+    if (isInside) {
+      if (cells.length > 0) {
+        let closestCell = cells[0];
+        let minDistanceSq = Infinity;
+        for (const cell of cells) {
+          if (cell.centerLat && cell.centerLng) {
+            const dLat = (cell.centerLat - result.latitude) * 111.0;
+            const dLng = (cell.centerLng - result.longitude) * 96.5;
+            const distSq = dLat * dLat + dLng * dLng;
+            if (distSq < minDistanceSq) {
+              minDistanceSq = distSq;
+              closestCell = cell;
+            }
           }
         }
+        setSelectedCell(closestCell);
+        setCoverageNotice({
+          message: `Target located in North India surveillance basin: ${result.displayName} — Mapped to Sector ${closestCell.id.toUpperCase()} (${closestCell.locationLabel || closestCell.shortLabel || "Regional Sector"}).`,
+          isOutOfCoverage: false,
+        });
       }
-      setSelectedCell(closestCell);
+    } else {
+      // Queried location is outside the North India stubble monitoring basin (e.g. Bhagalpur, Bihar)
+      // Map marker flies directly to target coordinates, but we avoid falsely snapping to an arbitrary UP cell!
+      setCoverageNotice({
+        message: `[OUTSIDE REGIONAL SURVEILLANCE BASIN]: "${result.displayName}" (${result.latitude.toFixed(4)}° N, ${result.longitude.toFixed(4)}° E) is located in eastern India, outside the North India Stubble Monitoring Basin (Punjab, Haryana, Delhi-NCR, Western UP, Northern Rajasthan). Active telemetry is maintained for all 191 harvest sectors.`,
+        isOutOfCoverage: true,
+      });
     }
   };
 
@@ -175,8 +192,16 @@ export default function DashboardPage() {
         currentUser={currentUser}
         currentUserKey={currentUserKey}
         onSelectUserKey={setCurrentUserKey}
-        locationLabel="Sangrur Central, Punjab // SURVEILLANCE GRID"
-        coordsLabel="30.2458° N, 75.8421° E"
+        locationLabel={
+          selectedCell
+            ? `[${selectedCell.locationLabel || selectedCell.shortLabel || "Sangrur Central, Punjab"} // SURVEILLANCE GRID ${selectedCell.centerLat?.toFixed(4)}° N, ${selectedCell.centerLng?.toFixed(4)}° E]`
+            : "[Sangrur Central, Punjab // SURVEILLANCE GRID 30.2458° N, 75.8421° E]"
+        }
+        coordsLabel={
+          selectedCell
+            ? `${selectedCell.centerLat?.toFixed(4)}° N, ${selectedCell.centerLng?.toFixed(4)}° E`
+            : "30.2458° N, 75.8421° E"
+        }
       />
 
       {/* Main Content: Toggles between Landing Grid View and Reporting View */}
@@ -216,6 +241,31 @@ export default function DashboardPage() {
             </div>
           </div>
 
+          {/* Regional Coverage Feedback Banner */}
+          {coverageNotice && (
+            <div
+              className={`p-2.5 text-xs font-mono border flex items-start justify-between gap-3 shadow-2xs ${
+                coverageNotice.isOutOfCoverage
+                  ? "bg-amber-50 border-amber-500 text-amber-950"
+                  : "bg-slate-50 border-slate-400 text-slate-900"
+              }`}
+            >
+              <div className="flex items-start gap-2">
+                <span className="font-bold text-sm leading-none mt-0.5">
+                  {coverageNotice.isOutOfCoverage ? "⚠️" : "✓"}
+                </span>
+                <span className="leading-relaxed">{coverageNotice.message}</span>
+              </div>
+              <button
+                type="button"
+                onClick={() => setCoverageNotice(null)}
+                className="text-slate-500 hover:text-black font-bold text-xs cursor-pointer ml-2"
+              >
+                ✕
+              </button>
+            </div>
+          )}
+
           {/* 3. Main Split Viewport: Left Map & Cadence, Right Dossier & Priority Queue */}
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-3 items-start">
             {/* LEFT 8 COLS: Map Viewport + Timeline */}
@@ -230,7 +280,7 @@ export default function DashboardPage() {
                       <span>PLATE 01 — 50KM CARTOGRAPHIC GRID OVERVIEW</span>
                     </div>
                     <div className="text-[10px] text-slate-500 tracking-wider">
-                      PUNJAB CENTRAL HARVEST ZONE // DISTRICT JURISDICTION VECTOR MAP
+                      {selectedCell?.subLabel || "PUNJAB CENTRAL HARVEST ZONE // DISTRICT JURISDICTION VECTOR MAP"}
                     </div>
                   </div>
 
@@ -303,6 +353,11 @@ export default function DashboardPage() {
                       onSelectCell={setSelectedCell}
                       searchTarget={searchTarget}
                       satellitePassCode={selectedPass.satellite === "NOAA-20" ? "N-20_ASC" : "N-21_MOR"}
+                      targetCellLabel={
+                        selectedCell
+                          ? `${selectedCell.id.toUpperCase()} [${selectedCell.shortLabel || selectedCell.district || "ACTIVE"}]`
+                          : "GRID-91 [SANGRUR, PB]"
+                      }
                       className="w-full h-full"
                     />
                   )}

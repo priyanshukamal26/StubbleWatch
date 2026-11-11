@@ -81,17 +81,17 @@ export default function ReportingView({
             <div>
               <div className="flex items-center gap-2">
                 <span className="text-[10px] text-slate-500 uppercase">
-                  SECTOR_GRID: PUNJAB_SOUTH_MALWA
+                  SECTOR_GRID: {selectedCell?.district ? `${selectedCell.district.toUpperCase()}_ZONE` : "PUNJAB_SOUTH_MALWA"}
                 </span>
                 <span className="border border-black px-1 py-0.2 text-[9px] font-bold">
-                  PASS_418
+                  {targetCellId.toUpperCase()}
                 </span>
               </div>
               <h1 className="text-base sm:text-lg font-bold text-black uppercase tracking-tight font-sans mt-0.5">
-                RADAR TELEMETRY VIEWPORT [SANGRUR DISTRICT]
+                RADAR TELEMETRY VIEWPORT [{selectedCell?.district?.toUpperCase() || "SANGRUR"} DISTRICT, {selectedCell?.state?.toUpperCase() || "PUNJAB"}]
               </h1>
               <div className="text-[10px] text-slate-500">
-                COORDINATES: 30.2458° N, 75.8421° E // ELEV: 232M
+                COORDINATES: {selectedCell?.centerLat ? selectedCell.centerLat.toFixed(4) : "30.2458"}° N, {selectedCell?.centerLng ? selectedCell.centerLng.toFixed(4) : "75.8421"}° E // ELEV: 232M
               </div>
             </div>
           </div>
@@ -103,15 +103,15 @@ export default function ReportingView({
               selectedCellId={targetCellId}
               onSelectCell={onSelectCell}
               telemetryMode={true}
-              targetCellLabel={targetCellId.toUpperCase()}
+              targetCellLabel={`${targetCellId.toUpperCase()} [${selectedCell?.shortLabel?.toUpperCase() || "ACTIVE_CLUSTER"}]`}
               className="w-full h-full"
             />
           </div>
 
           {/* Bottom Telemetry Bar */}
           <div className="p-2 border-t border-black bg-white text-[10px] text-slate-600 flex items-center justify-between">
-            <span>LAT: 30.2458 N // LON: 75.8421 E</span>
-            <span>DHURI TEHSIL GROUND RADIAL: 4.8 KM</span>
+            <span>LAT: {selectedCell?.centerLat ? selectedCell.centerLat.toFixed(4) : "30.2458"} N // LON: {selectedCell?.centerLng ? selectedCell.centerLng.toFixed(4) : "75.8421"} E</span>
+            <span>{selectedCell?.subLabel || "DHURI TEHSIL GROUND RADIAL: 4.8 KM"}</span>
           </div>
         </div>
 
@@ -139,10 +139,10 @@ export default function ReportingView({
           {/* Title & Orbit Pass */}
           <div>
             <h2 className="text-xl sm:text-2xl font-extrabold text-black uppercase tracking-tight font-sans">
-              SANGRUR DISTRICT • NODAL ACTION
+              {selectedCell?.district ? `${selectedCell.district} DISTRICT • NODAL ACTION` : "SANGRUR DISTRICT • NODAL ACTION"}
             </h2>
             <div className="text-[10px] text-slate-500 uppercase tracking-wider mt-0.5">
-              MALWA SECTOR SOUTH // ORBIT PASS: NOAA-20_VIIRS_L2
+              {selectedCell?.subLabel || "MALWA SECTOR SOUTH // ORBIT PASS: NOAA-20_VIIRS_L2"}
             </div>
           </div>
 
@@ -155,7 +155,7 @@ export default function ReportingView({
               </span>
             </div>
             <div className="text-[10px] text-slate-300 leading-relaxed">
-              Ground dispatch verification confirmed by Dhuri Tehsil field enforcement unit.
+              Ground dispatch verification confirmed by {selectedCell?.city || "Dhuri"} field enforcement unit.
             </div>
           </div>
 

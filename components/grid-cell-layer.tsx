@@ -25,6 +25,13 @@ export interface DashboardGridCell {
   centerLng?: number;
   isActive?: boolean;
   status?: string;
+  district?: string;
+  city?: string;
+  state?: string;
+  locationLabel?: string;
+  shortLabel?: string;
+  subLabel?: string;
+  parcelName?: string;
 }
 
 interface GridCellLayerProps {
@@ -108,17 +115,37 @@ export default function GridCellLayer({
               mouseout: () => setHoveredCellId(null),
             }}
           >
-            <Tooltip sticky direction="top" opacity={0.95}>
-              <div className="p-1 font-sans text-xs">
-                <div className="font-semibold text-slate-900">Cell: {cell.id}</div>
-                {hasDetections ? (
-                  <div className="mt-1 space-y-0.5 text-slate-700">
-                    <div>Fires: <span className="font-mono font-medium">{cell.detectionCount}</span></div>
-                    <div>Max FRP: <span className="font-mono font-medium">{cell.maxFrp.toFixed(1)} MW</span></div>
-                    <div>Severity: <span className="font-mono font-medium">{(cell.severityScore * 100).toFixed(0)}%</span> (Tier {bucket + 1}/7)</div>
+            <Tooltip sticky direction="top" opacity={0.96}>
+              <div className="p-1.5 font-mono text-xs max-w-xs bg-white text-black shadow-md border border-black">
+                <div className="font-bold flex items-center justify-between gap-3 border-b border-slate-300 pb-1">
+                  <span className="tracking-wider">{cell.id.toUpperCase()}</span>
+                  <span className="text-[10px] bg-black text-white px-1.5 py-0.2 font-semibold">
+                    {cell.shortLabel || cell.district || "Sector"}
+                  </span>
+                </div>
+                <div className="text-[10px] text-slate-600 mt-1 font-semibold">
+                  {cell.locationLabel || (cell.centerLat && cell.centerLng ? `${cell.centerLat.toFixed(2)}°N, ${cell.centerLng.toFixed(2)}°E` : "")}
+                </div>
+                {cell.realFireCount && cell.realFireCount > 0 ? (
+                  <div className="mt-1.5 pt-1 border-t border-slate-200 space-y-0.5 text-[10px]">
+                    <div className="flex justify-between">
+                      <span className="text-slate-500">Active Fire Count:</span>
+                      <span className="font-bold text-black">{cell.realFireCount} clusters</span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="text-slate-500">Peak Thermal FRP:</span>
+                      <span className="font-bold text-red-700">{cell.maxFrp.toFixed(1)} MW</span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="text-slate-500">Classification:</span>
+                      <span className="font-bold text-black">Tier {bucket + 1} of 7</span>
+                    </div>
                   </div>
                 ) : (
-                  <div className="mt-0.5 text-slate-500 italic">No fires detected</div>
+                  <div className="mt-1.5 pt-1 border-t border-slate-200 text-[10px] text-slate-500 flex justify-between">
+                    <span>Surveillance Baseline:</span>
+                    <span className="font-semibold text-slate-700">Nominal ({cell.maxFrp.toFixed(1)} MW)</span>
+                  </div>
                 )}
               </div>
             </Tooltip>
