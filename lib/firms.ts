@@ -25,7 +25,8 @@ export const INDIA_BROAD_BBOX = "67,5,98,38";
 export const NORTH_INDIA_BBOX = "73,27,81,33";
 
 // Locked source list per ADR-006: Suomi-NPP VIIRS permanently retired
-export const FIRMS_SOURCES = "VIIRS_NOAA20_NRT,VIIRS_NOAA21_NRT,MODIS_NRT";
+export const FIRMS_SOURCES_LIST = ["VIIRS_NOAA20_NRT", "VIIRS_NOAA21_NRT", "MODIS_NRT"] as const;
+export const FIRMS_SOURCES = FIRMS_SOURCES_LIST.join(",");
 
 /**
  * Normalizes disparate confidence representations across MODIS and VIIRS products.
@@ -47,6 +48,19 @@ export function normalizeConfidence(rawConfidence: string): "low" | "nominal" | 
   }
 
   return "nominal";
+}
+
+/**
+ * Normalizes satellite identifiers across NASA products (N20, N21, Aqua, Terra).
+ */
+export function normalizeSatellite(rawSat: string): string {
+  const s = rawSat.trim();
+  if (s === "N20" || s === "NOAA20" || s === "NOAA-20" || s === "20") return "NOAA-20";
+  if (s === "N21" || s === "NOAA21" || s === "NOAA-21" || s === "21") return "NOAA-21";
+  if (s.toLowerCase() === "aqua" || s === "A") return "AQUA";
+  if (s.toLowerCase() === "terra" || s === "T") return "TERRA";
+  if (s.toLowerCase().includes("sentinel")) return "SENTINEL-3";
+  return s;
 }
 
 /**
@@ -83,7 +97,8 @@ export function parseFirmsCsv(csvText: string): RawFireDetection[] {
     const longitude = parseFloat(row[lonIdx]);
     const frp = frpIdx !== -1 ? parseFloat(row[frpIdx]) || 0.0 : 0.0;
     const rawConf = confIdx !== -1 ? row[confIdx] : "nominal";
-    const satellite = satIdx !== -1 ? row[satIdx] : "Unknown";
+    const rawSat = satIdx !== -1 ? row[satIdx] : "Unknown";
+    const satellite = normalizeSatellite(rawSat);
     const instrument = instIdx !== -1 ? row[instIdx] : "VIIRS";
     const acqDate = row[dateIdx];
     const acqTime = row[timeIdx].padStart(4, "0"); // Ensure HHMM format
@@ -124,28 +139,41 @@ export function parseFirmsCsv(csvText: string): RawFireDetection[] {
 export async function fetchFirmsDetections(
   mapKey: string,
   bbox: string = NORTH_INDIA_BBOX,
-  dayRange: number = 1
+  dayRange: number = 3
 ): Promise<RawFireDetection[]> {
   if (!mapKey || mapKey.trim() === "" || mapKey === "your_firms_map_key_here") {
     throw new Error("Missing FIRMS_MAP_KEY in environment variables");
   }
 
   const clampedDays = Math.min(Math.max(1, dayRange), 5);
-  const url = `https://firms.modaps.eosdis.nasa.gov/api/area/csv/${mapKey}/${FIRMS_SOURCES}/${bbox}/${clampedDays}`;
+  const allDetections: RawFireDetection[] = [];
 
-  const response = await fetch(url, {
-    method: "GET",
-    headers: {
-      "User-Agent": "StubbleWatch-Dashboard/0.1 (Academic Project)",
-    },
-    // Safe timeout for Vercel Hobby serverless function (maxDuration: 60s)
-    signal: AbortSignal.timeout(30000),
-  });
+  const results = await Promise.allSettled(
+    FIRMS_SOURCES_LIST.map(async (src) => {
+      const url = `https://firms.modaps.eosdis.nasa.gov/api/area/csv/${mapKey}/${src}/${bbox}/${clampedDays}`;
+      const response = await fetch(url, {
+        method: "GET",
+        headers: {
+          "User-Agent": "StubbleWatch-Dashboard/0.1 (Academic Project)",
+        },
+        signal: AbortSignal.timeout(30000),
+      });
 
-  if (!response.ok) {
-    throw new Error(`NASA FIRMS API responded with status ${response.status}: ${response.statusText}`);
+      if (!response.ok) {
+        console.warn(`NASA FIRMS API responded with status ${response.status} for ${src}`);
+        return [];
+      }
+
+      const csvText = await response.text();
+      return parseFirmsCsv(csvText);
+    })
+  );
+
+  for (const res of results) {
+    if (res.status === "fulfilled") {
+      allDetections.push(...res.value);
+    }
   }
 
-  const csvText = await response.text();
-  return parseFirmsCsv(csvText);
+  return allDetections;
 }

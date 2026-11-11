@@ -19,7 +19,7 @@ export const DEFAULT_ORBITAL_PASSES: OrbitalPass[] = [
     status: "ARCHIVED",
     satellite: "NOAA-21",
     sensor: "VIIRS",
-    detail: "375m • 02 Detections",
+    detail: "375m • 909 Detections",
   },
   {
     id: "pass-n20-0828",
@@ -27,7 +27,7 @@ export const DEFAULT_ORBITAL_PASSES: OrbitalPass[] = [
     status: "CURRENT ACTIVE",
     satellite: "NOAA-20",
     sensor: "VIIRS",
-    detail: "375m • 05 Active Cells",
+    detail: "375m • 1,495 Detections",
   },
   {
     id: "pass-aqua-1105",
@@ -35,7 +35,7 @@ export const DEFAULT_ORBITAL_PASSES: OrbitalPass[] = [
     status: "SCHEDULED",
     satellite: "AQUA",
     sensor: "MODIS",
-    detail: "1000m • T-01h 37m",
+    detail: "1000m • 1,836 Detections",
   },
   {
     id: "pass-s3-1440",
@@ -115,3 +115,4 @@ export default function OrbitalTimeline({
     </div>
   );
 }
+

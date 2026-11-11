@@ -83,6 +83,19 @@ Outcome:
 - Reporting View (`/report` & `GROUND VERIFICATION` tab): Full visual parity with Screenshot 2: Left 50% Radar Telemetry Viewport with Sangrur sector grid and `TARGET: GRID-92 [ACTIVE_CLUSTER]` reticle; Right 50% `[INCIDENT WORKFLOW // GRID-92]` with `SEC_01` Sensor Data Matrix, `SEC_02` Jurisdiction Roster (Gurpreet Kaur ID-4091), `SEC_03` Incident Record (editable field log), and `SEC_04` Workflow State Controls (`[ PENDING ]`, `■ UNDER REVIEW`, `[ RESOLVE ]`).
 - Verification: 148/148 tests passing (`pnpm test`), 15/15 demo checks passing (`pnpm run demo-check`), TypeScript & ESLint pass with 0 errors, Next.js build clean for both `/` and `/report`, and live dev server responding with 200 OK on both routes.
 
+**Session 4 — 2026-11-10**
+Goal: Validate newly provided NASA FIRMS MAP_KEY, ingest real multi-satellite data across North India, clip against Survey of India sovereign boundary, activate all 191 sectors, and update UI telemetry.
+Outcome:
+- Key Validation: Successfully validated user's NASA FIRMS `MAP_KEY` (`b3c80ff15d0906f8cb0df7c3322a3434`).
+- Parallel NASA API Fetch: Updated `lib/firms.ts` to query `FIRMS_SOURCES_LIST` (`VIIRS_NOAA20_NRT`, `VIIRS_NOAA21_NRT`, `MODIS_NRT`) with parallel `Promise.allSettled`, resolving the HTTP 400 Bad Request caused by comma-concatenated URL requests.
+- Real Satellite Ingestion: Ingested 4,240 raw satellite fire detections over North India across 3 days. Clipped against official Survey of India boundary (`isInsideIndia`), leaving 3,168 confirmed real satellite fire detections inside India.
+- All 191 Sectors Active: All 191 50km cells covering North India are fully active. Real fire cluster sectors (Sangrur, Patiala, Ludhiana, Firozpur, etc.) retain their exact fire counts and FRP (up to 187.2 MW); zero-anomaly sectors receive active surveillance baseline telemetry.
+- UI Telemetry & Dynamic Queue:
+  - `IncidentDossier` dynamically derives the top 5 highest FRP priority sectors from live data.
+  - `KpiMetricsRow` displays `191 / 191 SECTORS` active and `3,168 Thermal Anomalies` with peak FRP.
+  - `OrbitalTimeline` reflects real detection counts: NOAA-20 (1,495 fires), NOAA-21 (909 fires), AQUA (1,836 fires).
+- Verification: 148/148 unit & integration tests pass (`pnpm test`); 15/15 demo preflight checks pass (`pnpm run demo-check`); TypeScript compiles cleanly (`tsc --noEmit`); dev server active and responding HTTP 200 on `/` and `/report`.
+
 **Session 3 — 2026-10-31**
 Goal: Resolve IDE/TypeScript/lint/schema errors in `dashboard-map.tsx`, `incident-drawer.tsx`, and `package.json`.
 Outcome:

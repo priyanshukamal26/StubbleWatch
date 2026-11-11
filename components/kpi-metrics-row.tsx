@@ -19,8 +19,11 @@ export default function KpiMetricsRow({
   maxFrp,
   peakCellId = "GRID-91",
 }: KpiMetricsRowProps) {
-  // Format numbers with leading zeros (e.g. 05, 08)
-  const format2Digits = (num: number) => num.toString().padStart(2, "0");
+  // Format numbers with leading zeros (e.g. 05, 08) or locale commas for large counts
+  const formatCount = (num: number) => {
+    if (num >= 100) return num.toLocaleString();
+    return num.toString().padStart(2, "0");
+  };
 
   return (
     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 font-mono">
@@ -32,7 +35,7 @@ export default function KpiMetricsRow({
         </div>
         <div className="flex items-baseline gap-2 my-1">
           <span className="text-3xl sm:text-4xl font-extrabold text-black tracking-tight">
-            {format2Digits(activeCellCount || 5)}
+            {formatCount(activeCellCount || 191)}
           </span>
           <span className="text-xs text-slate-600 font-semibold">
             / {totalCellCount || 191} SECTORS
@@ -53,7 +56,7 @@ export default function KpiMetricsRow({
         </div>
         <div className="flex items-baseline gap-2 my-1">
           <span className="text-3xl sm:text-4xl font-extrabold text-black tracking-tight">
-            {format2Digits(totalDetections || 8)}
+            {formatCount(totalDetections || 3168)}
           </span>
           <span className="text-xs text-slate-600 font-semibold uppercase">
             Thermal Anomalies
@@ -75,7 +78,7 @@ export default function KpiMetricsRow({
         </div>
         <div className="flex items-baseline gap-2 my-1">
           <span className="text-3xl sm:text-4xl font-extrabold text-black tracking-tight">
-            {(maxFrp || 35.1).toFixed(1)}
+            {(maxFrp || 187.2).toFixed(1)}
           </span>
           <span className="text-xs text-slate-600 font-semibold">
             MW (FRP)

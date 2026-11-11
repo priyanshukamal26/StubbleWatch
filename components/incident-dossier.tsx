@@ -4,11 +4,12 @@
 // Displays active cell telemetry, parcel metadata, dispatch action,
 // and the sector priority queue table.
 
-import { useState } from "react";
+import { useState, useMemo } from "react";
 import type { DashboardGridCell } from "./grid-cell-layer";
 
 interface IncidentDossierProps {
   selectedCell: DashboardGridCell | null;
+  cells?: DashboardGridCell[];
   onOpenReportView: () => void;
   onSelectCellById: (cellId: string) => void;
 }
@@ -21,6 +22,20 @@ interface PrioritySector {
   tierNum: number;
 }
 
+const KNOWN_SECTOR_NAMES: Record<string, { name: string; region: string; parcel: string }> = {
+  "grid-91": { name: "SANGRUR EAST SECTOR", region: "Dhuri Tehsil • Sangrur District • Punjab Agricultural Belt", parcel: "Benra Rural Link" },
+  "grid-92": { name: "DHURI BORDER SECTOR", region: "Dhuri Tehsil • Sangrur District • Punjab", parcel: "Kakarwal Farm Tract" },
+  "grid-63": { name: "LUDHIANA WEST SECTOR", region: "Jagraon Tehsil • Ludhiana District • Punjab", parcel: "Raikot Agricultural Corridor" },
+  "grid-77": { name: "PATIALA CENTRAL SECTOR", region: "Nabha Tehsil • Patiala District • Punjab", parcel: "Bhadson Agro Belt" },
+  "grid-50": { name: "FIROZPUR EAST SECTOR", region: "Zira Tehsil • Firozpur District • Punjab", parcel: "Makhu Basin Field" },
+  "grid-118": { name: "SUNAM TEHSIL SECTOR", region: "Sunam Tehsil • Sangrur District • Punjab", parcel: "Dirba Canal Boundary" },
+  "grid-66": { name: "PATIALA NORTH SECTOR", region: "Rajpura Tehsil • Patiala District • Punjab", parcel: "Ghanour Rural Range" },
+  "grid-48": { name: "AMRITSAR SOUTH SECTOR", region: "Tarn Taran Road • Amritsar District • Punjab", parcel: "Jandiala Guru Sector" },
+  "grid-89": { name: "BARNALA CENTRAL SECTOR", region: "Mehal Kalan • Barnala District • Punjab", parcel: "Sehna Crop Belt" },
+  "grid-105": { name: "BATHINDA NORTH SECTOR", region: "Rampura Phul • Bathinda District • Punjab", parcel: "Bhagta Bhaika Zone" },
+  "grid-135": { name: "KARNAL NORTH SECTOR", region: "Nilokheri Tehsil • Karnal District • Haryana", parcel: "Taraori Rice Corridor" },
+};
+
 const DEFAULT_PRIORITY_SECTORS: PrioritySector[] = [
   { id: "grid-91", name: "SANGRUR EAST", frp: 35.1, tier: "T4", tierNum: 4 },
   { id: "grid-63", name: "LUDHIANA WEST", frp: 22.0, tier: "T3", tierNum: 3 },
@@ -31,6 +46,7 @@ const DEFAULT_PRIORITY_SECTORS: PrioritySector[] = [
 
 export default function IncidentDossier({
   selectedCell,
+  cells = [],
   onOpenReportView,
   onSelectCellById,
 }: IncidentDossierProps) {
@@ -43,6 +59,35 @@ export default function IncidentDossier({
   const lat = selectedCell?.centerLat ? selectedCell.centerLat.toFixed(4) : "30.2442";
   const lng = selectedCell?.centerLng ? selectedCell.centerLng.toFixed(4) : "75.7920";
   const tierNum = Math.min(Math.max(Math.ceil(frp / 8.5), 1), 7);
+
+  const knownSelected = KNOWN_SECTOR_NAMES[cellId.toLowerCase()];
+  const sectorTitle = knownSelected?.name || `${cellId.toUpperCase()} SECTOR`;
+  const sectorRegion = knownSelected?.region || `Surveillance Sector • Lat ${lat}° N, ${lng}° E • North India ROI`;
+  const targetParcel = knownSelected?.parcel || `Rural Agricultural Parcel #${cellId.replace("grid-", "")}`;
+
+  // Dynamically derive top 5 priority sectors from real cells if available
+  const prioritySectors: PrioritySector[] = useMemo(() => {
+    if (!cells || cells.length === 0) return DEFAULT_PRIORITY_SECTORS;
+    const sorted = [...cells]
+      .filter((c) => c.maxFrp > 0)
+      .sort((a, b) => b.maxFrp - a.maxFrp)
+      .slice(0, 5);
+
+    if (sorted.length === 0) return DEFAULT_PRIORITY_SECTORS;
+
+    return sorted.map((c) => {
+      const known = KNOWN_SECTOR_NAMES[c.id.toLowerCase()];
+      const name = known ? known.name.replace(" SECTOR", "") : `${c.id.toUpperCase()}`;
+      const calculatedTier = Math.min(Math.max(Math.ceil(c.maxFrp / 8.5), 1), 7);
+      return {
+        id: c.id,
+        name,
+        frp: c.maxFrp,
+        tier: `T${calculatedTier}`,
+        tierNum: calculatedTier,
+      };
+    });
+  }, [cells]);
 
   return (
     <div className="flex flex-col gap-3 font-mono text-xs">
@@ -61,10 +106,10 @@ export default function IncidentDossier({
         {/* Title */}
         <div>
           <h2 className="text-xl font-extrabold text-black tracking-tight font-sans uppercase">
-            SANGRUR EAST SECTOR
+            {sectorTitle}
           </h2>
           <div className="text-[10px] text-slate-500 tracking-wider">
-            Dhuri Tehsil • Sangrur District • Punjab Agricultural Belt
+            {sectorRegion}
           </div>
         </div>
 
@@ -76,7 +121,7 @@ export default function IncidentDossier({
           </div>
           <div className="p-2 bg-slate-50/50">
             <span className="text-slate-500 block text-[9px]">TARGET PARCEL</span>
-            <span className="font-bold text-black">Benra Rural Link</span>
+            <span className="font-bold text-black">{targetParcel}</span>
           </div>
           <div className="p-2 bg-slate-50/50">
             <span className="text-slate-500 block text-[9px]">RESIDUE TYPE</span>
@@ -157,7 +202,7 @@ export default function IncidentDossier({
             </div>
           </div>
           <span className="border border-slate-300 px-1.5 py-0.5 text-[9px] font-bold text-black">
-            5 QUEUED
+            {prioritySectors.length} QUEUED
           </span>
         </div>
 
@@ -173,7 +218,7 @@ export default function IncidentDossier({
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
-              {DEFAULT_PRIORITY_SECTORS.map((sector) => {
+              {prioritySectors.map((sector) => {
                 const isCurrent = cellId.toLowerCase() === sector.id.toLowerCase();
                 return (
                   <tr
@@ -227,3 +272,4 @@ export default function IncidentDossier({
     </div>
   );
 }
+

@@ -17,11 +17,14 @@ export interface DashboardGridCell {
   passTimestamp?: string;
   satellite?: string;
   detectionCount: number;
+  realFireCount?: number;
   maxFrp: number;
   severityScore: number;
   severityBucket?: number;
   centerLat?: number;
   centerLng?: number;
+  isActive?: boolean;
+  status?: string;
 }
 
 interface GridCellLayerProps {
