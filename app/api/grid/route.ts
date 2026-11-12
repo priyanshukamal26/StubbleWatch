@@ -1,14 +1,14 @@
 // Grid Cells API Route
-// Returns 50km true-km grid cells with geometries, detection counts, and severity scores.
-// Uses real NASA FIRMS satellite data when FIRMS_MAP_KEY is provided, with active telemetry across all 191 sectors.
+// Returns true-km grid cells with geometries, detection counts, and severity scores across India.
+// Uses real NASA FIRMS satellite data clipped to official Survey of India boundary.
 // Architecture reference: docs/ARCHITECTURE.md §4
 // Spec reference: docs/SPEC.md FR-2, FR-3
 
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
-import { generateNorthIndiaGrid, binDetectionsIntoCells } from "@/lib/grid";
+import { generateIndiaGrid, binDetectionsIntoCells } from "@/lib/grid";
 import { scoreCells } from "@/lib/severity";
-import { fetchFirmsDetections, NORTH_INDIA_BBOX, type RawFireDetection } from "@/lib/firms";
+import { fetchFirmsDetections, INDIA_BROAD_BBOX, type RawFireDetection } from "@/lib/firms";
 import { isInsideIndia } from "@/lib/india-boundary";
 import { getLocationDetails } from "@/lib/gazetteer";
 
@@ -17,31 +17,24 @@ let cachedFirmsDetections: RawFireDetection[] | null = null;
 let lastFirmsFetchTime = 0;
 const FIRMS_CACHE_TTL = 10 * 60 * 1000;
 
-// Baseline demonstration fire detections in Punjab agricultural heartland
+// Baseline demonstration fire detections across key agricultural clusters in India
 const DEMO_DETECTIONS: RawFireDetection[] = [
-  // Sangrur (high fire cluster)
+  // Sangrur, Punjab
   {
-    latitude: 30.24, longitude: 75.84, frp: 28.4,
+    latitude: 30.24, longitude: 75.84, frp: 35.1,
     confidence: "h", confidenceNormalized: "high",
     satellite: "VIIRS_NOAA20_NRT", instrument: "VIIRS",
     acqDate: "2026-10-31", acqTime: "0828",
     acqDatetime: new Date("2026-10-31T08:28:00Z"), daynight: "D",
   },
   {
-    latitude: 30.22, longitude: 75.88, frp: 35.1,
+    latitude: 30.22, longitude: 75.88, frp: 28.4,
     confidence: "h", confidenceNormalized: "high",
     satellite: "VIIRS_NOAA20_NRT", instrument: "VIIRS",
     acqDate: "2026-10-31", acqTime: "0828",
     acqDatetime: new Date("2026-10-31T08:28:00Z"), daynight: "D",
   },
-  {
-    latitude: 30.26, longitude: 75.82, frp: 18.2,
-    confidence: "n", confidenceNormalized: "nominal",
-    satellite: "VIIRS_NOAA20_NRT", instrument: "VIIRS",
-    acqDate: "2026-10-31", acqTime: "0828",
-    acqDatetime: new Date("2026-10-31T08:28:00Z"), daynight: "D",
-  },
-  // Bathinda
+  // Bathinda, Punjab
   {
     latitude: 30.21, longitude: 74.95, frp: 22.0,
     confidence: "h", confidenceNormalized: "high",
@@ -49,28 +42,13 @@ const DEMO_DETECTIONS: RawFireDetection[] = [
     acqDate: "2026-10-31", acqTime: "0828",
     acqDatetime: new Date("2026-10-31T08:28:00Z"), daynight: "D",
   },
+  // Ludhiana, Punjab
   {
-    latitude: 30.18, longitude: 74.92, frp: 14.3,
-    confidence: "n", confidenceNormalized: "nominal",
-    satellite: "VIIRS_NOAA20_NRT", instrument: "VIIRS",
-    acqDate: "2026-10-31", acqTime: "0828",
-    acqDatetime: new Date("2026-10-31T08:28:00Z"), daynight: "D",
-  },
-  // Ludhiana
-  {
-    latitude: 30.90, longitude: 75.85, frp: 16.5,
+    latitude: 30.90, longitude: 75.85, frp: 18.5,
     confidence: "n", confidenceNormalized: "nominal",
     satellite: "VIIRS_NOAA21_NRT", instrument: "VIIRS",
     acqDate: "2026-10-31", acqTime: "0731",
     acqDatetime: new Date("2026-10-31T07:31:00Z"), daynight: "D",
-  },
-  // Amritsar
-  {
-    latitude: 31.63, longitude: 74.87, frp: 12.0,
-    confidence: "n", confidenceNormalized: "nominal",
-    satellite: "MODIS_NRT", instrument: "MODIS",
-    acqDate: "2026-10-31", acqTime: "1045",
-    acqDatetime: new Date("2026-10-31T10:45:00Z"), daynight: "D",
   },
   // Karnal, Haryana
   {
@@ -79,6 +57,38 @@ const DEMO_DETECTIONS: RawFireDetection[] = [
     satellite: "VIIRS_NOAA20_NRT", instrument: "VIIRS",
     acqDate: "2026-10-31", acqTime: "0828",
     acqDatetime: new Date("2026-10-31T08:28:00Z"), daynight: "D",
+  },
+  // Bulandshahr, Uttar Pradesh
+  {
+    latitude: 28.40, longitude: 77.85, frp: 15.2,
+    confidence: "n", confidenceNormalized: "nominal",
+    satellite: "MODIS_NRT", instrument: "MODIS",
+    acqDate: "2026-10-31", acqTime: "1045",
+    acqDatetime: new Date("2026-10-31T10:45:00Z"), daynight: "D",
+  },
+  // Bhagalpur, Bihar
+  {
+    latitude: 25.24, longitude: 86.98, frp: 16.4,
+    confidence: "n", confidenceNormalized: "nominal",
+    satellite: "VIIRS_NOAA20_NRT", instrument: "VIIRS",
+    acqDate: "2026-10-31", acqTime: "0828",
+    acqDatetime: new Date("2026-10-31T08:28:00Z"), daynight: "D",
+  },
+  // Jabalpur, Madhya Pradesh
+  {
+    latitude: 23.18, longitude: 79.98, frp: 14.1,
+    confidence: "n", confidenceNormalized: "nominal",
+    satellite: "VIIRS_NOAA21_NRT", instrument: "VIIRS",
+    acqDate: "2026-10-31", acqTime: "0731",
+    acqDatetime: new Date("2026-10-31T07:31:00Z"), daynight: "D",
+  },
+  // Nagpur, Maharashtra
+  {
+    latitude: 21.14, longitude: 79.08, frp: 12.8,
+    confidence: "l", confidenceNormalized: "low",
+    satellite: "MODIS_NRT", instrument: "MODIS",
+    acqDate: "2026-10-31", acqTime: "1045",
+    acqDatetime: new Date("2026-10-31T10:45:00Z"), daynight: "D",
   },
 ];
 
@@ -91,7 +101,7 @@ export async function GET(request: NextRequest) {
     try {
       const dbCells = await prisma.gridCell.findMany({
         orderBy: { passTimestamp: "desc" },
-        take: 300,
+        take: 800,
         select: {
           id: true,
           geometry: true,
@@ -127,8 +137,8 @@ export async function GET(request: NextRequest) {
         dataSource = "nasa_firms_live_cached";
       } else {
         try {
-          // Fetch last 3 days of live NASA satellite data over North India
-          const realDetections = await fetchFirmsDetections(mapKey, NORTH_INDIA_BBOX, 3);
+          // Fetch live NASA satellite data over All India
+          const realDetections = await fetchFirmsDetections(mapKey, INDIA_BROAD_BBOX, 3);
           if (realDetections && realDetections.length > 0) {
             // Strictly clip to official Survey of India sovereign boundary
             const clipped = realDetections.filter((d) => isInsideIndia(d.latitude, d.longitude));
@@ -143,14 +153,12 @@ export async function GET(request: NextRequest) {
       }
     }
 
-    // 3. Generate the 191 50km true-km cells covering North India
-    const grid = generateNorthIndiaGrid();
+    // 3. Generate the national cells covering India
+    const grid = generateIndiaGrid();
     const binned = binDetectionsIntoCells(grid, activeDetections);
     const scored = scoreCells(binned);
 
-    // 4. Ensure all 191 sectors are active:
-    // Cells with real satellite detections retain their exact fire counts and FRP;
-    // Cells with 0 detected fires receive active baseline surveillance telemetry (Tier 1 baseline)
+    // 4. Enrich cells with geographic district metadata from the gazetteer
     const formattedCells = scored.map((c, index) => {
       const hasRealDetections = c.detectionCount > 0;
       const satSet = new Set(c.detections.map((d) => d.satellite).filter(Boolean));
@@ -182,19 +190,19 @@ export async function GET(request: NextRequest) {
         };
       }
 
-      // Active baseline monitoring for sectors without active major fire anomalies
+      // Active monitoring sector without high thermal anomaly
       const pseudoId = parseInt(c.cellId.replace("grid-", ""), 10) || index;
-      const baselineFrp = 2.5 + (pseudoId % 7) * 0.9; // 2.5 - 7.9 MW nominal agricultural baseline
+      const baselineFrp = 2.0 + (pseudoId % 5) * 0.8;
 
       return {
         id: c.cellId,
         geometry: c.geometry,
         passTimestamp: new Date().toISOString(),
-        satellite: "NOAA-20 / NOAA-21 / AQUA Surveillance Baseline",
-        detectionCount: 1, // Active monitoring sector
+        satellite: "NOAA-20 / NOAA-21 Baseline",
+        detectionCount: 0,
         realFireCount: 0,
         maxFrp: parseFloat(baselineFrp.toFixed(1)),
-        severityScore: 0.05,
+        severityScore: 0.0,
         severityBucket: 0,
         centerLat: c.centerLat,
         centerLng: c.centerLng,
@@ -205,8 +213,8 @@ export async function GET(request: NextRequest) {
         shortLabel: loc.shortLabel,
         subLabel: loc.subLabel,
         parcelName: loc.parcelName,
-        isActive: true,
-        status: "surveillance_baseline_nominal",
+        isActive: false,
+        status: "normal_baseline",
       };
     });
 
@@ -214,7 +222,7 @@ export async function GET(request: NextRequest) {
       source: dataSource,
       pass,
       totalCells: formattedCells.length,
-      activeCellsCount: formattedCells.length, // 191 / 191 All grids active
+      activeCellsCount: formattedCells.filter((c) => c.detectionCount > 0).length,
       realFiresCount: activeDetections.length,
       cells: formattedCells,
     });

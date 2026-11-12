@@ -17,12 +17,13 @@ export interface RawFireDetection {
   daynight: "D" | "N";
 }
 
-// Broad geographic bounding box for India query (west, south, east, north)
+// Broad geographic bounding box for All-India query (west, south, east, north)
 // NASA FIRMS Area API requires whole degree bounding box
 export const INDIA_BROAD_BBOX = "67,5,98,38";
 
-// North India Focus Region of Interest (Punjab, Haryana, Delhi-NCR, Western UP, Northern Rajasthan)
+// Regional bounding boxes
 export const NORTH_INDIA_BBOX = "73,27,81,33";
+export const INDIA_BBOX = INDIA_BROAD_BBOX;
 
 // Locked source list per ADR-006: Suomi-NPP VIIRS permanently retired
 export const FIRMS_SOURCES_LIST = ["VIIRS_NOAA20_NRT", "VIIRS_NOAA21_NRT", "MODIS_NRT"] as const;
@@ -133,12 +134,12 @@ export function parseFirmsCsv(csvText: string): RawFireDetection[] {
  * Fetches near-real-time fire detections from NASA FIRMS Area API.
  *
  * @param mapKey User's free MAP_KEY (from env var FIRMS_MAP_KEY)
- * @param bbox Bounding box string 'west,south,east,north' (default: NORTH_INDIA_BBOX)
- * @param dayRange Days to query (1-5, default: 1)
+ * @param bbox Bounding box string 'west,south,east,north' (default: INDIA_BROAD_BBOX)
+ * @param dayRange Days to query (1-5, default: 3)
  */
 export async function fetchFirmsDetections(
   mapKey: string,
-  bbox: string = NORTH_INDIA_BBOX,
+  bbox: string = INDIA_BROAD_BBOX,
   dayRange: number = 3
 ): Promise<RawFireDetection[]> {
   if (!mapKey || mapKey.trim() === "" || mapKey === "your_firms_map_key_here") {
