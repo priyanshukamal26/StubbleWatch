@@ -249,3 +249,4 @@ function getCompassDirection(fromLat: number, fromLng: number, toLat: number, to
   if (dLat < 0 && dLng > 0) return "SOUTH-EAST";
   return "SOUTH-WEST";
 }
+
