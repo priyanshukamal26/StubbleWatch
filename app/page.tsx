@@ -1,7 +1,6 @@
 "use client";
 
-// StubbleWatch Tactical Surveillance & Reporting Dashboard
-// Exact visual replication of Screenshot 1 (Landing View) and Screenshot 2 (Reporting View).
+// StubbleWatch National Satellite Stubble Burning Monitoring & Administrative Dashboard
 // Architecture reference: docs/ARCHITECTURE.md §1.2, §3
 // Spec reference: docs/SPEC.md FR-1 through FR-8
 
@@ -17,19 +16,19 @@ import StatusFooter from "@/components/status-footer";
 import SearchBar from "@/components/search-bar";
 import type { GeocodeResult } from "@/lib/geocode";
 import { DEMO_USERS, DEFAULT_USER } from "@/lib/auth";
-import { isWithinNorthIndiaGrid } from "@/lib/gazetteer";
+import { isWithinIndiaGrid } from "@/lib/gazetteer";
 
 // Leaflet map dynamically imported with ssr: false (ADR-010 / ARCHITECTURE §2)
 const DashboardMap = dynamic(() => import("@/components/dashboard-map"), {
   ssr: false,
   loading: () => (
-    <div className="flex h-full min-h-[480px] w-full flex-col items-center justify-center border border-black bg-white p-8 text-center font-mono">
-      <div className="h-8 w-8 border-2 border-black border-t-transparent animate-spin mb-3" />
-      <p className="text-xs font-bold text-black uppercase tracking-wider">
-        INITIALIZING SATELLITE RADAR VIEWPORT...
+    <div className="flex h-full min-h-[480px] w-full flex-col items-center justify-center border border-slate-300 bg-white p-8 text-center font-sans">
+      <div className="h-8 w-8 border-2 border-slate-900 border-t-transparent animate-spin mb-3 rounded-full" />
+      <p className="text-xs font-bold text-slate-900 uppercase tracking-wider">
+        Loading Satellite Map Viewport...
       </p>
-      <p className="text-[10px] text-slate-500 mt-1">
-        SURVEY OF INDIA BASELINE // 50KM CELLULAR MESH
+      <p className="text-[11px] text-slate-500 mt-1">
+        Survey of India Sovereign Boundary Baseline
       </p>
     </div>
   ),
@@ -38,16 +37,27 @@ const DashboardMap = dynamic(() => import("@/components/dashboard-map"), {
 export default function DashboardPage() {
   const [cells, setCells] = useState<DashboardGridCell[]>([]);
   const [selectedCell, setSelectedCell] = useState<DashboardGridCell | null>(null);
-  const [selectedPass, setSelectedPass] = useState<OrbitalPass>(DEFAULT_ORBITAL_PASSES[1]); // NOAA-20 08:28 UTC active by default
+  const [selectedPass, setSelectedPass] = useState<OrbitalPass>(DEFAULT_ORBITAL_PASSES[1]); // Midday pass by default
   const [searchTarget, setSearchTarget] = useState<{ lat: number; lng: number; displayName?: string } | null>(null);
-  const [activeTab, setActiveTab] = useState<"grid" | "hotspots" | "verification" | "telemetry">("grid");
-  const [currentUserKey, setCurrentUserKey] = useState("sangrur-officer"); // Gurpreet Kaur from Screenshot 1 & 2
+  const [activeTab, setActiveTab] = useState<"grid" | "verification" | "queue">("grid");
+  const [currentUserKey, setCurrentUserKey] = useState("central-admin"); // Default to Central Command Administrator
   const [, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [mapLayer, setMapLayer] = useState<"thermal" | "smoke" | "wind" | "rgb">("thermal");
-  const [coverageNotice, setCoverageNotice] = useState<{ message: string; isOutOfCoverage: boolean } | null>(null);
+  const [searchNotice, setSearchNotice] = useState<{ message: string; isError: boolean } | null>(null);
 
   const currentUser = DEMO_USERS[currentUserKey] || DEFAULT_USER;
+
+  // Read session cookie if user logged in via /login
+  useEffect(() => {
+    const cookies = document.cookie.split(";").map((c) => c.trim());
+    const sessionCookie = cookies.find((c) => c.startsWith("sw_session="));
+    if (sessionCookie) {
+      const userKey = sessionCookie.split("=")[1];
+      if (DEMO_USERS[userKey]) {
+        setCurrentUserKey(userKey);
+      }
+    }
+  }, []);
 
   // Handle location found from SearchBar (SPEC FR-6)
   const handleLocationFound = (result: GeocodeResult) => {
@@ -57,35 +67,32 @@ export default function DashboardPage() {
       displayName: result.displayName,
     });
 
-    const isInside = isWithinNorthIndiaGrid(result.latitude, result.longitude);
+    const isInside = isWithinIndiaGrid(result.latitude, result.longitude);
 
-    if (isInside) {
-      if (cells.length > 0) {
-        let closestCell = cells[0];
-        let minDistanceSq = Infinity;
-        for (const cell of cells) {
-          if (cell.centerLat && cell.centerLng) {
-            const dLat = (cell.centerLat - result.latitude) * 111.0;
-            const dLng = (cell.centerLng - result.longitude) * 96.5;
-            const distSq = dLat * dLat + dLng * dLng;
-            if (distSq < minDistanceSq) {
-              minDistanceSq = distSq;
-              closestCell = cell;
-            }
+    if (isInside && cells.length > 0) {
+      let closestCell = cells[0];
+      let minDistanceSq = Infinity;
+      for (const cell of cells) {
+        if (cell.centerLat && cell.centerLng) {
+          const dLat = (cell.centerLat - result.latitude) * 111.0;
+          const latRad = (result.latitude * Math.PI) / 180;
+          const dLng = (cell.centerLng - result.longitude) * (Math.cos(latRad) * 111.32);
+          const distSq = dLat * dLat + dLng * dLng;
+          if (distSq < minDistanceSq) {
+            minDistanceSq = distSq;
+            closestCell = cell;
           }
         }
-        setSelectedCell(closestCell);
-        setCoverageNotice({
-          message: `Target located in North India surveillance basin: ${result.displayName} — Mapped to Sector ${closestCell.id.toUpperCase()} (${closestCell.locationLabel || closestCell.shortLabel || "Regional Sector"}).`,
-          isOutOfCoverage: false,
-        });
       }
-    } else {
-      // Queried location is outside the North India stubble monitoring basin (e.g. Bhagalpur, Bihar)
-      // Map marker flies directly to target coordinates, but we avoid falsely snapping to an arbitrary UP cell!
-      setCoverageNotice({
-        message: `[OUTSIDE REGIONAL SURVEILLANCE BASIN]: "${result.displayName}" (${result.latitude.toFixed(4)}° N, ${result.longitude.toFixed(4)}° E) is located in eastern India, outside the North India Stubble Monitoring Basin (Punjab, Haryana, Delhi-NCR, Western UP, Northern Rajasthan). Active telemetry is maintained for all 191 harvest sectors.`,
-        isOutOfCoverage: true,
+      setSelectedCell(closestCell);
+      setSearchNotice({
+        message: `Located: ${result.displayName} — Centered on ${closestCell.locationLabel || closestCell.shortLabel || closestCell.id.toUpperCase()}.`,
+        isError: false,
+      });
+    } else if (!isInside) {
+      setSearchNotice({
+        message: `Queried location "${result.displayName}" is outside Indian sovereign territory boundaries.`,
+        isError: true,
       });
     }
   };
@@ -103,16 +110,13 @@ export default function DashboardPage() {
         const loadedCells: DashboardGridCell[] = data.cells || [];
         setCells(loadedCells);
 
-        // Pre-select GRID-91 or highest severity cell
-        const grid91 = loadedCells.find((c) => c.id === "grid-91");
-        if (grid91) {
-          setSelectedCell(grid91);
-        } else {
-          const active = loadedCells.filter((c) => c.detectionCount > 0);
-          if (active.length > 0) {
-            const topCell = [...active].sort((a, b) => b.severityScore - a.severityScore)[0];
-            setSelectedCell(topCell);
-          }
+        // Pre-select Sangrur or highest severity cell
+        const preferredCell = loadedCells.find((c) => c.district?.toLowerCase() === "sangrur") ||
+          loadedCells.find((c) => c.realFireCount && c.realFireCount > 0) ||
+          loadedCells[0];
+
+        if (preferredCell) {
+          setSelectedCell(preferredCell);
         }
       } catch (err) {
         console.error("Grid load error:", err);
@@ -125,52 +129,43 @@ export default function DashboardPage() {
     loadGrid();
   }, []);
 
-  // Filter cells based on selected satellite pass while keeping all 191 sectors active (SPEC FR-5)
+  // Filter cells based on selected satellite pass (SPEC FR-5)
   const displayedCells = useMemo(() => {
     if (!cells || cells.length === 0) return [];
 
     const satKeyword = selectedPass.satellite.toUpperCase();
-    const isAllOrComposite = satKeyword === "COMPOSITE" || satKeyword === "ALL";
+    const isComposite = satKeyword.includes("ALL") || satKeyword.includes("COMPOSITE");
 
-    return cells.map((cell, index) => {
-      const pseudoId = parseInt(cell.id.replace("grid-", ""), 10) || index;
-      const baselineFrp = parseFloat((2.5 + (pseudoId % 7) * 0.9).toFixed(1));
+    if (isComposite) {
+      return cells;
+    }
 
-      if (isAllOrComposite) {
-        return cell;
-      }
-
+    return cells.map((cell) => {
       const matches = cell.satellite?.toUpperCase().includes(satKeyword);
-
-      // If the cell has detections matching the selected satellite pass:
       if (matches && (cell.realFireCount ? cell.realFireCount > 0 : cell.detectionCount > 0)) {
         return cell;
       }
 
-      // If not matching this satellite's fire cluster, maintain active surveillance baseline
+      // Maintain baseline representation for sectors without fire detection in this pass
       return {
         ...cell,
-        detectionCount: 1, // All grids remain active
-        realFireCount: matches ? (cell.realFireCount ?? 0) : 0,
-        maxFrp: cell.maxFrp > 0 && matches ? cell.maxFrp : baselineFrp,
-        severityScore: 0.05,
+        detectionCount: 0,
+        realFireCount: 0,
+        severityScore: 0.0,
         severityBucket: 0,
-        isActive: true,
+        isActive: false,
       };
     });
   }, [cells, selectedPass]);
 
-  // Aggregate metrics for KPI cards — all 191 sectors remain active
+  // Aggregate metrics for KPI cards
   const activeCells = useMemo(
-    () => displayedCells.filter((c) => (c.detectionCount ?? 0) > 0 || c.isActive),
+    () => displayedCells.filter((c) => (c.realFireCount && c.realFireCount > 0) || c.detectionCount > 0),
     [displayedCells]
   );
 
-  // Total real satellite detections (thermal anomalies)
   const totalDetections = useMemo(() => {
-    const realSum = displayedCells.reduce((sum, c) => sum + (c.realFireCount ?? 0), 0);
-    if (realSum > 0) return realSum;
-    return displayedCells.reduce((sum, c) => sum + c.detectionCount, 0);
+    return displayedCells.reduce((sum, c) => sum + (c.realFireCount || c.detectionCount || 0), 0);
   }, [displayedCells]);
 
   const maxFrpObserved = useMemo(
@@ -183,30 +178,42 @@ export default function DashboardPage() {
     return [...activeCells].sort((a, b) => b.maxFrp - a.maxFrp)[0];
   }, [activeCells, selectedCell, cells]);
 
+  const affectedDistrictsCount = useMemo(() => {
+    const distSet = new Set(
+      activeCells
+        .map((c) => c.district)
+        .filter((d): d is string => Boolean(d))
+    );
+    return Math.max(distSet.size, 1);
+  }, [activeCells]);
+
   return (
-    <div className="min-h-screen flex flex-col bg-[#F9FAFB] text-black font-mono selection:bg-black selection:text-white">
-      {/* 1. Top Tactical Header (Screenshot 1 & 2) */}
+    <div className="min-h-screen flex flex-col bg-[#F8FAFC] text-slate-900 font-sans selection:bg-slate-900 selection:text-white">
+      {/* 1. Administrative Header */}
       <TopHeader
         activeTab={activeTab}
         onSelectTab={setActiveTab}
         currentUser={currentUser}
         currentUserKey={currentUserKey}
-        onSelectUserKey={setCurrentUserKey}
+        onSelectUserKey={(key) => {
+          setCurrentUserKey(key);
+          document.cookie = `sw_session=${key}; path=/; max-age=86400; SameSite=Lax`;
+        }}
         locationLabel={
           selectedCell
-            ? `[${selectedCell.locationLabel || selectedCell.shortLabel || "Sangrur Central, Punjab"} // SURVEILLANCE GRID ${selectedCell.centerLat?.toFixed(4)}° N, ${selectedCell.centerLng?.toFixed(4)}° E]`
-            : "[Sangrur Central, Punjab // SURVEILLANCE GRID 30.2458° N, 75.8421° E]"
+            ? `${selectedCell.district ? `${selectedCell.district}, ${selectedCell.state || "India"}` : "National Map"}`
+            : "National Monitoring Grid"
         }
         coordsLabel={
           selectedCell
             ? `${selectedCell.centerLat?.toFixed(4)}° N, ${selectedCell.centerLng?.toFixed(4)}° E`
-            : "30.2458° N, 75.8421° E"
+            : "India"
         }
       />
 
-      {/* Main Content: Toggles between Landing Grid View and Reporting View */}
+      {/* Main Content: Toggles between Map Overview and Incident Workflow View */}
       {activeTab === "verification" ? (
-        /* SCREENSHOT 2: REPORTING / GROUND VERIFICATION VIEW */
+        /* INCIDENT WORKFLOW & GROUND VERIFICATION VIEW */
         <main className="flex-1 flex flex-col">
           <ReportingView
             cells={displayedCells}
@@ -217,21 +224,22 @@ export default function DashboardPage() {
           />
         </main>
       ) : (
-        /* SCREENSHOT 1: MAIN SURVEILLANCE DASHBOARD LANDING VIEW */
+        /* MAIN DASHBOARD LANDING VIEW */
         <main className="flex-1 flex flex-col max-w-[1600px] w-full mx-auto p-3 sm:p-4 space-y-3">
-          {/* 2. Top 4 KPI Metrics Row */}
+          {/* 2. Top KPI Metrics Row */}
           <KpiMetricsRow
-            activeCellCount={activeCells.length || 5}
-            totalCellCount={cells.length || 191}
-            totalDetections={totalDetections || 8}
+            activeCellCount={activeCells.length || 6}
+            totalCellCount={cells.length || 500}
+            totalDetections={totalDetections || 12}
             maxFrp={maxFrpObserved || 35.1}
-            peakCellId={peakCell?.id || "grid-91"}
+            peakDistrictName={peakCell?.locationLabel || peakCell?.district || "Sangrur, Punjab"}
+            affectedDistrictsCount={affectedDistrictsCount}
           />
 
-          {/* Search Bar with Coordinate Parsing */}
-          <div className="flex items-center gap-2 bg-white border border-slate-300 p-2 text-xs">
-            <span className="text-[10px] text-slate-500 font-bold uppercase tracking-wider whitespace-nowrap pl-1">
-              [ TARGET LOCATOR ]:
+          {/* 3. Search Bar with Geocoding */}
+          <div className="flex items-center gap-3 bg-white border border-slate-300 p-2 text-xs shadow-2xs rounded-xs">
+            <span className="text-xs text-slate-700 font-semibold uppercase tracking-wide whitespace-nowrap pl-1 font-sans">
+              Search Location:
             </span>
             <div className="flex-1">
               <SearchBar
@@ -241,24 +249,22 @@ export default function DashboardPage() {
             </div>
           </div>
 
-          {/* Regional Coverage Feedback Banner */}
-          {coverageNotice && (
+          {/* Search Result Feedback Banner */}
+          {searchNotice && (
             <div
-              className={`p-2.5 text-xs font-mono border flex items-start justify-between gap-3 shadow-2xs ${
-                coverageNotice.isOutOfCoverage
-                  ? "bg-amber-50 border-amber-500 text-amber-950"
-                  : "bg-slate-50 border-slate-400 text-slate-900"
+              className={`p-2.5 text-xs font-sans border rounded-xs flex items-center justify-between gap-3 shadow-2xs ${
+                searchNotice.isError
+                  ? "bg-amber-50 border-amber-300 text-amber-950"
+                  : "bg-slate-50 border-slate-300 text-slate-900"
               }`}
             >
-              <div className="flex items-start gap-2">
-                <span className="font-bold text-sm leading-none mt-0.5">
-                  {coverageNotice.isOutOfCoverage ? "⚠️" : "✓"}
-                </span>
-                <span className="leading-relaxed">{coverageNotice.message}</span>
+              <div className="flex items-center gap-2">
+                <span>{searchNotice.isError ? "⚠️" : "✓"}</span>
+                <span>{searchNotice.message}</span>
               </div>
               <button
                 type="button"
-                onClick={() => setCoverageNotice(null)}
+                onClick={() => setSearchNotice(null)}
                 className="text-slate-500 hover:text-black font-bold text-xs cursor-pointer ml-2"
               >
                 ✕
@@ -266,97 +272,45 @@ export default function DashboardPage() {
             </div>
           )}
 
-          {/* 3. Main Split Viewport: Left Map & Cadence, Right Dossier & Priority Queue */}
+          {/* 4. Main Split Viewport: Left Map & Cadence, Right Dossier & Priority Queue */}
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-3 items-start">
             {/* LEFT 8 COLS: Map Viewport + Timeline */}
             <div className="lg:col-span-8 flex flex-col space-y-3">
               {/* Map Container Block */}
-              <div className="bg-white border border-slate-300 shadow-2xs flex flex-col">
-                {/* Plate Header Bar */}
-                <div className="p-3 border-b border-slate-300 flex flex-wrap items-center justify-between gap-y-2">
+              <div className="bg-white border border-slate-300 shadow-2xs flex flex-col rounded-xs overflow-hidden">
+                {/* Clean Map Header */}
+                <div className="p-3 border-b border-slate-200 flex flex-wrap items-center justify-between gap-y-1 bg-white">
                   <div>
-                    <div className="text-xs font-bold text-black uppercase tracking-tight flex items-center gap-1.5 font-mono">
-                      <span>■</span>
-                      <span>PLATE 01 — 50KM CARTOGRAPHIC GRID OVERVIEW</span>
-                    </div>
-                    <div className="text-[10px] text-slate-500 tracking-wider">
-                      {selectedCell?.subLabel || "PUNJAB CENTRAL HARVEST ZONE // DISTRICT JURISDICTION VECTOR MAP"}
+                    <h3 className="text-xs font-bold text-slate-900 uppercase tracking-wide font-sans">
+                      Interactive Satellite Hotspot Map &bull; All India Sovereign Grid
+                    </h3>
+                    <div className="text-[11px] text-slate-500 font-sans">
+                      {selectedCell?.subLabel || "National observation baseline clipped to official Survey of India boundary"}
                     </div>
                   </div>
 
-                  {/* Layer Toggle Pills */}
-                  <div className="flex items-center gap-1 text-[10px]">
-                    <button
-                      type="button"
-                      onClick={() => setMapLayer("thermal")}
-                      className={`px-2 py-1 font-bold tracking-wider transition-colors cursor-pointer ${
-                        mapLayer === "thermal"
-                          ? "bg-black text-white"
-                          : "border border-slate-300 text-slate-700 hover:border-black"
-                      }`}
-                    >
-                      [ THERMAL IR ]
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setMapLayer("smoke")}
-                      className={`px-2 py-1 font-bold tracking-wider transition-colors cursor-pointer ${
-                        mapLayer === "smoke"
-                          ? "bg-black text-white"
-                          : "border border-slate-300 text-slate-700 hover:border-black"
-                      }`}
-                    >
-                      [ SMOKE PLUME ]
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setMapLayer("wind")}
-                      className={`px-2 py-1 font-bold tracking-wider transition-colors cursor-pointer ${
-                        mapLayer === "wind"
-                          ? "bg-black text-white"
-                          : "border border-slate-300 text-slate-700 hover:border-black"
-                      }`}
-                    >
-                      [ WIND VECTOR ]
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setMapLayer("rgb")}
-                      className={`px-2 py-1 font-bold tracking-wider transition-colors cursor-pointer ${
-                        mapLayer === "rgb"
-                          ? "bg-black text-white"
-                          : "border border-slate-300 text-slate-700 hover:border-black"
-                      }`}
-                    >
-                      [ OPTICAL RGB ]
-                    </button>
+                  <div className="text-[11px] text-slate-600 bg-slate-50 border border-slate-200 px-2 py-1 rounded-xs font-mono">
+                    {cells.length} Active Sovereign Sectors
                   </div>
                 </div>
 
-                {/* Subline Technical Specifications */}
-                <div className="px-3 py-1.5 bg-slate-50 border-b border-slate-200 text-[9px] text-slate-500 flex flex-wrap items-center justify-between gap-x-4">
-                  <span>PROJ: LAMBERT CONFORMAL CONIC [STD_PAR: 29.5°, 31.0°]</span>
-                  <span>GSD: 375M I-BAND &nbsp; FOV: 124.5 KM² &nbsp; GRID DENSITY: 1 KM² MESH</span>
-                </div>
-
-                {/* Real Leaflet Map (Free Esri Canvas, No API key watermark) */}
-                <div className="w-full h-[460px] sm:h-[520px] relative">
+                {/* Leaflet Map (Free Esri Canvas, No Watermark, No Key Required) */}
+                <div className="w-full h-[480px] sm:h-[540px] relative">
                   {error ? (
                     <div className="h-full w-full flex flex-col items-center justify-center p-6 text-center">
                       <p className="text-xs font-bold text-red-600 uppercase">Map Loading Error</p>
-                      <p className="text-[10px] text-slate-600 mt-1">{error}</p>
+                      <p className="text-xs text-slate-600 mt-1">{error}</p>
                     </div>
                   ) : (
                     <DashboardMap
                       cells={displayedCells}
-                      selectedCellId={selectedCell?.id || "grid-91"}
+                      selectedCellId={selectedCell?.id}
                       onSelectCell={setSelectedCell}
                       searchTarget={searchTarget}
-                      satellitePassCode={selectedPass.satellite === "NOAA-20" ? "N-20_ASC" : "N-21_MOR"}
                       targetCellLabel={
                         selectedCell
-                          ? `${selectedCell.id.toUpperCase()} [${selectedCell.shortLabel || selectedCell.district || "ACTIVE"}]`
-                          : "GRID-91 [SANGRUR, PB]"
+                          ? `${selectedCell.district || selectedCell.city || selectedCell.id.toUpperCase()}`
+                          : "Selected Sector"
                       }
                       className="w-full h-full"
                     />
@@ -364,7 +318,7 @@ export default function DashboardPage() {
                 </div>
               </div>
 
-              {/* 4. Orbital Receptivity Timeline (Under Map) */}
+              {/* Satellite Overpass Timeline (Under Map) */}
               <OrbitalTimeline
                 selectedPassId={selectedPass.id}
                 onSelectPass={setSelectedPass}
@@ -376,6 +330,7 @@ export default function DashboardPage() {
               <IncidentDossier
                 selectedCell={selectedCell}
                 cells={displayedCells}
+                currentUser={currentUser}
                 onOpenReportView={() => setActiveTab("verification")}
                 onSelectCellById={(id) => {
                   const target = cells.find((c) => c.id.toLowerCase() === id.toLowerCase());
@@ -387,7 +342,7 @@ export default function DashboardPage() {
         </main>
       )}
 
-      {/* 5. Bottom Global Status Bar (Screenshot 1 & 2) */}
+      {/* 5. Administrative Status Footer */}
       <StatusFooter />
     </div>
   );

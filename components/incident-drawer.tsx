@@ -86,9 +86,9 @@ export default function IncidentDrawer({
   const inferredDistrictName = cellNumber < 70 ? "Ludhiana" : "Sangrur";
 
   // Error Matrix Scenarios 4 & 7: Check jurisdiction access
-  const isUnassigned = currentUser.role === "officer" && !currentUser.districtId;
+  const isUnassigned = currentUser.role === "observer";
   const isCrossDistrict =
-    currentUser.role === "officer" &&
+    currentUser.role === "district_officer" &&
     Boolean(currentUser.districtId) &&
     currentUser.districtId !== inferredDistrictId;
 
