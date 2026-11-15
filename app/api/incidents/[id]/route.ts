@@ -4,8 +4,9 @@
 // Architecture reference: docs/ARCHITECTURE.md §4
 
 import { NextRequest, NextResponse } from "next/server";
-import { getSession, validateDistrictAccess } from "@/lib/auth";
+import { getSession, validateDistrictAccess, canModifyIncidents, isCentralAdmin } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { inMemoryIncidents } from "../route";
 
 const VALID_STATUSES = ["Pending", "Under Review", "Resolved"] as const;
 type IncidentStatus = (typeof VALID_STATUSES)[number];
@@ -23,9 +24,16 @@ export async function PATCH(
       );
     }
 
+    if (!canModifyIncidents(session)) {
+      return NextResponse.json(
+        { error: "Forbidden: Read-only observer mode cannot update incident status", code: "FORBIDDEN_READ_ONLY" },
+        { status: 403 }
+      );
+    }
+
     const { id } = await params;
     const body = await request.json();
-    const { status, note } = body;
+    const { status, note, assigneeName } = body;
 
     if (!status || !VALID_STATUSES.includes(status as IncidentStatus)) {
       return NextResponse.json(
@@ -37,7 +45,7 @@ export async function PATCH(
       );
     }
 
-    // 1. Attempt database update
+    // 1. Attempt database update if configured
     try {
       const existing = await prisma.incident.findUnique({
         where: { id },
@@ -45,7 +53,7 @@ export async function PATCH(
 
       if (existing) {
         // Enforce district boundary server-side (SPEC FR-7, SEC-1)
-        if (!validateDistrictAccess(session, existing.districtId)) {
+        if (!isCentralAdmin(session) && !validateDistrictAccess(session, existing.districtId)) {
           return NextResponse.json(
             {
               error: `Forbidden: Officer in ${session.districtName || session.districtId} cannot modify incident in foreign district ${existing.districtId}`,
@@ -81,31 +89,35 @@ export async function PATCH(
         });
       }
     } catch {
-      // Database not reachable, proceed to in-memory handling
+      // Database not reachable, proceed to in-memory store
     }
 
-    // 2. In-memory demo fallback
-    // Check district boundary restriction for demo mock IDs
-    if (id === "inc-sangrur-01" && session.role === "officer" && session.districtId === "dist-ludhiana") {
-      return NextResponse.json(
-        {
-          error: `Forbidden: Ludhiana officer cannot modify Sangrur incident ${id}`,
-          code: "FORBIDDEN_CROSS_DISTRICT",
-        },
-        { status: 403 }
-      );
+    // 2. In-memory demo store update
+    const memInc = inMemoryIncidents.find((i) => i.id === id);
+    if (memInc) {
+      if (!isCentralAdmin(session) && !validateDistrictAccess(session, memInc.districtId)) {
+        return NextResponse.json(
+          {
+            error: `Forbidden: ${session.name} (${session.districtName}) cannot modify incident in ${memInc.districtName}`,
+            code: "FORBIDDEN_CROSS_DISTRICT",
+          },
+          { status: 403 }
+        );
+      }
+
+      memInc.status = status;
+      if (note !== undefined) memInc.note = note;
+      if (assigneeName) memInc.assigneeName = assigneeName;
+      memInc.updatedAt = new Date().toISOString();
+
+      return NextResponse.json({
+        status: "success",
+        source: "in_memory_store",
+        incident: memInc,
+      });
     }
 
-    if (id === "inc-ludhiana-01" && session.role === "officer" && session.districtId === "dist-sangrur") {
-      return NextResponse.json(
-        {
-          error: `Forbidden: Sangrur officer cannot modify Ludhiana incident ${id}`,
-          code: "FORBIDDEN_CROSS_DISTRICT",
-        },
-        { status: 403 }
-      );
-    }
-
+    // Generic fallback mock for arbitrary IDs
     const mockUpdated = {
       id,
       status,
@@ -127,4 +139,3 @@ export async function PATCH(
     );
   }
 }
-

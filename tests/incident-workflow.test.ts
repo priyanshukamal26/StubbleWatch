@@ -3,7 +3,13 @@
 // cross-district access denial (403 Forbidden), status transitions, and audit logs.
 // Run: pnpm exec tsx tests/incident-workflow.test.ts
 
-import { validateDistrictAccess, DEMO_USERS, UserSession } from "../lib/auth";
+import {
+  validateDistrictAccess,
+  DEMO_USERS,
+  UserSession,
+  getLocalDistrictAuthority,
+  isCentralAdmin,
+} from "../lib/auth";
 
 let passed = 0;
 let failed = 0;
@@ -156,6 +162,43 @@ assert(isValidStatusTransition("Pending", "Under Review") === true, "Pending -> 
 assert(isValidStatusTransition("Under Review", "Resolved") === true, "Under Review -> Resolved is valid");
 assert(isValidStatusTransition("Pending", "Resolved") === false, "Direct Pending -> Resolved without review is invalid");
 assert(isValidStatusTransition("Under Review", "FakeStatus") === false, "Unknown status is rejected");
+
+// 5. Automatic Local District Authority Routing (No Cross-District Manual Assignments)
+console.log("\n--- Automatic Local Authority Routing (SPEC FR-7) ---");
+
+const sangrurAuth = getLocalDistrictAuthority("Sangrur", "Punjab");
+assert(sangrurAuth.name === "Gurpreet Kaur", "Sangrur auto-routes to Gurpreet Kaur");
+assert(sangrurAuth.districtName === "Sangrur", "Sangrur authority district matches");
+
+const ludhianaAuth = getLocalDistrictAuthority("Ludhiana", "Punjab");
+assert(ludhianaAuth.name === "Harpreet Singh", "Ludhiana auto-routes to Harpreet Singh");
+
+const karnalAuth = getLocalDistrictAuthority("Karnal", "Haryana");
+assert(karnalAuth.name === "Anil Kumar", "Karnal auto-routes to Anil Kumar");
+
+const bathindaAuth = getLocalDistrictAuthority("Bathinda", "Punjab");
+assert(bathindaAuth.name === "Manpreet Singh", "Bathinda auto-routes to Manpreet Singh");
+
+const bulandshahrAuth = getLocalDistrictAuthority("Bulandshahr", "Uttar Pradesh");
+assert(bulandshahrAuth.name === "Priya Verma", "Bulandshahr auto-routes to Priya Verma");
+
+const bhagalpurAuth = getLocalDistrictAuthority("Bhagalpur", "Bihar");
+assert(
+  bhagalpurAuth.name === "Bhagalpur District Agricultural Taskforce",
+  "Bhagalpur auto-routes to local taskforce"
+);
+assert(bhagalpurAuth.state === "Bihar", "Bhagalpur authority state is Bihar");
+
+const centralAdmin = DEMO_USERS["central-admin"];
+assert(isCentralAdmin(centralAdmin) === true, "Dr. Rajesh Sharma is Central Admin");
+assert(
+  validateDistrictAccess(centralAdmin, "dist-sangrur") === true,
+  "Central Admin has access to Sangrur"
+);
+assert(
+  validateDistrictAccess(centralAdmin, "dist-bhagalpur") === true,
+  "Central Admin has access to Bhagalpur"
+);
 
 console.log(`\n${"=".repeat(50)}`);
 console.log(`Results: ${passed} passed, ${failed} failed, ${passed + failed} total`);
