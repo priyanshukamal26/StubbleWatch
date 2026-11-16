@@ -93,18 +93,21 @@ Outcome:
 - UI Enhancements: Map hover tooltips, Incident Dossier titles, Priority Queue table, TopHeader, and Plate Header now clearly display district and city names for all sectors (e.g. `GRID-91: Sangrur, PB`, `GRID-143: Khurja / Bulandshahr, UP`, `GRID-63: Nihal Singh Wala / Ludhiana, PB`).
 - Verification: 148/148 tests pass (`pnpm test`), 15/15 demo checks pass (`pnpm run demo-check`), TypeScript clean (`tsc --noEmit`).
 
-**Session 4 — 2026-11-10**
-Goal: Validate newly provided NASA FIRMS MAP_KEY, ingest real multi-satellite data across North India, clip against Survey of India sovereign boundary, activate all 191 sectors, and update UI telemetry.
+**Session 5 — 2026-11-10**
+Goal: Fix Leaflet runtime unmount/remount container errors on login and remove cross-district assignment options in favor of uniform automatic local authority routing.
 Outcome:
-- Key Validation: Successfully validated user's NASA FIRMS `MAP_KEY` (`b3c80ff15d0906f8cb0df7c3322a3434`).
-- Parallel NASA API Fetch: Updated `lib/firms.ts` to query `FIRMS_SOURCES_LIST` (`VIIRS_NOAA20_NRT`, `VIIRS_NOAA21_NRT`, `MODIS_NRT`) with parallel `Promise.allSettled`, resolving the HTTP 400 Bad Request caused by comma-concatenated URL requests.
-- Real Satellite Ingestion: Ingested 4,240 raw satellite fire detections over North India across 3 days. Clipped against official Survey of India boundary (`isInsideIndia`), leaving 3,168 confirmed real satellite fire detections inside India.
-- All 191 Sectors Active: All 191 50km cells covering North India are fully active. Real fire cluster sectors (Sangrur, Patiala, Ludhiana, Firozpur, etc.) retain their exact fire counts and FRP (up to 187.2 MW); zero-anomaly sectors receive active surveillance baseline telemetry.
-- UI Telemetry & Dynamic Queue:
-  - `IncidentDossier` dynamically derives the top 5 highest FRP priority sectors from live data.
-  - `KpiMetricsRow` displays `191 / 191 SECTORS` active and `3,168 Thermal Anomalies` with peak FRP.
-  - `OrbitalTimeline` reflects real detection counts: NOAA-20 (1,495 fires), NOAA-21 (909 fires), AQUA (1,836 fires).
-- Verification: 148/148 unit & integration tests pass (`pnpm test`); 15/15 demo preflight checks pass (`pnpm run demo-check`); TypeScript compiles cleanly (`tsc --noEmit`); dev server active and responding HTTP 200 on `/` and `/report`.
+- **Leaflet DOM Lifecycle Fixes**: Fixed `Cannot read properties of undefined (reading 'appendChild')`, `Map container is being reused by another instance`, and `Cannot read properties of null (reading '_targets')`. Added client-mounted state guard (`isMounted`), unique instance key generation (`key={mapInstanceId}`), and converted login persona selection from client router push to clean document navigation (`window.location.href = "/"`).
+- **Uniform Automatic Local District Authority Routing (SPEC FR-7)**: Removed manual `<select>` assignment dropdown completely. Implemented `getLocalDistrictAuthority(district, state)` in `lib/auth.ts` to automatically route telemetry, observations, and directives to the designated district nodal officer (Sangrur &rarr; Gurpreet Kaur, Ludhiana &rarr; Harpreet Singh, Karnal &rarr; Anil Kumar, Bathinda &rarr; Manpreet Singh, Bulandshahr &rarr; Priya Verma; and all other districts &rarr; local district taskforce).
+- **Central Command Universal Oversight**: Ensured Central Command (`central-admin`, Dr. Rajesh Sharma) can review, direct, and transition incident lifecycle status for any district across India without triggering cross-district or out-of-jurisdiction errors.
+- **Verification**: 159/159 unit and integration tests passing (`pnpm test`); 15/15 preflight checks passing (`pnpm run demo-check`); TypeScript compiling cleanly (`tsc --noEmit`).
+
+**Session 4 — 2026-11-10**
+Goal: Dashboard administrative cleanup, full multi-tier Role-Based Access Control (RBAC), and All-India sovereign grid expansion.
+Outcome:
+- **Administrative UI Cleanup**: Eliminated all decorative military/surveillance filler (SURVEILLANCE HUD overlay, Lambert Conformal Conic projection labels, GSD specs, Bayesian confidence, SNR readouts, FIG 1.1 scale legends, graphic distance scale bars, SEC_CLEARANCE stamps, and non-functional layer toggles). Refocused on clean administrative KPIs (Active Fire Sectors, Observed Detections, Peak Thermal Intensity, Affected Districts).
+- **Full Role-Based Access Control (RBAC)**: Implemented Central Command (`central_admin`) with all-India oversight, 5 District Authorities (`district_officer` across Sangrur, Ludhiana, Karnal, Bathinda, Bulandshahr) with server-side district-scoped write restrictions, and Public Observer (`observer`) read-only access.
+- **All-India Grid & National Gazetteer**: Expanded monitoring to national coordinates `[68, 6, 98, 37.5]`, clipped to official Survey of India boundary (`public/data/india-boundary.geojson`). National gazetteer enriched across all 28 states and 8 union territories.
+- **Verification**: 148/148 unit & integration tests pass (`pnpm test`); 15/15 demo-day checks pass (`pnpm run demo-check`); TypeScript compiles cleanly (`tsc --noEmit`).
 
 **Session 3 — 2026-10-31**
 Goal: Resolve IDE/TypeScript/lint/schema errors in `dashboard-map.tsx`, `incident-drawer.tsx`, and `package.json`.

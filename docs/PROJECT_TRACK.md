@@ -1,31 +1,31 @@
 # PROJECT_TRACK — StubbleWatch (living document — rewrite §A fully every session)
 
-Last updated: 2026-11-10 11:58 IST
+Last updated: 2026-11-10 17:15 IST
 
 ## A. NEXT-SESSION HANDOFF
 
-**Current state**: REGIONAL GAZETTEER INTEGRATED — CITY & DISTRICT NAMES ATTACHED TO ALL 191 GRID SECTORS; ACCURATE NATIONAL SEARCH WITH OUT-OF-COVERAGE ADVISORY DEPLOYED!
-- **Gazetteer & Grid District Association**:
-  - Implemented `lib/gazetteer.ts` with landmark coordinates across Punjab, Haryana, Delhi-NCR, Western Uttar Pradesh, Northern Rajasthan, and border zones.
-  - Every one of the 191 grid cells now carries `district`, `city`, `state`, `locationLabel`, `shortLabel`, and `subLabel` in `/api/grid` response.
-  - Map hover tooltips display clear district and tehsil names (e.g. `GRID-91 | Sangrur, PB — Sangrur (Sangrur Dist.), Punjab`; `GRID-143 | Khurja, UP — Khurja (Bulandshahr Dist.), Uttar Pradesh`; `GRID-63 | Nihal Singh Wala / Ludhiana, PB`).
-  - Incident Dossier, Priority Queue table, TopHeader, and Plate Header dynamically display real district, city, and parcel names when any cell is selected.
-- **National Geocoding & Out-of-Coverage Handling**:
-  - Eliminated the restrictive `viewbox` filter that previously biased Nominatim towards tiny UP hamlets (e.g. returning a village in Gabhana, Aligarh, UP when querying "Bhagalpur").
-  - "Bhagalpur" now accurately resolves to `Bhagalpur, Bihar, India` (25.2861°N, 87.1304°E).
-  - Searches for places outside the North India stubble monitoring basin (like Bhagalpur, Bihar) place the reticle accurately on the queried city and show an informative advisory banner rather than falsely snapping to an arbitrary UP cell like `GRID-143`.
-  - Searches within North India (Ludhiana, Sangrur, Karnal, Delhi, Aligarh, Bulandshahr, Bathinda) map directly to their exact containing grid sector.
-- **Automated Tests & Preflight**:
-  - **148/148 passing tests** in `pnpm test`.
-  - **15/15 passing checks** in `pnpm run demo-check`.
-  - `pnpm exec tsc --noEmit` and `pnpm lint` pass with 0 errors.
-  - Live Next.js dev server responding HTTP 200 on `http://localhost:3000` and `http://localhost:3000/report`.
+**Current state**: ALL RUNTIME MAP LIFECYCLE ERRORS RESOLVED & UNIFORM AUTOMATIC LOCAL JURISDICTION ROUTING DEPLOYED!
+- **Leaflet Map Container & Lifecycle Hardening**:
+  - Resolved `Cannot read properties of undefined (reading 'appendChild')`, `Map container is being reused by another instance`, and `Cannot read properties of null (reading '_targets')`.
+  - Added dynamic client-mount guard (`isMounted`) and unique instance identifier key (`key={mapInstanceId}`) on `<MapContainer>` in `components/dashboard-map.tsx`, ensuring fresh unpolluted DOM element allocation across page switches.
+  - Hardened `/login` persona sign-in to perform clean document transition (`window.location.href = "/"`) into the dashboard session.
+- **Uniform Automatic Local District Authority Routing (SPEC FR-7)**:
+  - Eliminated manual assignment `<select>` dropdowns and cross-district options completely from the incident workflow in `components/reporting-view.tsx`.
+  - Implemented `getLocalDistrictAuthority(districtName, stateName)` in `lib/auth.ts`: every incident automatically routes observations, thermal telemetry, and dispatch directives directly to the designated local district nodal officer (Sangrur &rarr; Gurpreet Kaur, Ludhiana &rarr; Harpreet Singh, Karnal &rarr; Anil Kumar, Bathinda &rarr; Manpreet Singh, Bulandshahr &rarr; Priya Verma; and all other districts &rarr; local district taskforce).
+  - Central Command (`central-admin`, Dr. Rajesh Sharma) retains universal All-India oversight, issuing administrative status updates and directives that automatically route to that district's authority without cross-district or out-of-jurisdiction errors.
+  - District Officers retain strict district-level enforcement boundaries; cross-district conflict is eliminated at the architectural level.
+- **All-India Grid & National Coverage**:
+  - Official Survey of India sovereign boundary (`public/data/india-boundary.geojson`) with full national gazetteer covering all 28 states and UTs.
+- **Automated Tests & Quality Verification**:
+  - **159/159 passing tests** across 6 test suites (`pnpm test`).
+  - **15/15 passing preflight checks** in `pnpm run demo-check`.
+  - `pnpm exec tsc --noEmit` compiles cleanly with 0 errors.
 
-**Immediate task**: Full live evaluation demo with active real NASA satellite telemetry!
+**Immediate task**: All user requirements satisfied. Dev server running on `http://localhost:3000`.
 
-**Things to inspect first**: `docs/INTERVIEW_PREP.md` for the 90-second pitch, cross-question bank, and the 6-step live-demo walkthrough.
+**Things to inspect first**: `components/reporting-view.tsx`, `components/dashboard-map.tsx`, `lib/auth.ts`.
 
-**First command**: Open `http://localhost:3000` in browser to observe all 191 active sectors with real NASA satellite fire clusters and district names.
+**First command**: `pnpm test` to verify all 159 tests pass.
 
 ## B. Phase roadmap
 
