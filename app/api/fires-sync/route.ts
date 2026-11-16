@@ -14,6 +14,11 @@ import type { Prisma } from "@prisma/client";
 // Safe execution timeout budget on Vercel Hobby (up to 300s supported per ADR-014)
 export const maxDuration = 60;
 
+// Support both POST (manual trigger/API client) and GET (Vercel Cron scheduler)
+export async function GET(request: NextRequest) {
+  return POST(request);
+}
+
 export async function POST(request: NextRequest) {
   try {
     // 1. Authorization check: protect cron endpoint with CRON_SECRET if configured
