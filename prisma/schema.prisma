@@ -6,19 +6,23 @@ generator client {
 }
 
 datasource db {
-  provider = "postgresql"
-  url      = env("DATABASE_URL")
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")       // pooler URL — used at runtime
+  directUrl = env("DIRECT_DATABASE_URL") // direct URL — used for migrations/db push
 }
 
 model District {
-  id        String   @id @default(cuid())
-  name      String
-  state     String
-  boundary  Json?    // GeoJSON geometry of district boundary
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  id          String   @id @default(cuid())
+  name        String
+  state       String
+  centroidLat Float?   // Representative centroid latitude for map focus
+  centroidLng Float?   // Representative centroid longitude for map focus
+  boundary    Json?    // GeoJSON geometry of district boundary
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
 
   users     User[]
+  gridCells GridCell[]
   incidents Incident[]
 
   @@unique([name, state])
@@ -28,7 +32,7 @@ model User {
   id         String   @id @default(cuid())
   email      String   @unique
   name       String?
-  role       String   @default("officer") // "officer" | "admin"
+  role       String   @default("officer") // "officer" | "admin" | "central_admin" | "district_officer" | "observer"
   districtId String?
   createdAt  DateTime @default(now())
   updatedAt  DateTime @updatedAt
@@ -41,20 +45,26 @@ model User {
 
 model GridCell {
   id             String      @id @default(cuid())
-  geometry       Json        // GeoJSON polygon of the 50km true-km cell
-  passTimestamp  DateTime    // Acquired pass snapshot timestamp (UTC)
-  satellite      String      // Satellite identifier: "NOAA-20" | "NOAA-21" | "MODIS"
+  geometry       Json        // GeoJSON polygon of the grid cell
+  syncedAt       DateTime    @default(now()) // Unified multi-constellation sync timestamp (UTC)
+  satellite      String      // Unified constellation attribution (e.g. "NOAA-20 / NOAA-21 / AQUA")
   detectionCount Int         @default(0)
   maxFrp         Float       @default(0.0) // Maximum Fire Radiative Power (MW) observed
   severityScore  Float       @default(0.0) // Normalized 0.0 - 1.0 composite severity
+  severityBucket Int         @default(0)   // ColorBrewer YlOrRd-7 bucket index (0 - 6)
+  districtId     String?     // Canonical district FK for fast district-scoped reporting
+  districtName   String?     // Human-readable district label
+  state          String?     // State label
+  centerLat      Float?      // Cached center latitude for UI markers/sorting
+  centerLng      Float?      // Cached center longitude for UI markers/sorting
   createdAt      DateTime    @default(now())
 
+  district       District?   @relation(fields: [districtId], references: [id], onDelete: SetNull)
   detections     Detection[]
   incidents      Incident[]
 
-  @@index([passTimestamp])
-  @@index([satellite])
   @@index([severityScore])
+  @@index([districtId])
 }
 
 model Detection {
@@ -64,7 +74,7 @@ model Detection {
   longitude            Float
   frp                  Float     // Fire Radiative Power (MW)
   confidenceNormalized String    // "low" | "nominal" | "high" normalized across MODIS/VIIRS
-  satellite            String    // "VIIRS_NOAA20_NRT" | "VIIRS_NOAA21_NRT" | "MODIS_NRT"
+  satellite            String    // "NOAA-20" | "NOAA-21" | "AQUA" | "TERRA"
   acqDatetime          DateTime  // Satellite observation timestamp (UTC)
   createdAt            DateTime  @default(now())
 
@@ -75,15 +85,17 @@ model Detection {
 }
 
 model Incident {
-  id          String              @id @default(cuid())
-  gridCellId  String
-  detectionId String?
-  assigneeId  String?
-  districtId  String?
-  status      String              @default("Pending") // "Pending" | "Under Review" | "Resolved"
-  note        String?
-  createdAt   DateTime            @default(now())
-  updatedAt   DateTime            @updatedAt
+  id           String              @id @default(cuid())
+  gridCellId   String
+  detectionId  String?
+  assigneeId   String?
+  districtId   String?
+  status       String              @default("Pending") // "Pending" | "Under Review" | "Resolved"
+  note         String?
+  evidenceName String?             // Optional uploaded field verification attachment filename
+  evidenceSize Int?                // Optional uploaded file size in bytes
+  createdAt    DateTime            @default(now())
+  updatedAt    DateTime            @updatedAt
 
   gridCell    GridCell            @relation(fields: [gridCellId], references: [id])
   assignee    User?               @relation("AssignedIncidents", fields: [assigneeId], references: [id])
