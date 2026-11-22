@@ -137,6 +137,61 @@ export function parseFirmsCsv(csvText: string): RawFireDetection[] {
  * @param bbox Bounding box string 'west,south,east,north' (default: INDIA_BROAD_BBOX)
  * @param dayRange Days to query (1-5, default: 3)
  */
+const FIRMS_HOSTS = [
+  "https://firms.modaps.eosdis.nasa.gov",
+  "https://firms2.modaps.eosdis.nasa.gov",
+] as const;
+
+function formatFetchError(err: unknown): string {
+  if (!(err instanceof Error)) return String(err);
+  const cause = (err as Error & { cause?: { code?: string; message?: string } }).cause;
+  const detail = cause?.code || cause?.message;
+  return detail ? `${err.name}: ${err.message} (${detail})` : `${err.name}: ${err.message}`;
+}
+
+async function fetchSourceCsv(
+  mapKey: string,
+  src: string,
+  bbox: string,
+  clampedDays: number
+): Promise<RawFireDetection[]> {
+  let lastError = "Unknown upstream failure";
+
+  for (const host of FIRMS_HOSTS) {
+    const url = `${host}/api/area/csv/${mapKey}/${src}/${bbox}/${clampedDays}`;
+    try {
+      const response = await fetch(url, {
+        method: "GET",
+        headers: {
+          "User-Agent": "StubbleWatch-Dashboard/0.1 (Academic Project)",
+        },
+        signal: AbortSignal.timeout(25000),
+      });
+
+      if (!response.ok) {
+        lastError = `${host} returned HTTP ${response.status} for ${src}`;
+        console.warn(lastError);
+        continue;
+      }
+
+      const csvText = await response.text();
+      const firstLine = csvText.trimStart().split(/\r?\n/, 1)[0]?.trim() || "";
+      if (!firstLine.toLowerCase().startsWith("latitude,")) {
+        lastError = `${host} returned non-CSV response for ${src}: ${firstLine.slice(0, 120)}`;
+        console.warn(lastError);
+        continue;
+      }
+
+      return parseFirmsCsv(csvText);
+    } catch (err) {
+      lastError = `${host} failed for ${src}: ${formatFetchError(err)}`;
+      console.warn(lastError);
+    }
+  }
+
+  throw new Error(lastError);
+}
+
 export async function fetchFirmsDetections(
   mapKey: string,
   bbox: string = INDIA_BROAD_BBOX,
@@ -148,32 +203,26 @@ export async function fetchFirmsDetections(
 
   const clampedDays = Math.min(Math.max(1, dayRange), 5);
   const allDetections: RawFireDetection[] = [];
+  const failureMessages: string[] = [];
+  let succeededFeeds = 0;
 
   const results = await Promise.allSettled(
-    FIRMS_SOURCES_LIST.map(async (src) => {
-      const url = `https://firms.modaps.eosdis.nasa.gov/api/area/csv/${mapKey}/${src}/${bbox}/${clampedDays}`;
-      const response = await fetch(url, {
-        method: "GET",
-        headers: {
-          "User-Agent": "StubbleWatch-Dashboard/0.1 (Academic Project)",
-        },
-        signal: AbortSignal.timeout(30000),
-      });
-
-      if (!response.ok) {
-        console.warn(`NASA FIRMS API responded with status ${response.status} for ${src}`);
-        return [];
-      }
-
-      const csvText = await response.text();
-      return parseFirmsCsv(csvText);
-    })
+    FIRMS_SOURCES_LIST.map((src) => fetchSourceCsv(mapKey, src, bbox, clampedDays))
   );
 
   for (const res of results) {
     if (res.status === "fulfilled") {
+      succeededFeeds++;
       allDetections.push(...res.value);
+    } else {
+      failureMessages.push(formatFetchError(res.reason));
     }
+  }
+
+  if (succeededFeeds === 0 || (allDetections.length === 0 && failureMessages.length > 0)) {
+    throw new Error(
+      `NASA FIRMS upstream request failed (${failureMessages.join(" | ")})`
+    );
   }
 
   return allDetections;
