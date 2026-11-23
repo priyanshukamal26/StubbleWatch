@@ -141,23 +141,47 @@ export function confidenceToNumeric(conf: "low" | "nominal" | "high"): number {
 }
 
 /**
- * Bins an array of fire detections into grid cells.
+ * Bins an array of fire detections into grid cells using bounding-box pre-filtering
+ * before exact polygon checks so thousands of points resolve in single-digit ms.
  */
 export function binDetectionsIntoCells(
   cells: GridCellGeo[],
   detections: RawFireDetection[]
 ): BinnedGridCell[] {
   const bins: Map<string, RawFireDetection[]> = new Map();
-  for (const cell of cells) {
+  const cellBoxes = cells.map((cell) => {
     bins.set(cell.cellId, []);
-  }
+    const ring = cell.geometry.geometry.coordinates[0];
+    let minLng = Infinity;
+    let maxLng = -Infinity;
+    let minLat = Infinity;
+    let maxLat = -Infinity;
+    for (const [lng, lat] of ring) {
+      if (lng < minLng) minLng = lng;
+      if (lng > maxLng) maxLng = lng;
+      if (lat < minLat) minLat = lat;
+      if (lat > maxLat) maxLat = lat;
+    }
+    return { cell, minLng, maxLng, minLat, maxLat };
+  });
 
   for (const det of detections) {
-    const pt = point([det.longitude, det.latitude]);
+    let pt: ReturnType<typeof point> | null = null;
 
-    for (const cell of cells) {
-      if (booleanPointInPolygon(pt, cell.geometry)) {
-        bins.get(cell.cellId)!.push(det);
+    for (const box of cellBoxes) {
+      if (
+        det.longitude < box.minLng ||
+        det.longitude > box.maxLng ||
+        det.latitude < box.minLat ||
+        det.latitude > box.maxLat
+      ) {
+        continue;
+      }
+      if (!pt) {
+        pt = point([det.longitude, det.latitude]);
+      }
+      if (booleanPointInPolygon(pt, box.cell.geometry)) {
+        bins.get(box.cell.cellId)!.push(det);
         break;
       }
     }

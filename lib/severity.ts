@@ -110,6 +110,11 @@ export const SEVERITY_HEX = [
   "#b10026", // bucket 6 — darkest red
 ] as const;
 
+export type ScoredGridCell = BinnedGridCell & {
+  severityScore: number;
+  severityBucket: number;
+};
+
 /**
  * Computes severity scores for an array of binned grid cells.
  *
@@ -119,9 +124,7 @@ export const SEVERITY_HEX = [
  * @param cells Array of binned grid cells with detection aggregates
  * @returns Same cells array, each with severityScore populated (0.0 – 1.0)
  */
-export function scoreCells(
-  cells: BinnedGridCell[]
-): (BinnedGridCell & { severityScore: number; severityBucket: number })[] {
+export function scoreCells(cells: BinnedGridCell[]): ScoredGridCell[] {
   return cells.map((cell) => {
     const raw = computeRawSeverity(
       cell.detectionCount,
