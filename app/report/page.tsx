@@ -1,71 +1,82 @@
 "use client";
 
-// Reporting & Ground Verification Page (/report)
-// Exact replication of Screenshot 2: Radar Telemetry Viewport & Incident Workflow Dossier.
+// Ground Verification & Telemetry Reporting Workbench (/report)
+// Consumes UserContext, React Query grid data, and Zustand selected sector cleanly.
 
-import { useState, useEffect } from "react";
+import { useMemo } from "react";
+import { useRouter } from "next/navigation";
 import TopHeader from "@/components/top-header";
 import ReportingView from "@/components/reporting-view";
 import StatusFooter from "@/components/status-footer";
 import type { DashboardGridCell } from "@/components/grid-cell-layer";
-import { DEMO_USERS, DEFAULT_USER } from "@/lib/auth";
-import { useRouter } from "next/navigation";
+import { useUser } from "@/lib/user-context";
+import { useDashboardUiStore } from "@/lib/ui-store";
+import { useGridData } from "@/hooks/use-grid-data";
 
 export default function ReportingPage() {
   const router = useRouter();
-  const [cells, setCells] = useState<DashboardGridCell[]>([]);
-  const [selectedCell, setSelectedCell] = useState<DashboardGridCell | null>(null);
-  const [currentUserKey, setCurrentUserKey] = useState("sangrur-officer");
-  const currentUser = DEMO_USERS[currentUserKey] || DEFAULT_USER;
+  const { user: currentUser, userKey: currentUserKey, setUserKey } = useUser();
+  const { selectedCellId, setSelectedCellId, setActiveTab } = useDashboardUiStore();
+  const gridQuery = useGridData();
 
-  // Load latest grid cells
-  useEffect(() => {
-    async function loadGrid() {
-      try {
-        const res = await fetch("/api/grid?pass=latest");
-        if (res.ok) {
-          const data = await res.json();
-          setCells(data.cells || []);
-          // Find grid-92 or highest severity cell in Sangrur
-          const target = (data.cells || []).find((c: DashboardGridCell) => c.id === "grid-92") || (data.cells || [])[0];
-          if (target) setSelectedCell(target);
-        }
-      } catch (err) {
-        console.error("Failed to load reporting cells:", err);
-      }
+  const cells = useMemo(() => gridQuery.data?.cells || [], [gridQuery.data]);
+
+  const selectedCell: DashboardGridCell | null = useMemo(() => {
+    if (cells.length === 0) return null;
+    if (selectedCellId) {
+      const found = cells.find((c) => c.id === selectedCellId);
+      if (found) return found;
     }
-    loadGrid();
-  }, []);
+    if (currentUser.districtName) {
+      const own = cells.find(
+        (c) =>
+          c.district?.toLowerCase() === currentUser.districtName?.toLowerCase() &&
+          c.detectionCount > 0
+      );
+      if (own) return own;
+    }
+    return cells.find((c) => c.detectionCount > 0) || cells[0];
+  }, [cells, selectedCellId, currentUser.districtName]);
 
   return (
     <div className="min-h-screen flex flex-col bg-white text-black font-mono">
-      {/* Top Header matching Screenshot 2 */}
       <TopHeader
         activeTab="verification"
         onSelectTab={(tab) => {
-          if (tab === "grid") router.push("/");
+          if (tab === "grid") {
+            setActiveTab("grid");
+            router.push("/dashboard");
+          }
         }}
         currentUser={currentUser}
         currentUserKey={currentUserKey}
-        onSelectUserKey={setCurrentUserKey}
-        locationLabel="Sangrur Central, Punjab // SURVEILLANCE GRID"
-        coordsLabel="30.2458° N, 75.8421° E"
+        onSelectUserKey={setUserKey}
+        locationLabel={
+          selectedCell
+            ? `${selectedCell.district}, ${selectedCell.state} // SURVEILLANCE GRID`
+            : "Verification Grid"
+        }
+        coordsLabel={
+          selectedCell?.centerLat && selectedCell?.centerLng
+            ? `${selectedCell.centerLat.toFixed(4)}° N, ${selectedCell.centerLng.toFixed(4)}° E`
+            : "India"
+        }
       />
 
-      {/* Main Reporting Workspace (Screenshot 2) */}
       <main className="flex-1 flex flex-col">
         <ReportingView
           cells={cells}
           selectedCell={selectedCell}
           currentUser={currentUser}
-          onClose={() => router.push("/")}
-          onSelectCell={setSelectedCell}
+          onClose={() => {
+            setActiveTab("grid");
+            router.push("/dashboard");
+          }}
+          onSelectCell={(cell) => setSelectedCellId(cell.id)}
         />
       </main>
 
-      {/* Bottom Global Status Bar */}
       <StatusFooter />
     </div>
   );
 }
-
