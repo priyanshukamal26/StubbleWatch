@@ -7,17 +7,22 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "test": "tsx tests/boundary-and-firms.test.ts && tsx tests/grid-and-severity.test.ts && tsx tests/time-slider.test.ts && tsx tests/incident-workflow.test.ts && tsx tests/geocode.test.ts && tsx tests/error-matrix.test.ts",
+    "test": "tsx tests/boundary-and-firms.test.ts && tsx tests/grid-and-severity.test.ts && tsx tests/unified-constellation-and-fallback.test.ts && tsx tests/incident-workflow.test.ts && tsx tests/geocode.test.ts && tsx tests/error-matrix.test.ts && tsx tests/reports-and-schemas.test.ts",
     "demo-check": "tsx scripts/demo-check.ts",
     "demo-rehearsal": "tsx scripts/demo-rehearsal.ts",
-    "seed": "tsx prisma/seed.ts",
+    "snapshot:fallback": "tsx --env-file=.env scripts/export-fallback-snapshot.ts",
+    "seed": "tsx --env-file=.env prisma/seed.ts",
     "postinstall": "prisma generate"
   },
   "prisma": {
-    "seed": "tsx prisma/seed.ts"
+    "seed": "tsx --env-file=.env prisma/seed.ts"
   },
   "dependencies": {
+    "@neondatabase/serverless": "^1.2.2",
+    "@prisma/adapter-neon": "6.19.3",
     "@prisma/client": "^6.19.3",
+    "@reduxjs/toolkit": "^2.15.0",
+    "@tanstack/react-query": "^5.108.4",
     "@turf/area": "^7.4.0",
     "@turf/bbox": "^7.4.0",
     "@turf/boolean-point-in-polygon": "^7.4.0",
@@ -31,7 +36,11 @@
     "next": "16.4.3",
     "react": "19.3.0",
     "react-dom": "19.3.0",
-    "react-leaflet": "^5.0.0"
+    "react-leaflet": "^5.0.0",
+    "react-redux": "^9.3.1",
+    "ws": "^8.23.1",
+    "zod": "^4.6.7",
+    "zustand": "^5.1.0"
   },
   "devDependencies": {
     "@tailwindcss/turbopack": "^4",
@@ -40,6 +49,7 @@
     "@types/node": "^20",
     "@types/react": "^19",
     "@types/react-dom": "^19",
+    "@types/ws": "^8.18.2",
     "babel-plugin-react-compiler": "1.0.0",
     "eslint": "^9",
     "eslint-config-next": "16.4.3",
@@ -47,6 +57,5 @@
     "tailwindcss": "^4",
     "tsx": "^4.23.15",
     "typescript": "^5"
-  },
-  "packageManager": "pnpm@12.9.1"
+  }
 }

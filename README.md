@@ -20,13 +20,13 @@ StubbleWatch turns NASA satellite active-fire observations (VIIRS NOAA-20, NOAA-
 ### Prerequisites
 
 - Node.js LTS (v20+ or v24+)
-- [pnpm](https://pnpm.io/) package manager (v10+)
+- **npm** package manager (`v10+`, bundled with Node.js)
 
 ### Setup
 
 1. Clone repository and install dependencies:
    ```bash
-   pnpm install
+   npm install
    ```
 
 2. Configure environment variables:
@@ -37,18 +37,18 @@ StubbleWatch turns NASA satellite active-fire observations (VIIRS NOAA-20, NOAA-
 
 3. Initialize database with Prisma:
    ```bash
-   pnpm exec prisma db push
+   npx prisma db push
    ```
 
 4. Start development server:
    ```bash
-   pnpm dev
+   npm run dev
    ```
    Open [http://localhost:3000](http://localhost:3000) in your browser.
 
 5. Build for production:
    ```bash
-   pnpm build
+   npm run build
    ```
 
 ## Architecture & Verification

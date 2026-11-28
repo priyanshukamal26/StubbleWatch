@@ -9,7 +9,7 @@ Three non-negotiables:
 
 Build preference: simple, commented, minimal files — see `ARCHITECTURE.md` §3 naming conventions before creating anything.
 
-Package manager: **pnpm** (HISTORY ADR-011). Confirm this is still wanted before the first install if it's been a while or no lockfile exists yet.
+Package manager: **npm** (HISTORY ADR-017, superseding ADR-011). Uses `package-lock.json` (`npm install`, `npm run`, `npx`).
 
 <!-- BEGIN:nextjs-agent-rules -->
 
