@@ -1,6 +1,6 @@
 // Unit Tests for Grid Generation (P2.2) and Severity Scoring
 // Tests: cell area ≈ 2500km² ± 5%, severity formula, boundary clipping, binning
-// Run: pnpm exec tsx tests/grid-and-severity.test.ts
+// Run: npx tsx tests/grid-and-severity.test.ts
 
 import { generateNorthIndiaGrid, binDetectionsIntoCells, confidenceToNumeric } from "../lib/grid";
 import { computeRawSeverity, normalizeSeverity, severityToBucket, scoreCells } from "../lib/severity";
