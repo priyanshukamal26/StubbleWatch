@@ -8,16 +8,19 @@ Last updated: 2026-10-30 09:39 IST. **No existing DESIGN.md/brand file was provi
 **Anti-adjectives**: Decorative · Playful · Alarmist.
 **User context**: district officers, plausibly on mid-range Android devices over 4G in field/district offices; assume this as the performance baseline (not high-end desktop). English for MVP; structure kept i18n-ready for Hindi/Punjabi later (no hardcoded concatenated strings).
 **Emotional goal**: the officer should feel in control and trust the data — not overwhelmed by it. This is a monitoring tool for a real environmental/public-health problem; tone stays calm and technical, never alarmist (no flame emoji, no siren-red "DANGER" styling — severity is communicated through the data-viz scale itself, not decoration).
-**Signature idea**: the grid itself is the memorable device — a precise, snapped-to-satellite-pass heat grid, not generic map pins/clusters. The pass slider, labeled by actual satellite name and sized by real detection count, is the one interaction nobody else's fire dashboard has, because it's honest about what the data actually is (discrete passes, not continuous).
+**Signature idea**: the grid itself is the memorable device — a precise, SOI-clipped heat grid uniting all active NASA satellites (**VIIRS NOAA-20 + NOAA-21 + MODIS Aqua/Terra**), not generic map pins/clusters. Instead of hiding fire detections behind isolated overpass filters, the dashboard surfaces the complete unified national picture at a glance while clicking any sector exposes every underlying sensor's individual detections and UTC timestamps.
 **Avoid-list**: unmodified default component-library look, generic purple/blue SaaS gradients, emoji as icons, lorem ipsum, stock hero imagery, literal flame iconography, traffic-light red/green clichés outside the severity scale itself.
 
 ## 2. Information architecture
 
-**Sitemap** (deliberately minimal — explicit user preference for fewest files):
-- `/login` — sign in
-- `/` — the dashboard (map + slider + search + grid); role-conditional rendering (officer sees their district highlighted + scoped incident actions; admin sees all districts). **No separate `/officer` or `/admin` route trees.** Incident creation/assignment/review happens in an in-page drawer, not separate pages.
+**Sitemap** (deliberately minimal — explicit user preference for clear feature mapping):
+- `/` — public landing page introducing StubbleWatch in plain English with direct entry points to `/dashboard`, `/reports`, `/report`, and `/login`
+- `/dashboard` — the monitoring dashboard (unified VIIRS + MODIS map + search + grid + manual FIRMS sync + drawer); role-conditional rendering with reconciled district vs central KPIs
+- `/reports` — protected Central Command & District Officer reconciled ledger (`@summary` ISR cache slot + `@modal` intercepting route + `/reports/[districtId]` dynamic route + `/reports/incident/[id]` audit timeline)
+- `/report` — ground verification & telemetry reporting workbench
+- `/login` — sign in portal with Zod validation and Server Action authentication
 
-**Navigation model**: single-page app feel — top bar (logo, user menu, district indicator) + the map fills the rest of the viewport. Mobile: top bar collapses, search bar becomes a full-width expandable field, slider moves to a bottom sheet.
+**Navigation model**: single-page app feel — top bar (logo, user menu, district indicator) + the standalone interactive map fills the left column alongside the Sector Incident Dossier. Mobile: top bar collapses, search bar becomes a full-width expandable field.
 **Primary journey in 3 clicks**: click cell → click "Create incident" in panel → select assignee + submit.
 
 ## 3. Design tokens (exact values)
@@ -89,8 +92,8 @@ Tailwind theme mapping: PROPOSED — extend `theme.colors.brand`, `theme.colors.
 ### Grid Cell (map polygon)
 Anatomy: filled polygon (severity color) + 1px border (`neutral-300` light / `neutral-700` dark). States: default, hover (slight elevation via brightness +8%, cursor pointer), selected (2px brand-600 outline), empty/zero-detection (transparent fill, no border emphasis). Keyboard: cells are not individually tab-stoppable (impractical at ~150+ polygons); a parallel "cell list" (sorted by severity) provides keyboard/screen-reader access to the same data. ARIA: the map container has `role="img"` with a text summary; the cell list has proper `role="list"`/`listitem"`.
 
-### Time Slider (snapped satellite-pass control)
-Anatomy: horizontal track with discrete tick marks (one per real pass), tick size scaled by detection count, tick color matching the satellite-categorical palette, label on hover/focus showing satellite name + UTC/local time. States: default, dragging (Framer Motion spring, snaps to nearest real tick — never an interpolated position), focused (keyboard arrow-key steps between real ticks only). Keyboard: arrow keys move between actual passes; Home/End jump to first/last. ARIA: `role="slider"` with `aria-valuetext` set to the human-readable pass label (e.g. "NOAA-20, 08:28 UTC"), not a raw number.
+### Unified Constellation Header Badge
+Anatomy: compact badge in the map viewport header displaying `VIIRS + MODIS Unified` alongside the sector count and data source indicator (`database`, `nasa_firms_live`, or `in_memory_demo` fallback snapshot), signaling that NOAA-20, NOAA-21, and MODIS detections are shown together without partial overpass filtering (`ADR-018`).
 
 ### Cell Detail Panel (drawer)
 Anatomy: slides in from the right (desktop) / bottom sheet (mobile), header with cell summary (count, max FRP, severity), scrollable detection list, "Create Incident" action. States: default, loading (skeleton rows), empty (shouldn't normally occur — only opens from a populated cell), error (fetch failed, retry button). Focus trap while open, returns focus to the triggering cell on close. Dismissal: close button, Escape key, click-outside.
@@ -179,7 +182,7 @@ LCP < 2.5s, CLS < 0.1, INP < 200ms on mid-range mobile/4G (stated baseline). JS 
 
 ## 11. Implementation
 
-Next.js App Router, TypeScript. **No Redux/Zustand/SWR/React Query** — plain React state (`useState`) + URL search params for slider-position/search-query state, and native `fetch` + `useEffect` for data loading. This is a deliberate simplicity trade-off (less automatic caching/revalidation) matching the explicit user preference for simple, understandable, minimal-dependency code over tooling sophistication; acceptable at this project's real data scale (~150–190 cells, a few hundred to ~1,600 detections/day). Folder structure: see ARCHITECTURE §3. Component naming: see ARCHITECTURE conventions. i18n readiness: no hardcoded concatenated strings; copy centralized enough to extract later, not a full i18n library for MVP.
+Next.js App Router, TypeScript. Follows ADR-015 state separation: TanStack React Query for server cache/mutations (`hooks/`), Redux Toolkit (`lib/incidents-slice.ts`) for synchronized incident workflow state, Zustand (`lib/ui-store.ts`) for ephemeral UI/locale toggles, React Context (`lib/user-context.tsx`) for RBAC session sharing, and Zod (`lib/schemas.ts`) for schema validation. i18n dictionary (`lib/i18n.ts`) supports English (`en`), Hindi (`hi`), and Punjabi (`pa`).
 
 ## 12. Design QA checklist
 

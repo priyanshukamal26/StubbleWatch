@@ -24,7 +24,10 @@ Judging-criteria mapping: N/A — no rubric exists. Reasoning in INTERVIEW_PREP 
 
 **Problem**: North India (Punjab, Haryana, Delhi-NCR, western/central UP, northern Rajasthan) sees hundreds to low-thousands of satellite thermal-anomaly detections per day during the Oct–Nov stubble-burning season (CONFIRMED by our own live pull: 1,562 detections in the North-India target bbox on 2026-10-29, which is *before* the season's typical peak). District-level officials need to turn this raw feed into an actionable, assignable, trackable queue.
 
-**Persona**: District Nodal Officer (primary) — views only their own district(s), creates/receives incident assignments, updates status. Admin (secondary) — sees all districts, manages users/district assignments.
+**Personas**:
+- **Central Command & Regional Admins (`central_admin` / `admin`)**: All-India visibility and authority — manage/filter every district, dispatch across any sector, issue directives, and hold exclusive privilege to reopen `Resolved` cases for compliance audit (`Resolved -> Under Review`).
+- **District Nodal Officers (`district_officer`, 5 active demo districts)**: Maintain All-India map awareness with highlighted district boundaries, while KPIs, Priority Sectors, Incident Queue, Audit History, and `/reports` are strictly scoped to their assigned district (`SEC-1`). Dispatch, review, and resolve strictly within their own district.
+- **Public Observer & Unassigned Officer (`observer` / `officer` with `districtId = null`)**: Strict national read-only visibility across maps, KPIs, and audit logs; all dispatches, status transitions, and FIRMS sync actions return HTTP `403`.
 
 **Landscape / existing solutions**: State pollution control boards and the Commission for Air Quality Management (CAQM) already consume FIRMS-derived fire counts via the Forest Survey of India / NRSC relay pipeline [SOURCE-STATED, verified structurally in HISTORY ADR-003]. What's publicly visible is typically a **count dashboard** — informational, not a stateful workflow tool.
 
@@ -40,10 +43,10 @@ Judging-criteria mapping: N/A — no rubric exists. Reasoning in INTERVIEW_PREP 
 | FR-2 | System aggregates stored detections into 50km×50km grid cells (true-km, projected — not naive lat/lon squares), clipped to the North India region of interest, each cell carrying a severity score (see DATA_AND_ML §Severity formula). | MUST | A `GridCell` row exists per populated cell per sync run; cell polygon area ≈ 2500 km² ± 5%. |
 | FR-3 | Map renders ONLY Indian territory — no neighboring country's landmass, labels, or interactive grid cells. Basemap tiles may show neighboring geography for context but grid cells/data layers must not render or be clickable outside the India polygon. | MUST | Visual QA: render map at national-boundary zoom, confirm zero grid cells cross into Pakistan/Nepal/China/Myanmar/Bangladesh/Afghanistan. |
 | FR-4 | Clicking a grid cell opens a detail panel listing individual detections (lat/lon, FRP, confidence [normalized across MODIS/VIIRS formats], satellite, acquisition time). | MUST | Panel shows N rows matching `GridCell.detectionCount`. |
-| FR-5 | A time control limited to actual satellite-pass timestamps for the selected day (discrete, snapped — not a continuous scrubber), labeled by satellite, with tick size reflecting detection count (primary vs. secondary/partial passes, per the real NOAA-21 dual-pass finding). | MUST | Control renders one tick per distinct `acq_time` cluster found in that day's data; no interpolated/synthetic positions. |
+| FR-5 | System presents a **unified multi-constellation view** combining all active NASA FIRMS sensors (`VIIRS NOAA-20 + VIIRS NOAA-21 + MODIS Aqua/Terra`) across the map and KPIs (`ADR-018`, superseding individual pass cards), while preserving per-pixel `satellite` and `acqDatetime` inside the cell detail drawer (`FR-4`). | MUST | `/api/grid` and `/dashboard` render all unified active sectors across all constellations (`VIIRS + MODIS Unified` badge in map header); individual detections retain exact source & UTC time in drawer. |
 | FR-6 | Search accepts a place name (resolved via Nominatim, debounced to submit-not-keystroke) or raw lat/long; pans/zooms map and highlights the containing cell. | SHOULD | Valid place name resolves to a map pan within 2s under normal network conditions; invalid query shows a clear empty state, no crash. |
-| FR-7 | Authenticated, district-scoped officer can create an `Incident` from a cell/detection, assign it to a user, and move it through status (Pending → Under Review → Resolved). | MUST | Officer in District X cannot see/act on incidents scoped to District Y (enforced server-side, not just hidden in UI). |
-| FR-8 | Incident status changes are timestamped (`updatedAt` minimum; full change-log table is SHOULD, not MUST). | MUST (minimum) / SHOULD (full log) | — |
+| FR-7 | Authenticated user with write permissions can create an `Incident` strictly tied to its sector's authoritative `GridCell` jurisdiction, auto-route to local authority, and advance status through the enforced workflow (`Pending` → `Under Review` → `Resolved`, blocking direct `Pending → Resolved` and reserving `Resolved → Under Review` audit reopen strictly for Central/Regional Admin). | MUST | Officer in District X cannot inspect or act on incidents/cells scoped to District Y even if spoofing `districtId` in the request payload (`403` enforced server-side); invalid transitions return `400`; Officer reopening `Resolved` returns `403`. |
+| FR-8 | Every incident creation and lifecycle transition logs an immutable `IncidentStatusLog` entry with actor name, resolved role tag, status delta, response note, evidence filename, and timestamp, surfaced across Drawer, `/report`, `/reports`, `/reports/[districtId]`, and `/reports/incident/[id]`. | MUST | Full audit trail renders consistently across Dashboard Drawer, Verification Workbench, Reports queue/activity feed, and Intercepted/Standalone Incident Dossiers. |
 
 ### Non-functional / UX / Security / Deployment
 
@@ -66,9 +69,9 @@ Judging-criteria mapping: N/A — no rubric exists. Reasoning in INTERVIEW_PREP 
 
 ```mermaid
 flowchart TD
-    A[Officer logs in] --> B[Dashboard loads: grid cells for officer's district]
-    B --> C{Pick pass timestamp on slider}
-    C --> D[Grid recolors for that pass]
+    A[Officer logs in] --> B[Dashboard loads: unified VIIRS + MODIS grid]
+    B --> C[Map shows combined active sectors]
+    C --> D[Inspect district KPIs & priority queue]
     D --> E[Click a red/orange cell]
     E --> F[Detail panel: individual detections]
     F --> G{Create incident?}
@@ -94,8 +97,8 @@ flowchart TD
 | RTI Auto-Responder project | No usable public "previous RTI records" dataset exists at the needed scale/shape — see HISTORY ADR-002. Fully dropped, not a backup candidate. |
 | ML classification of crop-fire vs. other thermal anomaly | FIRMS NRT product has no ground-truth `Type` label (only the Standard-quality product does); would need an external land-cover join; doesn't fit 10-day solo timeline. |
 | Live IMD API calls from the deployed app | `api.imd.gov.in` requires IP whitelisting, incompatible with Vercel serverless's non-static egress IPs. |
-| Continuous (non-snapped) time slider | Satellites provide discrete passes (~4–6/day), not continuous data; a smooth scrubber would imply data that doesn't exist. |
-| Full national (all-India, all-year) coverage | Pilot scope is North India, Oct–Nov season, consistent with the actual stubble-burning problem and the 10-day timeline. |
+| Continuous / per-pass partial map scrubbers | Discrete overpass cards hid 2 of 3 constellations on load; unified VIIRS + MODIS feed ensures officers see complete national/district detections immediately (`ADR-018`). |
+| Full national (all-India, all-year) coverage | Operational focus covers national SOI-clipped sectors with consolidated District <-> Central Admin reconciliation. |
 
 ## 7. Traceability matrix
 
@@ -103,7 +106,7 @@ flowchart TD
 |---|---|---|---|---|---|
 | FR-1, FR-3 | FIRMS sync + India clip | — (background job) | `POST /api/fires-sync` | `Detection` | Unit: polygon-clip excludes known non-India point |
 | FR-2 | Grid aggregation | `/` | `GET /api/grid` | `GridCell` | Unit: cell area ≈ 2500km²; integration: severity matches formula |
-| FR-3, FR-4, FR-5 | Map + slider + panel | `/` | `GET /api/grid`, `GET /api/detections?cell=` | `GridCell`, `Detection` | Visual QA; manual pass-count check |
+| FR-3, FR-4, FR-5 | Map + unified constellation + panel | `/dashboard` | `GET /api/grid`, `GET /api/detections?cell=` | `GridCell`, `Detection` | Unit & rehearsal: unified `VIIRS + MODIS` fallback & reconciliation |
 | FR-6 | Search | `/` | `GET /api/search` | — (proxies Nominatim) | Manual: valid/invalid query |
 | FR-7, FR-8 | Incident workflow | `/` (drawer) | `POST /api/incidents`, `PATCH /api/incidents/[id]` | `Incident`, `User`, `District` | Integration: cross-district access denial |
 

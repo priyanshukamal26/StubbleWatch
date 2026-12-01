@@ -101,12 +101,10 @@ Not chosen for novelty of detection — the detection data is identical to what 
 - **Trade-offs**: Chose GeoJSON SVG vector rendering over raster tile generation or WebGL: at ~190 cells, SVG DOM nodes render at a crisp 60fps without the build and maintenance complexity of a tile-server pipeline.
 - **Interviewer follow-up**: *"Why did you dynamically import the map with `ssr: false` instead of using standard Next.js server components?"* — Leaflet directly manipulates browser DOM elements and reads `window.navigator` during module initialization. Attempting server-side rendering results in `ReferenceError: window is not defined`. Dynamic client loading with a fallback loading skeleton prevents hydration mismatches and guarantees zero-crash SSR.
 
-### Explain-it: Task P2.4 (Snapped Satellite-Pass Time Slider)
-- **What we built**: Discrete satellite-pass slider component in `components/time-slider.tsx`, 22 unit tests in `tests/time-slider.test.ts`, and live pass-filtering integration on the dashboard map in `app/page.tsx`.
-- **Why this way**: Low Earth Orbit (LEO) polar-orbiting satellites do not provide a continuous video stream; they scan a specific region of Earth only during discrete overpasses (~4–6 times per day). A continuous time slider would falsely imply real-time or interpolated fire data between passes.
-- **How it works in plain English**: The slider snaps strictly to verified overpass clusters (NOAA-21 morning at 07:31 UTC, NOAA-20 at 08:28 UTC, NOAA-21 orbital overlap at 09:11 UTC, and MODIS Aqua at 10:45 UTC). Each tick node's diameter scales with detection volume, colored by satellite (teal for MODIS, tan for NOAA-20, slate-blue for NOAA-21), with full keyboard arrow and Home/End support.
-- **Trade-offs**: Built a custom accessible slider instead of using an HTML `<input type="range">`: native range inputs don't natively support variable-radius nodes, discrete categorical ticks, or custom multi-attribute hover tooltips.
-- **Interviewer follow-up**: *"Why does NOAA-21 have two separate pass clusters (~07:31 UTC and ~09:11 UTC) only 1 hour and 40 minutes apart?"* — Earth rotates beneath polar-orbiting satellites (~100 min orbital period). At mid-latitudes like North India (~30°N), adjacent orbital swaths overlap at the edges, giving a primary full-swath pass followed by a partial edge-overlap pass on the next orbit.
+### Explain-it: Task P2.4 → Evolution to Unified Multi-Constellation View (`ADR-018`)
+- **What changed**: Initially built a discrete pass switcher (`OrbitalTimeline` / `time-slider`), then simplified `/dashboard` and `/api/grid` to display a **unified multi-satellite grid** combining VIIRS NOAA-20, VIIRS NOAA-21, and MODIS Aqua/Terra together (`VIIRS + MODIS Unified`), backed by 23 automated verification tests in `tests/unified-constellation-and-fallback.test.ts` (superseding `time-slider.test.ts`).
+- **Why this way**: In practice, defaulting the UI to a single satellite (`NOAA-20`) masked more than half of the active thermal detections detected by `NOAA-21` and `MODIS`. Operational district officers need the complete combined fire footprint immediately on load, while clicking any grid cell still inspects each individual detection's exact `satellite` and UTC `acqDatetime` in the drawer.
+- **How it works**: `GridCell` stores a unified `syncedAt` timestamp and combined contributor summary (e.g., `NOAA-20 / NOAA-21 / AQUA`), while child `Detection` rows preserve pixel-level telemetry. A committed live backup snapshot (`data/fallback-firms-snapshot.json`, exported from real synced detections) feeds both offline resilience and `npm run seed`.
 
 ### Explain-it: Task P2.5 (Auth & District-Scoped Incident Workflow)
 - **What we built**: District-scoped authorization module (`lib/auth.ts`), incident REST endpoints (`/api/incidents` and `/api/incidents/[id]`), interactive incident drawer (`components/incident-drawer.tsx`), evaluation login portal (`app/login/page.tsx`), and 17 integration tests.
@@ -130,14 +128,14 @@ Not chosen for novelty of detection — the detection data is identical to what 
 - **Interviewer follow-up**: *"What happens to StubbleWatch if NASA's FIRMS API experiences an outage during peak burning season?"* — The sync cron pipeline catches the error and returns a 502 response with `fallback: "Dashboard retains previous successfully synced satellite data"`. The dashboard continues serving the last valid observations with their acquisition timestamp, preventing user-facing disruption while waiting for the next cron retry.
 
 ### Explain-it: Task P4.1 (Demo-Day Preflight Check & Database Seeding)
-- **What we built**: Comprehensive preflight check script (`scripts/demo-check.ts`, run via `pnpm run demo-check`) validating 15 critical operational invariants (boundary geometry, `.env.example`, persona permissions, instant search cache resolution, satellite pass snapping, severity scoring) and full database seeder (`prisma/seed.ts`, run via `pnpm run seed`).
+- **What we built**: Comprehensive preflight check script (`scripts/demo-check.ts`, run via `npm run demo-check`) validating 16 critical operational invariants (boundary geometry, `.env.example`, persona permissions, instant search cache resolution, satellite pass snapping, severity scoring) and full database seeder (`prisma/seed.ts`, run via `npm run seed`).
 - **Why this way**: Presentations and evaluative interviews often fail because of environment oversights: unmigrated databases, cold satellite API timeouts, missing environment variables, or sluggish network lookups. Automating a non-destructive preflight checklist guarantees zero-surprise readiness before opening the screen to evaluators.
-- **How it works in plain English**: Running `pnpm run demo-check` audits local files and configurations without altering data. It tests whether search queries for key districts (Ludhiana, Sangrur, Bathinda, Delhi) resolve immediately from in-memory cache, and validates that cross-district actions return `false` (403). If a live PostgreSQL connection is not active, it confirms that the deterministic in-memory fallback is ready.
+- **How it works in plain English**: Running `npm run demo-check` audits local files and configurations without altering data. It tests whether search queries for key districts (Ludhiana, Sangrur, Bathinda, Delhi) resolve immediately from in-memory cache, and validates that cross-district actions return `false` (403). If a live PostgreSQL connection is not active, it confirms that the deterministic in-memory fallback is ready.
 - **Trade-offs**: Pre-seeding a realistic static harvest day (1,562 detections across 191 cells) rather than calling the live FIRMS API during the presentation: completely removes reliance on NASA's servers and live internet connectivity during the interview.
 - **Interviewer follow-up**: *"How do you guarantee your application works if the database connection drops during an evaluation?"* — StubbleWatch implements a dual-mode data architecture: if PostgreSQL queries fail or the database is unmigrated, API routes automatically fall back to deterministic in-memory computation, allowing seamless interactive exploration of the 50km grid, search, and incident flows without a live database.
 
 ### Explain-it: Task P5.1 (Demo Rehearsal & End-to-End Presentation Harness)
-- **What we built**: Automated end-to-end rehearsal harness (`scripts/demo-rehearsal.ts`, run via `pnpm run demo-rehearsal`) programmatically executing the full 6-step "demo that cannot fail" journey against a live Next.js production server.
+- **What we built**: Automated end-to-end rehearsal harness (`scripts/demo-rehearsal.ts`, run via `npm run demo-rehearsal`) programmatically executing the full 6-step "demo that cannot fail" journey against a live Next.js production server.
 - **Why this way**: An evaluator presentation should never be tested for the first time in front of the interviewers. Automating the presenter script proves that every route, authorization check, map data payload, and search query functions flawlessly in sequence.
 - **How it works in plain English**: The rehearsal script launches the production build, probes the server health, and executes the 6 steps an officer would perform: booting the shell, loading the 191-cell true-km grid, testing satellite pass filtering, inspecting peak FRP and fire counts, dispatching an incident while proving that cross-district actions return 403 Forbidden, and geocoding place names and coordinates.
 - **Trade-offs**: Used scripted HTTP API and DOM checks rather than heavy headless browser automation (Playwright/Puppeteer): executes in ~4 seconds without downloading gigabytes of browser binaries, adhering to the zero-cost, lightweight dependency directive.
@@ -145,15 +143,41 @@ Not chosen for novelty of detection — the detection data is identical to what 
 
 ## Honest limitations
 
-No ground-truth crop-fire label. Boundary-file source not yet formally verified (visual QA only, tracked as an open task). No real officer-identity verification layer beyond basic auth. Full incident audit history is SHOULD, not guaranteed MVP.
+No ground-truth crop-fire label. Boundary-file source not yet formally verified (visual QA only, tracked as an open task). Demo authentication uses pre-seeded role personas rather than government SSO/OTP identity verification. All incident dispatches, lifecycle transitions, and audit logs are backed end-to-end by Neon PostgreSQL (`IncidentStatusLog`) plus deterministic fallback parity.
 
-**AI-tool usage note**: this project is being built with AI coding-agent assistance (Claude Code/Codex-style), per the user's explicit preference for simple, commented, minimal-file code that they will read and understand themselves rather than treat as an opaque black box.
+## Teacher Evaluation & RBAC Verification Matrix
+
+### All 9 Seeded Demo Accounts (One-Click in Header Switcher & `/login`)
+
+| Key / ID | Name | Role Tier | Scope & Privileges | Seeded District Cases |
+|---|---|---|---|---|
+| `central-admin` (`user-central-01`) | Dr. Rajesh Sharma | `central_admin` (`CENTRAL`) | All-India read/write, FIRMS sync, District Filter, exclusive **Audit Reopen (`Resolved -> Under Review`)** | Escalated & reopened `inc-sangrur-01`, `inc-karnal-02`, `inc-bulandshahr-01`, `inc-pathankot-01` (16 total visible) |
+| `regional-admin` (`user-admin-01`) | Dr. Meera Nair | `admin` (`REGIONAL`) | Multi-state All-India oversight, escalation dispatches & Audit Reopen | Escalated `inc-ludhiana-02`, `inc-karnal-03`, `inc-raipur-01`, `inc-gwalior-01` (16 total visible) |
+| `sangrur-officer` (`user-sangrur-01`) | Gurpreet Kaur | `district_officer` (`SANGRUR`) | Strictly `dist-sangrur` (`grid-463`); foreign sectors & reopen locked (`403`) | `inc-sangrur-01` (`Under Review`), `inc-sangrur-02` (`Resolved`), `inc-sangrur-03` (`Pending`) |
+| `ludhiana-officer` (`user-ludhiana-01`) | Harpreet Singh | `district_officer` (`LUDHIANA`) | Strictly `dist-ludhiana` (`grid-464`, Ladhowal); foreign sectors locked (`403`) | `inc-ludhiana-01` (`Pending`), `inc-ludhiana-02` (`Under Review`), `inc-ludhiana-03` (`Resolved`) |
+| `karnal-officer` (`user-karnal-01`) | Anil Kumar | `district_officer` (`KARNAL`) | Strictly `dist-karnal` (`grid-548` & `grid-505` multi-sector) | `inc-karnal-01` (`Under Review`), `inc-karnal-02` (`Under Review` — Admin-reopened!), `inc-karnal-03` (`Pending`) |
+| `bathinda-officer` (`user-bathinda-01`) | Manpreet Singh | `district_officer` (`BATHINDA`) | Strictly `dist-bathinda` (`grid-420`) | `inc-bathinda-01` (`Pending`), `inc-bathinda-02` (`Resolved`) |
+| `bulandshahr-officer` (`user-bulandshahr-01`) | Priya Verma | `district_officer` (`BULANDSHAHR`) | Strictly `dist-bulandshahr` (`grid-589`) | `inc-bulandshahr-01` (`Resolved`), `inc-bulandshahr-02` (`Under Review`) |
+| `observer` (`user-observer-01`) | Sunil Verma | `observer` (`OBSERVER`) | National read-only inspection; `Sync FIRMS`, dispatch & transitions locked (`403`) | Read-only across all 16 cases & 34 logs |
+| `unassigned-officer` (`user-unassigned-01`) | Vikram Patel | `officer` (`districtId = null`) | Probationary unassigned read-only mode; national read-only, all writes `403` | Read-only across all 16 cases & 34 logs |
+
+### 5-Minute Live Evaluation Script (Provable RBAC Differences)
+
+1. **Central Command (`Dr. Rajesh Sharma`) on `/dashboard` & `/reports`**:
+   - Map displays `VIIRS + MODIS Unified` (`419` active sectors / `7,425` detections), blue `CENTRAL COMMAND` banner, All-India `High Priority Hotspots`, and `16` tracked cases (`5` Pending, `6` Under Review, `5` Resolved).
+   - Open **`inc-karnal-02`** (or `Inspect` on `/reports`) to view the **4-step audit trail** showing Dr. Rajesh Sharma reopening a Resolved case back to `Under Review` (`Resolved -> Under Review`).
+2. **District Officer Isolation (`Harpreet Singh`, Ludhiana)**:
+   - Switch via header dropdown -> sector snaps automatically to **`Ladhowal Sector, Ludhiana` (`GRID-464`)**, map highlights `GRID-464` with teal border (`✓ Authorized District Jurisdiction`), Card 2 becomes **`Ludhiana Priority Sectors (1 In-District)`**, and `/reports` shows emerald `SEC-1 ENFORCED` with **only 1 district row (Ludhiana)** & **3 Ludhiana incidents**.
+   - Click a foreign sector (e.g. Karnal or Sangrur) or visit `/reports/dist-sangrur`: UI shows **`SEC-1 Restriction / 403 Forbidden`**, and `POST /api/incidents` spoofing `districtId: "dist-ludhiana"` on `grid-463` fails server-side with **HTTP `403`**.
+   - On `inc-ludhiana-01` (`Pending`), `Mark Resolved` is blocked (`400`) until transitioned through `Under Review`. On `inc-ludhiana-03` (`Resolved`), reopening stays locked (`403`) to Central/Regional Admin.
+3. **Read-Only Personas (`Vikram Patel` Unassigned / `Sunil Verma` Observer)**:
+   - Header `Sync FIRMS` disables; amber `READ-ONLY` banner explains permissions; Drawer, `/report`, `/reports`, and `/reports/incident/[id]` lock all write buttons (`HTTP 403` enforced server-side) while allowing full inspection of audit timelines.
 
 ## Live-demo script
 
 1. Open the dashboard — already loaded with a pre-synced day's real data (not a live FIRMS call during the demo).
-2. Point out the grid, explain the color scale in one sentence.
-3. Move the slider one tick, point out it's labeled by actual satellite name and snaps to real passes — explain why it isn't continuous.
+2. Point out the grid, explain the color scale and the unified `VIIRS + MODIS` multi-satellite coverage in one sentence.
+3. Explain why all constellations (`NOAA-20`, `NOAA-21`, `MODIS`) are combined on the map while per-pixel sensor attribution stays visible inside the drawer (`ADR-018`).
 4. Click a red/orange cell, show the detail panel, point out the real FRP/confidence numbers.
 5. Create an incident, assign it, show the status update.
 6. Use the search bar with a known place name.

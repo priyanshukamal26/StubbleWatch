@@ -36,9 +36,9 @@ sequenceDiagram
     participant U as Officer (browser)
     participant N as Next.js API route
     participant P as Postgres (Prisma)
-    U->>N: GET /api/grid?pass=latest
-    N->>P: SELECT GridCell WHERE pass_timestamp = ?
-    P-->>N: cell rows (severity, geometry, count)
+    U->>N: GET /api/grid
+    N->>P: SELECT GridCell ORDER BY detectionCount DESC
+    P-->>N: unified cell rows (severity, geometry, count)
     N-->>U: JSON grid payload
     U->>N: Click cell -> GET /api/detections?cell=X
     N->>P: SELECT Detection WHERE gridCellId = X
@@ -96,39 +96,69 @@ Minimal, clearly-named, no speculative layering (no `services/`, `repositories/`
 
 ```
 prisma/
-  schema.prisma            — all models (see §5 ER diagram)
+  schema.prisma            — all models (District, User, GridCell, Detection, Incident, IncidentStatusLog)
+  init.sql                 — standalone DDL SQL script for Neon Console SQL Editor
+  seed.ts                  — unified reconciled database seed
+
+proxy.ts                   — Next.js 16 protected route guard & RBAC header propagation
+
+hooks/
+  use-grid-data.ts         — React Query hooks for grid cells & per-cell detections
+  use-incidents.ts         — React Query + Redux incident synchronization hook
+  use-reports.ts           — React Query hook for district & central reconciled reports
+  use-firms-sync.ts        — React Query mutation for manual NASA FIRMS sync + invalidation
 
 app/
-  layout.tsx                — root layout, theme, fonts
-  page.tsx                  — THE dashboard (map + slider + search + grid) — role-conditional, no separate /officer or /admin route trees (minimal-files preference)
-  login/page.tsx             — sign-in page
+  layout.tsx               — root layout, SEO metadata, unified Providers (React Query + Redux + Context)
+  providers.tsx            — QueryClientProvider + Redux Provider + UserProvider
+  page.tsx                 — landing page (overview, how it works, who uses it, contributor footer)
+  dashboard/               — interactive map dashboard + drawer + manual FIRMS sync + loading/metadata
+  reports/                 — protected central & district reconciled reports (Parallel @summary/@modal + Intercepting modal + [districtId] + incident/[id])
+  report/                  — ground verification & telemetry reporting workbench
+  login/                   — sign-in portal with Zod validation & Server Action auth
+  actions/incidents.ts     — Next.js Server Actions (createIncidentAction, updateIncidentStatusAction, signInAction, signOutAction)
   api/
-    fires-sync/route.ts      — POST, cron-triggered: pull FIRMS, clip to India, clip to ROI, bin into grid, upsert
-    grid/route.ts             — GET: grid cells for a given pass timestamp
-    detections/route.ts        — GET: individual detections for a given grid cell
-    incidents/route.ts          — GET (list) / POST (create)
-    incidents/[id]/route.ts      — PATCH (status/assignment update)
-    search/route.ts               — GET: proxies Nominatim, server-side debounce/cache
+    fires-sync/route.ts    — POST/GET (cron or authenticated officer/admin manual sync)
+    grid/route.ts          — GET: canonical grid cells with severity & district enrichment
+    detections/route.ts    — GET: individual detections for a given grid cell (FR-4)
+    reports/route.ts       — GET: unified District & Central Command reconciled reports
+    incidents/route.ts     — GET (list) / POST (create) with Zod & district scoping
+    incidents/[id]/route.ts — GET / PATCH (status transitions + audit log)
+    search/route.ts        — GET: proxies Nominatim, server-side debounce/cache
 
 components/
-  dashboard-map.tsx          — Leaflet wrapper, client component, 'use client'
-  grid-cell-layer.tsx         — renders colored 50km cells on the map
-  cell-detail-panel.tsx        — slide-in drawer on cell click
-  time-slider.tsx               — snapped satellite-pass control
-  search-bar.tsx                 — place/lat-long search input
-  stat-counter.tsx                — animated header numbers (react-countup)
-  incident-status-badge.tsx        — status pill component
-  incident-assign-form.tsx          — assign/status form inside the drawer
+  dashboard-map.tsx        — Leaflet wrapper, client component (`ssr: false`)
+  grid-cell-layer.tsx      — renders colored cells on the map
+  incident-dossier.tsx     — side dossier & role-scoped priority queue
+  incident-drawer.tsx      — sector telemetry + multi-case selector + dispatch + response & audit timeline
+  incident-audit-timeline.tsx — shared chronological status audit log viewer with actor role badges
+  incident-status-controls.tsx — shared workflow state-machine & RBAC response controls
+  incident-status-badge.tsx — semantic status pill component
+  incident-detail-card.tsx — audit timeline, live response controls & case card (modal & permalink page)
+  reports-client.tsx       — interactive District vs Central Admin ledger & filters
+  reporting-view.tsx       — ground verification workbench
+  top-header.tsx           — navigation, manual FIRMS sync, i18n toggle, role switcher, sign out
 
 lib/
-  prisma.ts                  — Prisma client singleton
-  firms.ts                    — NASA FIRMS API wrapper (fetch + parse CSV)
-  india-boundary.ts             — point-in-polygon clip against the official India boundary (Turf.js)
-  grid.ts                         — 50km grid generation (true-km, projected) + binning
-  severity.ts                      — confidence normalization + severity score formula (see DATA_AND_ML)
-  geocode.ts                        — Nominatim wrapper with debounce/cache
-  weather.ts                         — Open-Meteo wrapper (LATER scope, wind overlay)
-  auth.ts                              — Auth.js config
+  prisma.ts                — Prisma client singleton
+  demo-baseline.ts         — canonical district specs, slug normalization & test baseline
+  fallback-snapshot.ts     — lazy server/CLI loader for committed 7,425-detection fallback JSON
+  grid-persistence.ts      — shared bulk Postgres upsert/SQL updater for sync & seeding
+  reports-math.ts          — pure District <-> Central Admin reconciliation math
+  monitoring-data.ts       — server Data Access Layer (Postgres + NASA FIRMS + `use cache` ISR)
+  schemas.ts               — Zod validation schemas (login, incidents, sync, file upload)
+  i18n.ts                  — multi-locale dictionary (`en`, `hi`, `pa`)
+  user-context.tsx         — React Context API (`useUser`) with `useSyncExternalStore`
+  ui-store.ts              — Zustand UI/layout/locale store
+  incidents-slice.ts       — Redux Toolkit slice, async thunks & memoized selectors
+  store.ts                 — Redux Toolkit store configuration
+  firms.ts                 — NASA FIRMS API wrapper (fetch + parse CSV)
+  india-boundary.ts        — point-in-polygon clip against official Survey of India boundary
+  grid.ts                  — grid generation & detection binning
+  severity.ts              — confidence normalization + YlOrRd-7 severity scoring
+  geocode.ts               — Nominatim wrapper with caching
+  auth.ts                  — RBAC persona definitions & district boundary scoping
+  server-auth.ts           — server-only cookie/header session helper
 
 public/
   data/india-boundary.geojson    — the national boundary polygon used for clipping (source TBD, see PROJECT_TRACK spike)
@@ -144,11 +174,11 @@ All PROPOSED (unbuilt).
 | Method | Path | Auth | Request | Response | Errors | DB effect |
 |---|---|---|---|---|---|---|
 | POST | `/api/fires-sync` | Cron secret header (not user-facing) | — | `{ synced: number, cellsUpdated: number }` | 401 if missing cron secret, 502 if FIRMS unreachable | Upserts `Detection`, `GridCell` |
-| GET | `/api/grid` | Session (any logged-in role) | `?pass=<ISO timestamp or "latest">` | `GridCell[]` with geometry + severity | 400 invalid pass | Read-only |
+| GET | `/api/grid` | Session (any logged-in role) | — | `{ source, constellation, totalCells, activeCellsCount, realFiresCount, cells }` | 500 server error | Read-only (unified VIIRS + MODIS grid) |
 | GET | `/api/detections` | Session | `?cell=<gridCellId>` | `Detection[]` | 404 unknown cell | Read-only |
-| GET | `/api/incidents` | Session (district-scoped) | `?districtId=` (admin only; officer implicit) | `Incident[]` | 403 cross-district attempt | Read-only |
-| POST | `/api/incidents` | Session (officer/admin) | `{ gridCellId, detectionId?, assigneeId, note? }` | `Incident` | 400 validation, 403 cross-district | Insert `Incident` |
-| PATCH | `/api/incidents/[id]` | Session (assignee/admin) | `{ status, note? }` | `Incident` | 403 not assignee/admin, 404 | Update `Incident`, optionally insert `IncidentStatusLog` (SHOULD) |
+| GET | `/api/incidents` | Session (RBAC-scoped) | `?districtId=` (admin/observer only; officers locked to own district) | `{ source, role, incidents }` (incl. `statusLogs`) | 403 cross-district query | Read-only |
+| POST | `/api/incidents` | Session (officer/admin) | `{ gridCellId, detectionId?, assigneeId, note }` | `Incident` | 400 validation, 403 spoofed/cross-district or read-only | Validates cell jurisdiction; inserts `Incident` + initial log |
+| GET / PATCH | `/api/incidents/[id]` | Session (RBAC + workflow guards) | `{ status, note, assigneeName? }` | `Incident` + full `statusLogs` | 400 direct `Pending -> Resolved`, 403 cross-district/read-only/officer-reopen, 404 | Updates `Incident` & appends `IncidentStatusLog` |
 | GET | `/api/search` | Session | `?q=<place name>` or `?lat=&lng=` | `{ lat, lng, displayName }` | 429 if Nominatim rate-limited (surfaced, not retried silently) | None (proxy, server-side debounce/cache) |
 
 **Error model**: JSON `{ error: string, code: string }` on all non-2xx. **Rate limiting**: none custom for MVP (Vercel + Nominatim's own limits are the ceiling). **Caching**: `/api/grid` and `/api/search` responses cached briefly (e.g. in-memory or edge cache) to stay well under FIRMS/Nominatim limits. **Logging**: console-based for MVP; no external logging service (zero-cost mandate). **Prompt-injection handling**: N/A — no LLM calls anywhere in this project (section intentionally dropped per the "if it doesn't apply, cut it" rule).
@@ -181,7 +211,7 @@ erDiagram
     GRIDCELL {
         string id PK
         json geometry
-        datetime passTimestamp
+        datetime syncedAt
         string satellite
         int detectionCount
         float maxFrp
@@ -216,7 +246,7 @@ erDiagram
     }
 ```
 
-Indexes (PROPOSED): `GridCell(passTimestamp)`, `Detection(gridCellId)`, `Incident(districtId-derived-via-gridCell, status)`, `User(districtId)`.
+Indexes: `GridCell(severityScore)`, `GridCell(districtId)`, `Detection(gridCellId)`, `Detection(acqDatetime)`, `Incident(districtId, status)`, `User(districtId)`.
 
 **Retention**: raw `Detection` rows pruned after a configurable window (e.g. 30 days) to stay within free-tier storage; `GridCell` aggregates retained indefinitely (small row count).
 
@@ -240,20 +270,20 @@ Indexes (PROPOSED): `GridCell(passTimestamp)`, `Detection(gridCellId)`, `Inciden
 
 ## 7. Environment setup
 
-Node LTS (PROPOSED: Node 20.x or later), Next.js (PROPOSED: latest stable at build time — pin exact version once `create-next-app` is actually run), TypeScript. Package manager: **pnpm**, not npm (HISTORY ADR-011). Exact versions ASSUMED/PROPOSED, not yet pinned — first real task in PROJECT_TRACK.
+Node LTS (Node 20.x or later), Next.js 16.4.3 (App Router), TypeScript. Package manager: **npm** (HISTORY ADR-017, superseding ADR-011). Uses `package-lock.json`.
 
 ## 8. Deployment (empty repo → live URL)
 
-Package manager: **pnpm** (HISTORY ADR-011). Vercel auto-detects pnpm from `pnpm-lock.yaml`, no special project config needed.
+Package manager: **npm** (HISTORY ADR-017, superseding ADR-011). Vercel auto-detects npm from `package-lock.json`, no special project config needed.
 
-PROPOSED step sequence (unbuilt, unverified):
-1. Confirm pnpm is still wanted (ask the user if unsure), then `pnpm create next-app@latest stubblewatch --typescript --app`
-2. `pnpm add prisma @prisma/client`, `pnpm dlx prisma init`, write schema, `pnpm exec prisma migrate dev`
+Step sequence:
+1. `npm install` (runs `postinstall: prisma generate`)
+2. `npx prisma db push` (or apply `prisma/init.sql`) and `npm run seed`
 3. Push to GitHub.
 4. Import repo into Vercel, set env vars (§6 table).
-5. Connect Supabase/Neon `DATABASE_URL`.
+5. Connect Neon `DATABASE_URL` & `DIRECT_DATABASE_URL`.
 6. Deploy; verify `/api/fires-sync` runs once manually before relying on Cron.
-7. Set up Vercel Cron (or confirm Hobby-tier Cron availability — PROPOSED, not yet verified this session) to hit `/api/fires-sync` periodically.
+7. Vercel Cron hits `/api/fires-sync` daily at `06:00 UTC` via `vercel.json` (plus in-app **Sync FIRMS** trigger).
 
 ## 9. Free-tier budget table
 
@@ -278,5 +308,5 @@ Vercel serverless functions don't "sleep" the way a Render free-tier service doe
 | Grid cell with zero detections | `detectionCount = 0` | Cell not rendered or rendered neutral/transparent, not red | — |
 | User has no district assigned | `districtId = null` | Read-only view, no incident actions available, clear message | Admin assigns a district |
 | Boundary file fails to load | Fetch/parse error on `india-boundary.geojson` | Map falls back to a conservative hardcoded bbox (temporary, logged as degraded) | Fix asset, redeploy |
-| Slider pass with zero North-India detections | Empty `GridCell[]` for that pass | Grid shows all-neutral with a note "no detections this pass" | — |
+| Observation window with zero active fires | `activeCellsCount = 0` | Grid shows all-neutral sectors with 0 active fires | — |
 | Officer tries cross-district incident action | Server-side role/district check fails | 403, generic "not authorized" message | — |

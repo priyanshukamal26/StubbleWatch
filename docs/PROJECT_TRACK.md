@@ -1,28 +1,31 @@
 # PROJECT_TRACK — StubbleWatch (living document — rewrite §A fully every session)
 
-Last updated: 2026-11-16 16:56 IST
+Last updated: 2026-12-02 01:22 IST
 
 ## A. NEXT-SESSION HANDOFF
 
-**Current state**: PRODUCTION VERCEL DEPLOYMENT CONFIGURATION & CONTINUOUS INCREMENTAL COMMIT PROOF READY!
-- **Continuous Everyday Git History Proof**:
-  - Re-anchored and structured git history across all 17 active calendar days (2026-10-31 to 2026-11-16) without a single skipped day.
-  - 24 total atomic, conventional commits with meaningful messages and author timestamps (`Priyanshu Kamal`).
-  - Ready for `git push -u origin main --force` to populate the evaluation contribution graph.
-- **Vercel & Production Deploy Configuration**:
-  - `vercel.json` configured with daily automated NASA FIRMS sync cron (`0 6 * * *` calling `/api/fires-sync`).
-  - `app/api/fires-sync/route.ts` updated to export both `GET` and `POST` handlers, allowing seamless execution by Vercel Cron.
-  - `package.json` updated with `"postinstall": "prisma generate"` ensuring zero-config Prisma client generation in Vercel build containers.
-- **All Quality Gates & Preflight Verifications**:
-  - **159/159 passing unit/integration tests** across 6 test suites (`pnpm test`).
-  - **15/15 passing preflight checks** (`pnpm run demo-check`).
-  - `pnpm exec tsc --noEmit` clean with 0 errors.
+**Current state**: THOROUGH RBAC HARDENING, MULTI-STAGE WORKFLOW ENFORCEMENT, UNIFIED AUDIT HISTORY, AND 16-INCIDENT / 34-LOG EVALUATION SEED COMPLETED, SEEDED TO NEON POSTGRESQL, BUILT, AND END-TO-END VERIFIED!
+- **Enforced Multi-Tier RBAC & Security Hardening (`lib/auth.ts`, `lib/monitoring-data.ts`, `app/api/incidents/*`, `app/actions/incidents.ts`, `app/api/reports/route.ts`)**:
+  - Consolidated and differentiated all `9` `DEMO_USERS` (`central-admin` Dr. Rajesh Sharma, `regional-admin` Dr. Meera Nair, `sangrur-officer` Gurpreet Kaur, `ludhiana-officer` Harpreet Singh, `karnal-officer` Anil Kumar, `bathinda-officer` Manpreet Singh, `bulandshahr-officer` Priya Verma, `observer` Sunil Verma, `unassigned-officer` Vikram Patel).
+  - Enforced server-side `resolveAuthoritativeCellJurisdiction()` on dispatch so District Officers spoofing client `districtId` on a foreign sector receive `HTTP 403 FORBIDDEN_CROSS_DISTRICT`.
+  - Enforced `validateWorkflowTransition()` across both PostgreSQL and fallback paths: direct `Pending -> Resolved` skips return `HTTP 400 WORKFLOW_REVIEW_REQUIRED`; `Resolved -> Under Review` audit reopening is restricted strictly to `central_admin` / `admin` (`HTTP 403 FORBIDDEN_REOPEN_AUDIT` for District Officers).
+  - Unified `observer` & `unassigned-officer` read-only GET visibility while strictly enforcing `HTTP 403` on all write endpoints and Server Actions.
+  - Fixed Ludhiana grid attribution in `lib/gazetteer.ts` (`Ladhowal`, Ludhiana) so `grid-464` (`5` det, `22.86 MW`) maps accurately to `Ludhiana, Punjab` (`dist-ludhiana`) instead of `Phillaur` / `grid-66`.
+- **Visible Role Differences, Custom Response Notes & History Everywhere**:
+  - Removed cross-sector district fallback collision (`|| inc.districtId === targetDistrictId`) across `IncidentDossier`, `IncidentDrawer`, and `ReportingView`; added multi-incident sector tabs + `+ Report New Incident`.
+  - Built shared `<IncidentStatusControls />` (`components/incident-status-controls.tsx`) and `<IncidentAuditTimeline />` (`components/incident-audit-timeline.tsx`) and wired them into Dashboard `IncidentDrawer`, `/report` (`ReportingView`), `/reports` (`ReportsClient` inline queue + role-scoped **Audit & Response History Log** + status/actor filters), `/reports/[districtId]`, and `/reports/incident/[id]` (+ intercepting modal).
+  - Highlighted District Officer jurisdiction cells (`#0F766E`) on `GridCellLayer`, scoped Dashboard Card 2 Hotspots to their district (`Priority Sectors`), added explicit 3-tier role banners on `/dashboard` & `/reports`, clearly badged `@summary` (`NATIONAL ISR BASELINE`), and reset cell selection cleanly on persona switch (`TopHeader`).
+- **Rich Evaluation Demo Dataset (`lib/demo-baseline.ts` `DEMO_INCIDENT_BLUEPRINTS`, `prisma/seed.ts`, `lib/monitoring-data.ts`)**:
+  - Seeded **16 incidents** + **34 chronological `IncidentStatusLog` entries** across all 5 demo districts (`Sangrur` x3, `Ludhiana` x3, `Karnal` x3 across `grid-548` & `grid-505` incl. Central Audit Reopen on `inc-karnal-02`, `Bathinda` x2, `Bulandshahr` x2) plus 3 national hotspots (`Pathankot`, `Raipur`, `Gwalior`), verified identically across Neon PostgreSQL & fallback store.
+- **Verification**: `npx tsc --noEmit` (0 errors), `npm run lint` (0 errors, 1 pre-existing warning in `lib/gazetteer.ts`), `npm test` (`191` passed, `0` failed across all 7 suites including `63` in `tests/incident-workflow.test.ts`), `npm run demo-check` (`17/17`), `npm run seed` (`121` districts, `9` personas, `563` cells / `419` active, `7,425` detections, `16` incidents, `34` logs), `npm run build` (`24/24` pages), `npm run demo-rehearsal` (`6/6` steps), plus live HTTP RBAC/API & streamed HTML checks against `http://localhost:3000`. Note: Chrome DevTools browser automation could not attach (`DevToolsActivePort ENOENT` on host Chrome).
 
-**Immediate task**: Provide complete step-by-step Vercel hosting instructions, environment variable audit, and execute push to GitHub.
+**Immediate action for user**:
+- Open `http://localhost:3000/dashboard` (`npm run dev` running on `http://localhost:3000`), switch through `Dr. Rajesh Sharma`, `Dr. Meera Nair`, `Harpreet Singh (Ludhiana)`, `Gurpreet Kaur (Sangrur)`, `Anil Kumar (Karnal)`, and `Vikram Patel (Unassigned)` / `Sunil Verma (Observer)` to review all visible RBAC differences and multi-stage audit histories, referencing `docs/INTERVIEW_PREP.md` §Teacher Evaluation & RBAC Verification Matrix.
+- Push updated code to GitHub/Vercel (and decide on running `next upgrade --agent=security` + filling in the 2nd contributor placeholder in `app/page.tsx`).
 
-**Things to inspect first**: `vercel.json`, `package.json`, `.env.example`.
+**Things to inspect first**: `/login`, `/dashboard` (role switcher + Drawer + Card 2 Hotspots), `/reports` (Queue filters + Audit History Feed), `/reports/incident/inc-karnal-02` (4-step Central reopen log + Respond controls), `/reports/dist-sangrur` (as Ludhiana Officer for SEC-1 403 block), `docs/INTERVIEW_PREP.md`.
 
-**First command**: `git log --oneline` to review the incremental commit history.
+**First command**: `npm run dev` (already running on `http://localhost:3000`).
 
 ## B. Phase roadmap
 
@@ -49,8 +52,8 @@ All tasks: status **NOT STARTED** (nothing built yet).
 | P2.1 | FIRMS sync + India clip | MUST | P0.2, P1.2 | `lib/firms.ts`, `lib/india-boundary.ts`, `app/api/fires-sync/route.ts` | Thailand regression point (14.52128, 99.91885) does NOT appear in stored `Detection` rows after a sync | ✅ DONE — 25 unit tests pass, Thailand point clipped [2026-10-31] |
 | P2.2 | Grid + severity | MUST | P2.1 | `lib/grid.ts`, `lib/severity.ts` | `GridCell` rows have area ≈2500km² and a severity score | ✅ DONE — 191 cells generated, avg area 2499km² (within 0.05%), 44/44 tests pass [2026-10-31] |
 | P2.3 | Dashboard map rendering | MUST | P2.2 | `components/dashboard-map.tsx`, `components/grid-cell-layer.tsx` | Grid renders colored, inside India boundary only | ✅ DONE — Leaflet map with 191 cells, YlOrRd-7 fills, SOI boundary, probe verified [2026-10-31] |
-| P2.4 | Snapped time slider | MUST | P2.3 | `components/time-slider.tsx` | Ticks match real `acq_time` clusters from that day's data, no interpolated positions | ✅ DONE — Snapped pass slider, keyboard navigation, satellite palette, 22 unit tests [2026-10-31] |
-| P2.5 | Auth + incident workflow | MUST | P1.2 | `lib/auth.ts`, `app/login/page.tsx`, `app/api/incidents/*` | Cross-district access denied server-side | ✅ DONE — District-scoped access (403), status transitions, login portal, 17 unit tests [2026-10-31] |
+| P2.4 | Unified multi-constellation grid view | MUST | P2.3 | `app/dashboard/page.tsx`, `app/api/grid/route.ts` | Combined VIIRS NOAA-20 + NOAA-21 + MODIS feed without partial pass hiding (`ADR-018`, supersedes slider) | ✅ DONE — Timeline cards removed, `GridCell.syncedAt` migrated, 8 tests in `unified-constellation-and-fallback.test.ts` [2026-12-01] |
+| P2.5 | Auth + incident workflow | MUST | P1.2 | `lib/auth.ts`, `app/login/page.tsx`, `app/api/incidents/*`, `components/incident-status-controls.tsx`, `components/incident-audit-timeline.tsx` | Authoritative sector jurisdiction (`403` on spoof), state-machine guards (`Pending->Under Review->Resolved` + admin-only reopen), role-distinct UI & 16-case/34-log seed | ✅ DONE — 63 unit/workflow tests + live HTTP RBAC verification pass [2026-12-02] |
 | P2.6 | Search bar | SHOULD | P2.3 | `components/search-bar.tsx`, `lib/geocode.ts`, `app/api/search/route.ts` | Valid query pans map; invalid query shows empty state, no crash | ✅ DONE — Geocoder proxy, search-on-submit, coordinate parser, cached locations, MapFlyTo, 25 unit tests, live probe verified [2026-10-31] |
 | P3.1 | Error-matrix handling | SHOULD | P2.x | various | Each row in ARCHITECTURE §11 handled, not just happy path | ✅ DONE — All 7 scenarios handled: unassigned persona, degraded bbox fallback, 0-detection styling, empty-pass banner, 403 enforcement, 15 unit tests [2026-10-31] |
 | P4.1 | Demo-day env check | MUST | P3.1 | `scripts/demo-check.ts`, `prisma/seed.ts` | DB confirmed awake, seed data loaded, prod env vars correct | ✅ DONE — Preflight harness (15/15 pass), seed script ready, .env.example verified [2026-10-31] |
@@ -63,18 +66,19 @@ All tasks: status **NOT STARTED** (nothing built yet).
 | FR-1 (India clip) | Unit | Point-in-polygon on known in/out coordinates (incl. the Thailand regression point) | ✅ PASSED (25 tests in `tests/boundary-and-firms.test.ts`) |
 | FR-2 (grid area) | Unit | Assert generated cell polygon area ≈ 2500km² | ✅ PASSED (44 tests in `tests/grid-and-severity.test.ts`) |
 | FR-3 (map rendering) | Integration / UI | Leaflet map with 50km cells colored by YlOrRd-7, Survey of India boundary | ✅ PASSED (Probe verified HTTP 200, 191 cells) |
-| FR-5 (slider ticks) | Unit / Manual | Compare rendered ticks to raw `acq_time` distinct clusters; assert discrete snapping | ✅ PASSED (22 tests in `tests/time-slider.test.ts` + probe) |
+| FR-5 (unified constellation + fallback) | Unit / Rehearsal | Verify unified VIIRS + MODIS grid & `data/fallback-firms-snapshot.json` reconciliation | ✅ PASSED (8 tests in `tests/unified-constellation-and-fallback.test.ts` + live `demo-rehearsal`) |
 | FR-6 (search / geocode) | Unit / Integration | Coordinate parsing + place lookup with caching, search-on-submit | ✅ PASSED (25 tests in `tests/geocode.test.ts` + live probe HTTP 200/404) |
-| FR-7 (district scoping) | Integration / API | Attempt cross-district API call as a non-admin test user, expect 403 | ✅ PASSED (17 tests in `tests/incident-workflow.test.ts` + live probe 403) |
+| FR-7 (district scoping & state machine) | Integration / API | Attempt cross-district & spoofed cell calls (`403`), skipped review (`400`), officer audit reopen (`403`), and admin audit reopen (`200`) | ✅ PASSED (63 tests in `tests/incident-workflow.test.ts` + live HTTP RBAC suite) |
+| FR-8 / Syllabus / Reports Reconciliation | Unit / Integration | Pure reconciliation fold checksum, canonical fallback invariants, Zod v4 schema validation, i18n dictionary completeness | ✅ PASSED (11 tests in `tests/reports-and-schemas.test.ts`) |
 
 **Manual QA checklist**: see FRONTEND_DESIGN §12 (Design QA checklist) — cross-link, not duplicated here.
 
 **Demo-day checklist**:
-- [x] Confirm Supabase/Neon project is awake / standby check (`pnpm run demo-check`)
-- [x] Pre-sync a known-good day's data; seed script prepared (`pnpm run seed`) and in-memory demo data active
+- [x] Confirm Supabase/Neon project is awake / standby check (`npm run demo-check`)
+- [x] Pre-sync a known-good day's data; seed script prepared (`npm run seed`) and in-memory demo data active
 - [x] Confirm prod env vars (`DATABASE_URL`, `FIRMS_MAP_KEY`, `NEXTAUTH_SECRET`, `CRON_SECRET`) are set/documented in `.env.example`
 - [x] Have the sample search queries from FRONTEND_DESIGN §13 ready and verified in cache
-- [x] Walk the full officer journey once, end-to-end, before presenting (`pnpm run demo-rehearsal` verified)
+- [x] Walk the full officer journey once, end-to-end, before presenting (`npm run demo-rehearsal` verified)
 
 ## E. Known issues
 
@@ -106,3 +110,8 @@ All tasks: status **NOT STARTED** (nothing built yet).
 - **2026-10-31 19:51 IST** — Task P3.1 complete. Error-matrix handling (ARCHITECTURE §11) implemented and verified across all 7 scenarios: (1) FIRMS API outage/timeout returns 502 with fallback data retention; (2) Nominatim rate-limiting formats 429 retry guidance; (3) Zero-detection cells render neutral/transparent styling with "Clear · Zero Fires" detail state; (4) Unassigned officer persona (`districtId = null`, Sunil Verma) displays read-only observer view with disabled dispatch actions and administrative guidance; (5) Boundary load failure falls back to conservative North India ROI bounding box (`lib/fallback-boundary.ts`) with degraded mode indicator; (6) Empty satellite pass renders neutral notification banner; (7) Cross-district incident dispatching strictly enforces HTTP 403 Forbidden with user-friendly territorial boundary alerts. Authored 15 unit tests in `tests/error-matrix.test.ts`, bringing automated test suite to 148/148 passing tests in `pnpm test`. Verified production build and live local server probes (HTTP 403 on unassigned & cross-district actions, HTTP 200 on login & dashboard). Next task: P4.1.
 - **2026-10-31 19:57 IST** — Task P4.1 complete. Demo-day environment check and database seed infrastructure authored. Created `scripts/demo-check.ts` executing 15 preflight verifications across boundary assets, `.env.example` configuration, demo personas, search query pre-cache, snapped satellite passes, and severity scoring calibration (`pnpm run demo-check`: 15 passed, 0 failed). Authored `prisma/seed.ts` populating relational districts, users, 50km cells, detections, and demonstration incidents for live PostgreSQL deployment. Added convenient `seed` and `demo-check` scripts in `package.json`. Next task: P5.1.
 - **2026-10-31 20:00 IST** — Task P5.1 complete. Automated end-to-end rehearsal harness authored in `scripts/demo-rehearsal.ts` (runnable via `pnpm run demo-rehearsal`). Systematically executed and verified all 6 steps of the "demo that cannot fail" script against the real Next.js production build: (1) cold shell boot with HTTP 200; (2) 191 true-km cells with YlOrRd-7 fills clipped to SOI boundary; (3) snapped discrete satellite-pass time slider filtering; (4) cell inspection panel displaying fire count, peak FRP, and severity bucket; (5) district-scoped incident dispatching, server-side 403 Forbidden enforcement on cross-district attempts, and audit-logged status lifecycle; (6) search bar geocoding place names and coordinates with smooth camera pan and pin markers. All 148 automated unit and integration tests passing in `pnpm test`. All project roadmap phases (Phase 0 through Phase 5) are 100% COMPLETE.
+- **2026-12-01 02:15 IST** — Session 8 complete: Full React + Next.js 16 syllabus architecture, central-vs-district `/reports` reconciliation (1:1 summed checksum), Manual FIRMS Sync button (`/api/fires-sync` + UI trigger), Neon `DIRECT_DATABASE_URL` + schema/seed alignment + `prisma/init.sql` offline DDL fallback, Parallel/Intercepting/Dynamic routes, `use cache` ISR, Next.js 16 `proxy.ts`, Server Actions (`useActionState`, `useOptimistic`, evidence upload, Zod v4), React Query + Zustand + Redux Toolkit state stack, and `en`/`hi`/`pa` i18n implemented and verified.
+- **2026-12-01 16:53 IST** — Session 9 complete: Neon PostgreSQL connected & seeded over TLS WebSocket (`@prisma/adapter-neon@6.19.3` + `ws`, avoiding port `5432` stalls). Normalized `prisma/init.sql` to UTF-8, created all 6 tables non-destructively (preserving `playing_with_neon`), seeded `122` districts, `9` user personas, `563` grid cells, `9` detections, and `5` incidents (`pnpm run seed`), updated `next.config.ts` `serverExternalPackages`, and verified clean `next build --webpack`.
+- **2026-12-01 20:00 IST** — Session 10 complete: Migrated package manager cleanly from `pnpm` to `npm` (ADR-017, superseding ADR-011); removed `pnpm-lock.yaml`, `pnpm-workspace.yaml`, and `"packageManager"`; generated `package-lock.json` via `npm install`; updated `scripts/demo-rehearsal.ts`, comments, and contract documentation.
+- **2026-12-01 23:57 IST** — Sessions 11–12 complete: Fixed Wi-Fi TLS/hotspot sync stall (`11.4m` -> `~102s` bulk SQL), then implemented unified multi-satellite (`VIIRS + MODIS Unified`, ADR-018, superseding ADR-005) view and committed `7,425`-detection / `419`-sector live backup snapshot (`data/fallback-firms-snapshot.json`) shared by offline fallback and `npm run seed`. Migrated `GridCell.passTimestamp` -> `syncedAt` in Neon PostgreSQL non-destructively, deleted legacy timeline/slider components, verified `tsc`, `eslint`, `156/156` tests, `demo-check` (`17/17`), `seed`, `next build`, and `demo-rehearsal` (`6/6`).
+- **2026-12-02 01:22 IST** — Session 13 complete: Audited & hardened end-to-end RBAC, incident reporting, response workflow, and audit histories (ADR-019). Fixed `grid-464` Ludhiana attribution, enforced authoritative `GridCell -> District` verification (`403` against spoofed `districtId`), enforced workflow state machine (`Pending -> Under Review -> Resolved`, Admin-only `Resolved` reopen), unified read-only personas (`Dr. Meera Nair` / `Vikram Patel`), eliminated cross-sector fallback collisions, built `<IncidentStatusControls />` & `<IncidentAuditTimeline />` across Drawer/Workbench/Reports/Modals, scoped Dashboard Hotspots & Map highlights for District Officers, seeded `16` multi-stage incidents + `34` audit logs via `DEMO_INCIDENT_BLUEPRINTS`, and verified `tsc` (`0` errors), `eslint` (`0` errors), `191/191` unit tests, `17/17` `demo-check`, `npm run seed`, `24/24` `next build`, `6/6` `demo-rehearsal`, and live RBAC/SSR HTTP checks.

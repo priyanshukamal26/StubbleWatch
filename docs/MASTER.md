@@ -22,7 +22,7 @@
 | Stack | React + Next.js (App Router) + Prisma | HISTORY ADR-001 |
 | Fire data source | NASA FIRMS only | HISTORY ADR-003 |
 | IMD role | Optional offline weather enrichment only, not live/not primary | HISTORY ADR-004 |
-| Time control | Discrete, satellite-pass-snapped, not continuous | HISTORY ADR-005 |
+| Observation view | Unified multi-satellite feed (`VIIRS + MODIS Unified`, superseding discrete slider) | HISTORY ADR-018 (supersedes ADR-005) |
 | FIRMS source list | `VIIRS_NOAA20_NRT,VIIRS_NOAA21_NRT,MODIS_NRT` (no SNPP) | HISTORY ADR-006 |
 | AI/ML approach | Rule-based aggregation, no trained model | HISTORY ADR-007 |
 | Country filter | India-polygon point-in-polygon clip, not a bounding box | HISTORY ADR-008 |
@@ -33,7 +33,7 @@
 
 ## MVP in/out
 
-**In (MUST)**: India-clipped FIRMS sync, 50km grid + severity color, click-for-detail panel, snapped pass slider, district-scoped officer login, incident create/assign/status.
+**In (MUST)**: India-clipped FIRMS sync, 50km/80km unified grid + severity color, click-for-detail panel, unified VIIRS + MODIS view + committed live fallback snapshot, district-scoped officer login, incident create/assign/status.
 **Should**: place/lat-long search, basic micro-interactions, full incident status-change log.
 **Out (Later)**: ML crop-fire classifier, live IMD wind overlay, multi-season comparison, notifications. Full list: SPEC §4, §6.
 
@@ -57,8 +57,8 @@ flowchart LR
 ```
 prisma/schema.prisma        — all data models
 app/                         — pages (login, dashboard) + API routes (fires-sync, grid, detections, incidents, search)
-components/                  — one file per rendered thing (map, grid layer, slider, panel, search bar, badges)
-lib/                           — one file per external concern (prisma, firms, india-boundary, grid, severity, geocode, weather, auth)
+components/                  — one file per rendered thing (map, grid layer, dossier, drawer, search bar, badges)
+lib/                           — one file per external concern (prisma, firms, india-boundary, grid, severity, geocode, persistence, fallback snapshot, auth)
 public/data/                    — boundary GeoJSON assets
 ```
 Full tree with per-file purpose: ARCHITECTURE §3.
@@ -85,24 +85,25 @@ Running code and tests beat PROJECT_TRACK, which beats narrative docs (SPEC/ARCH
 **Session-start protocol**: read this file, then `PROJECT_TRACK.md` §A (handoff), then whichever of SPEC/ARCHITECTURE/DATA_AND_ML/FRONTEND_DESIGN is relevant to the task at hand.
 **Session-end protocol**: rewrite `PROJECT_TRACK.md` §A fully; append to `HISTORY.md` §G (progress log) and any new ADRs/change-log entries; update task statuses in `PROJECT_TRACK.md` §C.
 **Definition of done** (per feature): matches its SPEC acceptance criterion, has no known regression against the error matrix (ARCHITECTURE §11), and is reflected in PROJECT_TRACK.
-**Ask-before-doing list**: introducing any new paid-tier or card-required service; introducing a new state-management/data-fetching library beyond what ADR-010 specifies; changing the locked tech stack (ADR-001); changing which boundary-data source is used for the India clip until P0.2 resolves it; running the first install command without confirming `pnpm` is still the intended package manager (ADR-011) — ask if it's been a while or if no lockfile is committed yet.
+**Ask-before-doing list**: introducing any new paid-tier or card-required service; introducing a new state-management/data-fetching library beyond what ADR-010/ADR-015 specify; changing the locked tech stack (ADR-001); changing which boundary-data source is used for the India clip.
 **Zero-cost rules**: NFR-1 (SPEC) — no exceptions without explicit user sign-off.
-**Do-not-break invariants**: FR-1/FR-3 (India-only, polygon-clipped, not bbox — ADR-008); FR-5 (discrete slider, never continuous — ADR-005); SEC-1 (district-scoping enforced server-side, not just UI-hidden).
+**Do-not-break invariants**: FR-1/FR-3 (India-only, polygon-clipped, not bbox — ADR-008); FR-5 (unified multi-constellation grid with zero partial pass hiding — ADR-018); SEC-1 (district-scoping enforced server-side, not just UI-hidden).
 
 ## Current-state dashboard
 
-**Done**: Phase 1 planning, full documentation set.
-**In progress**: nothing — awaiting Phase 0 spikes.
-**Blocked**: nothing hard-blocked; 3 items UNKNOWN (PROJECT_TRACK §F).
-**Next**: PROJECT_TRACK §A, task P0.1.
+**Done**: Full React 19 + Next.js 16 application, Neon Postgres setup + seed, and npm migration.
+**In progress**: nothing.
+**Blocked**: nothing.
+**Next**: See `PROJECT_TRACK.md` §A.
 
 ## Commands cheat-sheet
 
-PROPOSED, unverified until Phase 0/1. Package manager: **pnpm** (HISTORY ADR-011). Before running the first install, confirm this is still wanted — see ask-before-doing list below.
-- Install: `pnpm install`
-- Run: `pnpm dev`
-- Prisma migrate: `pnpm exec prisma migrate dev`
-- Build: `pnpm build`
+Package manager: **npm** (HISTORY ADR-017, superseding ADR-011). Uses `package-lock.json`.
+- Install: `npm install`
+- Run: `npm run dev`
+- Prisma migrate / push: `npx prisma db push`
+- Seed database: `npm run seed`
+- Build: `npm run build`
 - Deploy: push to the connected GitHub repo, Vercel auto-deploys
 
 ## Glossary
