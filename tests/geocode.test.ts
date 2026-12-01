@@ -1,6 +1,6 @@
 // Unit Tests for Search & Geocoding Module (Task P2.6)
 // Verifies: coordinate parsing, caching, bounds validation, and empty query handling.
-// Run: pnpm exec tsx tests/geocode.test.ts
+// Run: npx tsx tests/geocode.test.ts
 
 import { parseCoordinates, geocodeQuery } from "../lib/geocode";
 

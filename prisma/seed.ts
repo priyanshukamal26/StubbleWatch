@@ -1,215 +1,177 @@
-// Prisma Seed Script (P4.1 - Demo-Day Seed Script)
-// Populates districts, demo personas, grid cells, satellite detections, and initial incidents.
-// Run with: npx prisma db seed (or tsx prisma/seed.ts)
+// Prisma Seed Script (Reconciled Database Seed)
+// Populates canonical Indian districts, all 9 RBAC user personas, canonical All-India GridCells,
+// individual Detection child records, and 16 multi-stage demonstration Incidents with complete
+// chronological IncidentStatusLog trails matching in-memory demo fallback 100%.
+// Run with: npm run seed (or npx tsx --env-file=.env prisma/seed.ts)
 
-import { PrismaClient } from "@prisma/client";
-import { generateNorthIndiaGrid, binDetectionsIntoCells } from "../lib/grid";
+import { prisma } from "../lib/prisma";
+import { generateIndiaGrid, binDetectionsIntoCells } from "../lib/grid";
 import { scoreCells } from "../lib/severity";
-import type { RawFireDetection } from "../lib/firms";
-
-const prisma = new PrismaClient();
-
-// Pre-seeded districts across Punjab agricultural heartland
-const DEMO_DISTRICTS = [
-  { id: "dist-ludhiana", name: "Ludhiana", state: "Punjab", centroidLat: 30.9010, centroidLng: 75.8573 },
-  { id: "dist-sangrur", name: "Sangrur", state: "Punjab", centroidLat: 30.2458, centroidLng: 75.8421 },
-  { id: "dist-bathinda", name: "Bathinda", state: "Punjab", centroidLat: 30.2110, centroidLng: 74.9455 },
-  { id: "dist-amritsar", name: "Amritsar", state: "Punjab", centroidLat: 31.6340, centroidLng: 74.8723 },
-  { id: "dist-patiala", name: "Patiala", state: "Punjab", centroidLat: 30.3398, centroidLng: 76.3869 },
-];
-
-// Pre-seeded demo officer and admin accounts
-const DEMO_USERS = [
-  {
-    id: "user-ludhiana-01",
-    email: "ludhiana.officer@stubblewatch.gov.in",
-    name: "Harpreet Singh",
-    role: "officer",
-    districtId: "dist-ludhiana",
-  },
-  {
-    id: "user-sangrur-01",
-    email: "sangrur.officer@stubblewatch.gov.in",
-    name: "Gurpreet Kaur",
-    role: "officer",
-    districtId: "dist-sangrur",
-  },
-  {
-    id: "user-admin-01",
-    email: "regional.admin@stubblewatch.gov.in",
-    name: "Dr. Rajesh Sharma",
-    role: "admin",
-    districtId: null,
-  },
-  {
-    id: "user-unassigned-01",
-    email: "observer@stubblewatch.gov.in",
-    name: "Sunil Verma",
-    role: "officer",
-    districtId: null,
-  },
-];
-
-// Curated satellite fire observations representing a real pre-peak harvest day
-const SEED_DETECTIONS: RawFireDetection[] = [
-  // High fire cluster in Sangrur
-  {
-    latitude: 30.24, longitude: 75.84, frp: 38.4,
-    confidence: "h", confidenceNormalized: "high",
-    satellite: "VIIRS_NOAA20_NRT", instrument: "VIIRS",
-    acqDate: "2026-10-31", acqTime: "0828",
-    acqDatetime: new Date("2026-10-31T08:28:00Z"), daynight: "D",
-  },
-  {
-    latitude: 30.22, longitude: 75.88, frp: 45.1,
-    confidence: "h", confidenceNormalized: "high",
-    satellite: "VIIRS_NOAA20_NRT", instrument: "VIIRS",
-    acqDate: "2026-10-31", acqTime: "0828",
-    acqDatetime: new Date("2026-10-31T08:28:00Z"), daynight: "D",
-  },
-  {
-    latitude: 30.26, longitude: 75.82, frp: 28.2,
-    confidence: "h", confidenceNormalized: "high",
-    satellite: "VIIRS_NOAA20_NRT", instrument: "VIIRS",
-    acqDate: "2026-10-31", acqTime: "0828",
-    acqDatetime: new Date("2026-10-31T08:28:00Z"), daynight: "D",
-  },
-  // Bathinda
-  {
-    latitude: 30.21, longitude: 74.95, frp: 24.0,
-    confidence: "h", confidenceNormalized: "high",
-    satellite: "VIIRS_NOAA20_NRT", instrument: "VIIRS",
-    acqDate: "2026-10-31", acqTime: "0828",
-    acqDatetime: new Date("2026-10-31T08:28:00Z"), daynight: "D",
-  },
-  {
-    latitude: 30.18, longitude: 74.92, frp: 18.3,
-    confidence: "n", confidenceNormalized: "nominal",
-    satellite: "VIIRS_NOAA20_NRT", instrument: "VIIRS",
-    acqDate: "2026-10-31", acqTime: "0828",
-    acqDatetime: new Date("2026-10-31T08:28:00Z"), daynight: "D",
-  },
-  // Ludhiana
-  {
-    latitude: 30.90, longitude: 75.85, frp: 22.5,
-    confidence: "h", confidenceNormalized: "high",
-    satellite: "VIIRS_NOAA21_NRT", instrument: "VIIRS",
-    acqDate: "2026-10-31", acqTime: "0731",
-    acqDatetime: new Date("2026-10-31T07:31:00Z"), daynight: "D",
-  },
-  {
-    latitude: 30.88, longitude: 75.82, frp: 15.0,
-    confidence: "n", confidenceNormalized: "nominal",
-    satellite: "VIIRS_NOAA21_NRT", instrument: "VIIRS",
-    acqDate: "2026-10-31", acqTime: "0731",
-    acqDatetime: new Date("2026-10-31T07:31:00Z"), daynight: "D",
-  },
-  // Amritsar
-  {
-    latitude: 31.63, longitude: 74.87, frp: 19.0,
-    confidence: "n", confidenceNormalized: "nominal",
-    satellite: "MODIS_NRT", instrument: "MODIS",
-    acqDate: "2026-10-31", acqTime: "1045",
-    acqDatetime: new Date("2026-10-31T10:45:00Z"), daynight: "D",
-  },
-  // Karnal
-  {
-    latitude: 29.68, longitude: 76.99, frp: 31.8,
-    confidence: "h", confidenceNormalized: "high",
-    satellite: "VIIRS_NOAA20_NRT", instrument: "VIIRS",
-    acqDate: "2026-10-31", acqTime: "0828",
-    acqDatetime: new Date("2026-10-31T08:28:00Z"), daynight: "D",
-  },
-];
+import { getLocationDetails } from "../lib/gazetteer";
+import { DEMO_USERS } from "../lib/auth";
+import {
+  DEMO_INCIDENT_BLUEPRINTS,
+  DEMO_INCIDENT_REFERENCE_EPOCH_MS,
+} from "../lib/demo-baseline";
+import {
+  getFallbackSnapshotDetections,
+  getFallbackSnapshotMetadata,
+} from "../lib/fallback-snapshot";
+import { persistUnifiedGridSnapshot } from "../lib/grid-persistence";
 
 async function main() {
-  console.log("=== StubbleWatch Database Seeding (P4.1) ===");
+  console.log("=== StubbleWatch Reconciled Database Seeding ===");
 
   try {
-    // 1. Seed Districts
-    console.log("Seeding districts...");
-    for (const dist of DEMO_DISTRICTS) {
-      await prisma.district.upsert({
-        where: { id: dist.id },
-        update: { name: dist.name, state: dist.state },
-        create: dist,
-      });
-    }
-    console.log(`✓ ${DEMO_DISTRICTS.length} districts seeded`);
+    // 1. Generate and score the canonical All-India Grid with the live backup snapshot
+    const snapshotMeta = getFallbackSnapshotMetadata();
+    const snapshotDetections = getFallbackSnapshotDetections();
+    console.log(
+      `Generating canonical India grid and binning ${snapshotDetections.length} unified fallback detections...`
+    );
 
-    // 2. Seed Users
-    console.log("Seeding demo user personas...");
-    for (const user of DEMO_USERS) {
-      await prisma.user.upsert({
-        where: { email: user.email },
-        update: { name: user.name, role: user.role, districtId: user.districtId },
-        create: user,
-      });
-    }
-    console.log(`✓ ${DEMO_USERS.length} user personas seeded`);
-
-    // 3. Generate and Seed 50km Grid with Detections
-    console.log("Generating 50km true-km sovereign grid and binning detections...");
-    const grid = generateNorthIndiaGrid();
-    const binned = binDetectionsIntoCells(grid, SEED_DETECTIONS);
+    const baseGrid = generateIndiaGrid();
+    const binned = binDetectionsIntoCells(baseGrid, snapshotDetections);
     const scored = scoreCells(binned);
 
-    let seededCells = 0;
-    for (const cell of scored) {
-      const passTime = cell.detections[0]?.acqDatetime ?? new Date("2026-10-31T08:28:00Z");
-      const sat = cell.detections[0]?.satellite ?? "NOAA-20 / NOAA-21 / MODIS";
+    // 2. Bulk-persist districts, RBAC personas, unified grid cells, and child detections
+    const persisted = await persistUnifiedGridSnapshot(
+      scored,
+      new Date(snapshotMeta.exportedAt)
+    );
+    console.log(`✓ ${persisted.districtCount} districts + ${persisted.userCount} user personas synced`);
+    console.log(
+      `✓ ${scored.length} grid cells (${persisted.savedCellsCount} active) + ${persisted.savedDetectionsCount} detections seeded`
+    );
 
-      // Upsert grid cell
-      await prisma.gridCell.upsert({
-        where: { id: cell.cellId },
+    // Sync all 9 canonical RBAC user personas (names, roles, district assignments)
+    for (const u of Object.values(DEMO_USERS)) {
+      await prisma.user.upsert({
+        where: { id: u.id },
         update: {
-          detectionCount: cell.detectionCount,
-          maxFrp: cell.maxFrp,
-          severityScore: cell.severityScore,
-          satellite: sat,
-          passTimestamp: passTime,
+          email: u.email,
+          name: u.name,
+          role: u.role,
+          districtId: u.districtId,
         },
         create: {
-          id: cell.cellId,
-          // eslint-disable-next-line @typescript-eslint/no-explicit-any
-          geometry: cell.geometry as any,
-          detectionCount: cell.detectionCount,
-          maxFrp: cell.maxFrp,
-          severityScore: cell.severityScore,
-          satellite: sat,
-          passTimestamp: passTime,
+          id: u.id,
+          email: u.email,
+          name: u.name,
+          role: u.role,
+          districtId: u.districtId,
         },
       });
-      seededCells++;
     }
-    console.log(`✓ ${seededCells} grid cells seeded in database`);
 
-    // 4. Seed Initial Demonstration Incidents
-    console.log("Seeding demonstration incidents for evaluation...");
-    const sangrurCell = scored.find((c) => c.detectionCount >= 2);
-    if (sangrurCell) {
-      const incident = await prisma.incident.create({
-        data: {
-          gridCellId: sangrurCell.cellId,
-          districtId: "dist-sangrur",
-          status: "Under Review",
-          assigneeId: "user-sangrur-01",
-          note: "Rapid response field patrol dispatched to investigate cluster of 3 satellite detections.",
-          statusLogs: {
-            create: [
-              {
-                fromStatus: "Pending",
-                toStatus: "Under Review",
-                changedBy: "user-sangrur-01",
-                note: "Acknowledged satellite alert; patrol team en route.",
-              },
-            ],
-          },
+    // 3. Seed Reconciled Multi-Stage Incidents & Complete Audit Histories
+    console.log("Seeding 16 reconciled incidents with full status audit trails...");
+
+    const enrichedCells = scored.map((c) => ({
+      cellId: c.cellId,
+      detectionCount: c.detectionCount,
+      loc: getLocationDetails(c.centerLat, c.centerLng),
+    }));
+
+    const findCellFor = (distName: string, preferredCellId: string, sectorIndex = 0) => {
+      const preferred = enrichedCells.find(
+        (c) => c.cellId.toLowerCase() === preferredCellId.toLowerCase()
+      );
+      if (preferred && preferred.loc.district.toLowerCase() === distName.toLowerCase()) {
+        return preferred.cellId;
+      }
+      const activeMatches = enrichedCells.filter(
+        (c) => c.loc.district.toLowerCase() === distName.toLowerCase() && c.detectionCount > 0
+      );
+      if (activeMatches[sectorIndex]) return activeMatches[sectorIndex].cellId;
+      const anyMatches = enrichedCells.filter(
+        (c) => c.loc.district.toLowerCase() === distName.toLowerCase()
+      );
+      return anyMatches[sectorIndex]?.cellId || anyMatches[0]?.cellId || scored[0].cellId;
+    };
+
+    let totalLogsSeeded = 0;
+
+    for (const bp of DEMO_INCIDENT_BLUEPRINTS) {
+      const targetCellId = findCellFor(bp.districtName, bp.preferredCellId, bp.sectorIndex ?? 0);
+
+      // Ensure assignee & district exist cleanly before incident upsert
+      await prisma.district.upsert({
+        where: { id: bp.districtId },
+        update: { name: bp.districtName, state: bp.state },
+        create: {
+          id: bp.districtId,
+          name: bp.districtName,
+          state: bp.state,
         },
       });
-      console.log(`✓ Demonstration incident ${incident.id} created for Sangrur (${sangrurCell.cellId})`);
+
+      await prisma.user.upsert({
+        where: { id: bp.assigneeId },
+        update: {
+          name: bp.assigneeName,
+          email: bp.assigneeEmail,
+          districtId: bp.districtId,
+        },
+        create: {
+          id: bp.assigneeId,
+          email: bp.assigneeEmail,
+          name: bp.assigneeName,
+          role: "district_officer",
+          districtId: bp.districtId,
+        },
+      });
+
+      const oldestOffset = Math.max(...bp.logs.map((l) => l.offsetMinutesAgo), 60);
+      const newestOffset = Math.min(...bp.logs.map((l) => l.offsetMinutesAgo), oldestOffset);
+      const createdAt = new Date(DEMO_INCIDENT_REFERENCE_EPOCH_MS - oldestOffset * 60_000);
+      const updatedAt = new Date(DEMO_INCIDENT_REFERENCE_EPOCH_MS - newestOffset * 60_000);
+
+      await prisma.incident.upsert({
+        where: { id: bp.id },
+        update: {
+          gridCellId: targetCellId,
+          districtId: bp.districtId,
+          assigneeId: bp.assigneeId,
+          status: bp.status,
+          note: bp.note,
+          evidenceName: bp.evidenceName ?? null,
+          evidenceSize: bp.evidenceSize ?? null,
+          createdAt,
+          updatedAt,
+        },
+        create: {
+          id: bp.id,
+          gridCellId: targetCellId,
+          districtId: bp.districtId,
+          assigneeId: bp.assigneeId,
+          status: bp.status,
+          note: bp.note,
+          evidenceName: bp.evidenceName ?? null,
+          evidenceSize: bp.evidenceSize ?? null,
+          createdAt,
+          updatedAt,
+        },
+      });
+
+      // Replace status logs idempotently so re-seeding always mirrors exact deterministic history
+      await prisma.incidentStatusLog.deleteMany({ where: { incidentId: bp.id } });
+      await prisma.incidentStatusLog.createMany({
+        data: bp.logs.map((l) => ({
+          incidentId: bp.id,
+          fromStatus: l.fromStatus,
+          toStatus: l.toStatus,
+          changedBy: l.changedBy,
+          note: l.note,
+          changedAt: new Date(DEMO_INCIDENT_REFERENCE_EPOCH_MS - l.offsetMinutesAgo * 60_000),
+        })),
+      });
+      totalLogsSeeded += bp.logs.length;
     }
 
+    console.log(
+      `✓ ${DEMO_INCIDENT_BLUEPRINTS.length} reconciled incidents + ${totalLogsSeeded} audit log entries seeded`
+    );
     console.log("\n=== Database Seed Complete ✓ ===");
   } catch (error) {
     console.warn("\nDatabase seeding deferred (database not connected or unmigrated):");

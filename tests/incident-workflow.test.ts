@@ -1,15 +1,21 @@
 // Integration Tests for District-Scoped Incident Workflow (Task P2.5)
 // Verifies: server-side district scoping (SPEC FR-7, SEC-1),
 // cross-district access denial (403 Forbidden), status transitions, and audit logs.
-// Run: pnpm exec tsx tests/incident-workflow.test.ts
+// Run: npx tsx tests/incident-workflow.test.ts
 
 import {
   validateDistrictAccess,
+  validateWorkflowTransition,
   DEMO_USERS,
   UserSession,
   getLocalDistrictAuthority,
   isCentralAdmin,
+  isReadOnlyUser,
+  isDistrictScopedOfficer,
+  canViewAllDistricts,
+  resolveActorRoleLabel,
 } from "../lib/auth";
+import { DEMO_INCIDENT_BLUEPRINTS } from "../lib/demo-baseline";
 
 let passed = 0;
 let failed = 0;
@@ -199,6 +205,68 @@ assert(
   validateDistrictAccess(centralAdmin, "dist-bhagalpur") === true,
   "Central Admin has access to Bhagalpur"
 );
+
+// 6. Enforced RBAC Workflow Transitions & Persona Distinctions
+console.log("\n--- RBAC Status Transitions & Persona Isolation Tests ---");
+
+const observer = DEMO_USERS["observer"];
+const unassigned = DEMO_USERS["unassigned-officer"];
+
+assert(
+  DEMO_USERS["central-admin"].name !== DEMO_USERS["regional-admin"].name,
+  "Central Admin and Regional Admin have distinct names"
+);
+assert(
+  observer.name !== unassigned.name,
+  "Public Observer and Unassigned Officer have distinct names"
+);
+assert(isReadOnlyUser(observer) === true, "Observer is classified read-only");
+assert(isReadOnlyUser(unassigned) === true, "Unassigned Officer is classified read-only");
+assert(canViewAllDistricts(unassigned) === true, "Unassigned Officer retains national read-only visibility");
+assert(isDistrictScopedOfficer(sangrurOfficer) === true, "Sangrur Officer is district-scoped");
+
+assert(
+  validateWorkflowTransition("Pending", "Under Review", sangrurOfficer).allowed === true,
+  "District Officer can move Pending -> Under Review"
+);
+assert(
+  validateWorkflowTransition("Under Review", "Resolved", sangrurOfficer).allowed === true,
+  "District Officer can move Under Review -> Resolved"
+);
+assert(
+  validateWorkflowTransition("Pending", "Resolved", centralAdmin).allowed === false,
+  "Direct Pending -> Resolved is strictly blocked even for Central Admin"
+);
+assert(
+  validateWorkflowTransition("Resolved", "Under Review", sangrurOfficer).status === 403,
+  "District Officer cannot reopen Resolved incident for re-audit (HTTP 403)"
+);
+assert(
+  validateWorkflowTransition("Resolved", "Under Review", centralAdmin).allowed === true,
+  "Central Admin can reopen Resolved incident for audit (Resolved -> Under Review)"
+);
+assert(
+  validateWorkflowTransition("Pending", "Under Review", unassigned).status === 403,
+  "Unassigned Officer cannot transition incidents (HTTP 403)"
+);
+assert(
+  resolveActorRoleLabel("Dr. Meera Nair") === "Regional Admin",
+  "Actor role resolver maps Dr. Meera Nair to Regional Admin"
+);
+
+// 7. Seeded Demo Dataset Invariants across All Evaluation Districts
+console.log("\n--- Populated Evaluation Demo Dataset Checks ---");
+assert(
+  DEMO_INCIDENT_BLUEPRINTS.length >= 15,
+  `Populated demo blueprint covers >= 15 incidents (actual: ${DEMO_INCIDENT_BLUEPRINTS.length})`
+);
+for (const bp of DEMO_INCIDENT_BLUEPRINTS) {
+  assert(bp.logs.length >= 1, `Incident ${bp.id} has non-empty status history (${bp.logs.length})`);
+}
+for (const distId of ["dist-sangrur", "dist-ludhiana", "dist-karnal", "dist-bathinda", "dist-bulandshahr"]) {
+  const count = DEMO_INCIDENT_BLUEPRINTS.filter((b) => b.districtId === distId).length;
+  assert(count >= 2, `Demo district ${distId} has >= 2 populated multi-stage cases (actual: ${count})`);
+}
 
 console.log(`\n${"=".repeat(50)}`);
 console.log(`Results: ${passed} passed, ${failed} failed, ${passed + failed} total`);

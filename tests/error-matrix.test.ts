@@ -134,12 +134,12 @@ test("Fallback bounding box coordinates match North India ROI [72.5, 26.5] to [8
 });
 
 // ============================================================================
-// Scenario 6: Slider Pass with Zero Detections (ARCHITECTURE §11 Row 6)
+// Scenario 6: Zero-Activity National Observation Window (ARCHITECTURE §11 Row 6)
 // ============================================================================
-console.log("\n--- Scenario 6: Empty Satellite Pass Handling ---");
+console.log("\n--- Scenario 6: Zero-Activity Observation Window Handling ---");
 
-test("Empty pass filtering results in 0 total detections without throwing", () => {
-  // Simulate an overpass where no satellite fires were detected
+test("Zero-activity unified window results in 0 total detections without throwing", () => {
+  // Simulate an observation window where no active fires were detected across sectors
   const mockCells = [
     { id: "grid-1", detectionCount: 0, severityScore: 0 },
     { id: "grid-2", detectionCount: 0, severityScore: 0 },

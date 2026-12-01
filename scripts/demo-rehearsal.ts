@@ -1,6 +1,6 @@
 // StubbleWatch Demo Rehearsal Script (Task P5.1)
 // Automated end-to-end dry run of the 6-step "demo that cannot fail" script (INTERVIEW_PREP.md).
-// Run with: pnpm run demo-rehearsal (or tsx scripts/demo-rehearsal.ts)
+// Run with: npm run demo-rehearsal (or npx tsx scripts/demo-rehearsal.ts)
 
 import assert from "node:assert";
 import { spawn, ChildProcess } from "node:child_process";
@@ -21,11 +21,11 @@ async function sleep(ms: number) {
 
 async function startServer(): Promise<void> {
   console.log(`Starting Next.js production server on port ${PORT}...`);
-  // On Windows, use pnpm.cmd
+  // On Windows, use npm.cmd
   const isWindows = process.platform === "win32";
-  const pnpmCmd = isWindows ? "pnpm.cmd" : "pnpm";
+  const npmCmd = isWindows ? "npm.cmd" : "npm";
 
-  serverProcess = spawn(pnpmCmd, ["start", "-p", String(PORT)], {
+  serverProcess = spawn(npmCmd, ["run", "start", "--", "-p", String(PORT)], {
     stdio: "inherit",
     shell: true,
   });
@@ -34,7 +34,7 @@ async function startServer(): Promise<void> {
   for (let i = 0; i < 20; i++) {
     await sleep(500);
     try {
-      const res = await fetch(`${BASE_URL}/api/grid?pass=latest`);
+      const res = await fetch(`${BASE_URL}/api/grid`);
       if (res.ok) {
         console.log(`✓ Production server listening and responsive on ${BASE_URL}\n`);
         return;
@@ -79,15 +79,19 @@ async function main() {
     await startServer();
 
     // ========================================================================
-    // Step 1: Open the dashboard — pre-synced real data
+    // Step 1: Open the landing page & dashboard — pre-synced real data
     // ========================================================================
-    await runStep(1, "Open Dashboard Shell & Confirm Zero-Network Standby", async () => {
-      const res = await fetch(`${BASE_URL}/`);
-      assert.strictEqual(res.status, 200, "Dashboard root must return HTTP 200");
-      const html = await res.text();
-      assert.ok(html.includes("StubbleWatch"), "HTML must contain StubbleWatch header");
-      assert.ok(html.includes("North India Satellite Fire Monitor"), "HTML must contain app subtitle");
-      console.log(`  Observed: Dashboard shell loads with HTTP 200 (${(html.length / 1024).toFixed(1)} KB)`);
+    await runStep(1, "Open Landing Page & Dashboard Shell", async () => {
+      const landingRes = await fetch(`${BASE_URL}/`);
+      assert.strictEqual(landingRes.status, 200, "Landing page must return HTTP 200");
+      const landingHtml = await landingRes.text();
+      assert.ok(landingHtml.includes("StubbleWatch"), "Landing HTML must contain StubbleWatch branding");
+
+      const dashRes = await fetch(`${BASE_URL}/dashboard`);
+      assert.strictEqual(dashRes.status, 200, "Dashboard route must return HTTP 200");
+      const dashHtml = await dashRes.text();
+      assert.ok(dashHtml.includes("STUBBLEWATCH") || dashHtml.includes("StubbleWatch"), "Dashboard HTML must contain StubbleWatch header");
+      console.log(`  Observed: Landing page (${(landingHtml.length / 1024).toFixed(1)} KB) & Dashboard (${(dashHtml.length / 1024).toFixed(1)} KB) load with HTTP 200`);
     });
 
     // ========================================================================
@@ -95,7 +99,7 @@ async function main() {
     // ========================================================================
     let topSeverityCellId = "";
     await runStep(2, "Fetch 50km Grid & Verify True-km Sovereign Clipping", async () => {
-      const res = await fetch(`${BASE_URL}/api/grid?pass=latest`);
+      const res = await fetch(`${BASE_URL}/api/grid`);
       assert.strictEqual(res.status, 200);
       const data = await res.json();
       assert.ok(data.cells && Array.isArray(data.cells), "Must return cells array");
@@ -114,15 +118,22 @@ async function main() {
     });
 
     // ========================================================================
-    // Step 3: Discrete satellite pass slider — snap to real overpass
+    // Step 3: Verify unified multi-constellation telemetry (VIIRS + MODIS)
     // ========================================================================
-    await runStep(3, "Verify Snapped Satellite-Pass Time Slider Filter", async () => {
-      // Query pass for NOAA-20 (08:28 UTC)
-      const res = await fetch(`${BASE_URL}/api/grid?pass=pass-n20-0828`);
+    await runStep(3, "Verify Unified Multi-Constellation Telemetry (VIIRS + MODIS)", async () => {
+      const res = await fetch(`${BASE_URL}/api/grid`);
       assert.strictEqual(res.status, 200);
       const data = await res.json();
       assert.ok(data.cells && data.cells.length > 0);
-      console.log(`  Observed: Filtered grid for NOAA-20 overpass loaded successfully`);
+      assert.strictEqual(data.constellation, "VIIRS + MODIS Unified");
+
+      const detRes = await fetch(`${BASE_URL}/api/detections?cell=${encodeURIComponent(topSeverityCellId)}`);
+      assert.strictEqual(detRes.status, 200);
+      const detData = await detRes.json();
+      assert.ok(Array.isArray(detData.detections) && detData.detections.length > 0);
+      console.log(
+        `  Observed: Unified feed returned ${data.activeCellsCount} active sectors / ${data.realFiresCount} detections; ${topSeverityCellId} holds ${detData.count} pixel detections`
+      );
     });
 
     // ========================================================================
@@ -130,7 +141,7 @@ async function main() {
     // ========================================================================
     await runStep(4, "Inspect Selected Cell Telemetry (FRP, Count, Coordinates)", async () => {
       assert.ok(topSeverityCellId, "Top severity cell must be identified");
-      const res = await fetch(`${BASE_URL}/api/grid?pass=latest`);
+      const res = await fetch(`${BASE_URL}/api/grid`);
       const data = await res.json();
       const inspected = data.cells.find((c: { id: string }) => c.id === topSeverityCellId);
       assert.ok(inspected, "Cell must exist in grid");
@@ -146,7 +157,7 @@ async function main() {
     await runStep(5, "Incident Workflow & Territorial Jurisdiction Enforcement (FR-7)", async () => {
       // 5a. Ludhiana Officer creates incident in Ludhiana territory (valid -> 201)
       const validPayload = {
-        gridCellId: "grid-45",
+        gridCellId: "grid-464",
         districtId: "dist-ludhiana",
         assigneeId: "user-ludhiana-01",
         note: "Rehearsal: Field patrol team dispatched to check stubble fire plume.",
@@ -166,7 +177,7 @@ async function main() {
 
       // 5b. Ludhiana Officer attempts to create incident in Sangrur territory (forbidden -> 403)
       const crossDistrictPayload = {
-        gridCellId: "grid-85",
+        gridCellId: "grid-463",
         districtId: "dist-sangrur",
         assigneeId: "user-ludhiana-01",
         note: "Unauthorized attempt in Sangrur.",
@@ -198,6 +209,36 @@ async function main() {
       const patchData = await resPatch.json();
       assert.strictEqual(patchData.incident.status, "Under Review");
       console.log(`  Observed: Status transitioned to 'Under Review' with audit log`);
+
+      // 5d. Verify Reconciled District vs Central Reports match 100%
+      const resReportsAdmin = await fetch(`${BASE_URL}/api/reports`, {
+        headers: { "x-user-id": "user-central-01" },
+      });
+      assert.strictEqual(resReportsAdmin.status, 200);
+      const adminReport = await resReportsAdmin.json();
+      assert.strictEqual(adminReport.reconciled, true, "Central vs District report must reconcile 100%");
+
+      const resReportsOfficer = await fetch(`${BASE_URL}/api/reports`, {
+        headers: { "x-user-id": "user-ludhiana-01" },
+      });
+      assert.strictEqual(resReportsOfficer.status, 200);
+      const officerReport = await resReportsOfficer.json();
+      const centralLudhiana = adminReport.districts.find(
+        (d: { districtId: string }) => d.districtId === "dist-ludhiana"
+      );
+      assert.deepStrictEqual(
+        officerReport.scopedDistrict,
+        centralLudhiana,
+        "Ludhiana district report must match Central Admin row 1:1"
+      );
+
+      // 5e. Verify Protected Route proxy redirect for unauthenticated /reports access
+      const unauthReports = await fetch(`${BASE_URL}/reports`, { redirect: "manual" });
+      assert.ok(
+        unauthReports.status >= 300 && unauthReports.status < 400,
+        "Unauthenticated /reports access must redirect to /login via Next.js proxy"
+      );
+      console.log(`  Observed: District vs Central Reports match 1:1 & Proxy enforces /reports auth`);
     });
 
     // ========================================================================

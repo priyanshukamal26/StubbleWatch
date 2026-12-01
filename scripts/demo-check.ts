@@ -1,13 +1,27 @@
 // Demo-Day Environment & Preflight Check (Task P4.1)
 // Verifies environment variables, assets, personas, search targets, and fallback readiness.
-// Run with: pnpm run demo-check (or tsx scripts/demo-check.ts)
+// Run with: npm run demo-check (or npx tsx scripts/demo-check.ts)
 
 import fs from "fs";
 import path from "path";
 import assert from "node:assert";
+
+// Load .env cleanly if executed directly via bare tsx
+const dotEnvPath = path.join(process.cwd(), ".env");
+if (fs.existsSync(dotEnvPath) && typeof process.loadEnvFile === "function") {
+  try {
+    process.loadEnvFile(dotEnvPath);
+  } catch {
+    // Ignore if already loaded
+  }
+}
 import { DEMO_USERS, validateDistrictAccess } from "../lib/auth";
 import { geocodeQuery, parseCoordinates } from "../lib/geocode";
-import { DEFAULT_SATELLITE_PASSES } from "../components/time-slider";
+import { FIRMS_SOURCES_LIST } from "../lib/firms";
+import {
+  getFallbackSnapshotDetections,
+  getFallbackSnapshotMetadata,
+} from "../lib/fallback-snapshot";
 import { FALLBACK_BBOX_GEOJSON } from "../lib/fallback-boundary";
 import { calculateSeverityScore } from "../lib/severity";
 
@@ -125,14 +139,29 @@ async function runPreflight() {
     assert.strictEqual(parsed.longitude, 75.85);
   });
 
-  // 5. Snapped Satellite Passes Invariants Check
-  console.log("\n5. Snapped Satellite Passes Invariants Check:");
-  await check("Satellite passes snap to real verified UTC clusters without SNPP", () => {
-    const sats = DEFAULT_SATELLITE_PASSES.map((p) => p.satellite);
-    assert.ok(sats.some((s) => s.includes("NOAA-20")), "Must include NOAA-20");
-    assert.ok(sats.some((s) => s.includes("NOAA-21")), "Must include NOAA-21");
-    assert.ok(sats.some((s) => s.includes("MODIS")), "Must include MODIS");
-    assert.ok(!sats.some((s) => s.includes("SNPP") || s.includes("Suomi")), "Suomi-NPP must NOT be present (retired)");
+  // 5. Unified Multi-Constellation & Live-API Fallback Snapshot Check
+  console.log("\n5. Unified Constellation & Fallback Snapshot Check:");
+  await check("FIRMS unified sources include NOAA-20, NOAA-21, MODIS without SNPP", () => {
+    assert.ok(FIRMS_SOURCES_LIST.includes("VIIRS_NOAA20_NRT"), "Must include VIIRS_NOAA20_NRT");
+    assert.ok(FIRMS_SOURCES_LIST.includes("VIIRS_NOAA21_NRT"), "Must include VIIRS_NOAA21_NRT");
+    assert.ok(FIRMS_SOURCES_LIST.includes("MODIS_NRT"), "Must include MODIS_NRT");
+    assert.ok(
+      !FIRMS_SOURCES_LIST.some((s) => s.includes("SNPP") || s.toLowerCase().includes("suomi")),
+      "Suomi-NPP must NOT be present (retired)"
+    );
+  });
+
+  await check("Committed fallback snapshot holds full unified live dataset", () => {
+    const meta = getFallbackSnapshotMetadata();
+    const detections = getFallbackSnapshotDetections();
+    assert.ok(detections.length >= 5000, `Expected >=5000 fallback detections (actual: ${detections.length})`);
+    assert.ok(meta.activeCellsCount >= 300, `Expected >=300 active sectors (actual: ${meta.activeCellsCount})`);
+    assert.ok((meta.satellitesSummary["NOAA-20"] || 0) > 0, "Fallback must include NOAA-20");
+    assert.ok((meta.satellitesSummary["NOAA-21"] || 0) > 0, "Fallback must include NOAA-21");
+    assert.ok(
+      (meta.satellitesSummary["AQUA"] || 0) + (meta.satellitesSummary["TERRA"] || 0) > 0,
+      "Fallback must include MODIS Aqua/Terra"
+    );
   });
 
   // 6. Severity Scoring Calibration Check
