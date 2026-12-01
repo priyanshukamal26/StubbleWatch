@@ -1,15 +1,62 @@
-// Incident Status Update API Route
-// Handles status transitions (Pending -> Under Review -> Resolved)
-// Enforces server-side district ownership and logs transitions (SPEC FR-7, FR-8).
-// Architecture reference: docs/ARCHITECTURE.md §4
+// Individual Incident Dynamic Route Handler (/api/incidents/[id])
+// Supports GET (detailed view with audit log) and PATCH (status transitions with Zod & RBAC checks).
 
 import { NextRequest, NextResponse } from "next/server";
-import { getSession, validateDistrictAccess, canModifyIncidents, isCentralAdmin } from "@/lib/auth";
-import { prisma } from "@/lib/prisma";
-import { inMemoryIncidents } from "../route";
+import { revalidateTag } from "next/cache";
+import {
+  getSession,
+  validateDistrictAccess,
+  canModifyIncidents,
+  canViewAllDistricts,
+} from "@/lib/auth";
+import { IncidentStatusUpdateSchema, extractFieldErrors } from "@/lib/schemas";
+import {
+  getIncidentById,
+  updateScopedIncidentStatusRecord,
+} from "@/lib/monitoring-data";
 
-const VALID_STATUSES = ["Pending", "Under Review", "Resolved"] as const;
-type IncidentStatus = (typeof VALID_STATUSES)[number];
+export async function GET(
+  request: NextRequest,
+  { params }: { params: Promise<{ id: string }> }
+) {
+  try {
+    const session = await getSession(request);
+    if (!session) {
+      return NextResponse.json(
+        { error: "Unauthorized: Active session required", code: "UNAUTHORIZED" },
+        { status: 401 }
+      );
+    }
+
+    const { id } = await params;
+    const { source, incident } = await getIncidentById(id);
+
+    if (!incident) {
+      return NextResponse.json(
+        { error: `Incident '${id}' not found`, code: "INCIDENT_NOT_FOUND" },
+        { status: 404 }
+      );
+    }
+
+    if (!canViewAllDistricts(session) && !validateDistrictAccess(session, incident.districtId)) {
+      return NextResponse.json(
+        {
+          error: `Forbidden: Officer in ${session.districtName} cannot inspect incident in ${incident.districtName}`,
+          code: "FORBIDDEN_CROSS_DISTRICT",
+        },
+        { status: 403 }
+      );
+    }
+
+    return NextResponse.json({ status: "success", source, incident });
+  } catch (error) {
+    console.error("Error fetching incident:", error);
+    return NextResponse.json(
+      { error: (error as Error).message || "Failed to load incident", code: "INCIDENT_GET_FAILED" },
+      { status: 500 }
+    );
+  }
+}
 
 export async function PATCH(
   request: NextRequest,
@@ -26,110 +73,53 @@ export async function PATCH(
 
     if (!canModifyIncidents(session)) {
       return NextResponse.json(
-        { error: "Forbidden: Read-only observer mode cannot update incident status", code: "FORBIDDEN_READ_ONLY" },
+        {
+          error: "Forbidden: Read-only observer mode cannot update incident status",
+          code: "FORBIDDEN_READ_ONLY",
+        },
         { status: 403 }
       );
     }
 
     const { id } = await params;
     const body = await request.json();
-    const { status, note, assigneeName } = body;
 
-    if (!status || !VALID_STATUSES.includes(status as IncidentStatus)) {
+    // SYLLABUS: Validation -> Zod schema verification for status transitions
+    const parsed = IncidentStatusUpdateSchema.safeParse({
+      status: body?.status,
+      note:
+        typeof body?.note === "string" && body.note.trim().length > 0
+          ? body.note
+          : `Status transitioned to ${body?.status || "updated"}`,
+      assigneeName: body?.assigneeName,
+    });
+
+    if (!parsed.success) {
       return NextResponse.json(
         {
-          error: `Invalid status '${status}'. Must be one of: ${VALID_STATUSES.join(", ")}`,
+          error: Object.values(extractFieldErrors(parsed.error))[0] || "Invalid status transition payload",
           code: "INVALID_STATUS",
+          fieldErrors: extractFieldErrors(parsed.error),
         },
         { status: 400 }
       );
     }
 
-    // 1. Attempt database update if configured
-    try {
-      const existing = await prisma.incident.findUnique({
-        where: { id },
-      });
+    const result = await updateScopedIncidentStatusRecord(session, id, parsed.data);
 
-      if (existing) {
-        // Enforce district boundary server-side (SPEC FR-7, SEC-1)
-        if (!isCentralAdmin(session) && !validateDistrictAccess(session, existing.districtId)) {
-          return NextResponse.json(
-            {
-              error: `Forbidden: Officer in ${session.districtName || session.districtId} cannot modify incident in foreign district ${existing.districtId}`,
-              code: "FORBIDDEN_CROSS_DISTRICT",
-            },
-            { status: 403 }
-          );
-        }
-
-        const updated = await prisma.incident.update({
-          where: { id },
-          data: {
-            status,
-            note: note !== undefined ? note : existing.note,
-            statusLogs: {
-              create: {
-                fromStatus: existing.status,
-                toStatus: status,
-                changedBy: session.name,
-                note: note || `Status transitioned to ${status}`,
-              },
-            },
-          },
-          include: {
-            statusLogs: { orderBy: { changedAt: "desc" }, take: 5 },
-          },
-        });
-
-        return NextResponse.json({
-          status: "success",
-          source: "database",
-          incident: updated,
-        });
-      }
-    } catch {
-      // Database not reachable, proceed to in-memory store
+    if (!result.ok) {
+      return NextResponse.json(
+        { error: result.error, code: result.code },
+        { status: result.status }
+      );
     }
 
-    // 2. In-memory demo store update
-    const memInc = inMemoryIncidents.find((i) => i.id === id);
-    if (memInc) {
-      if (!isCentralAdmin(session) && !validateDistrictAccess(session, memInc.districtId)) {
-        return NextResponse.json(
-          {
-            error: `Forbidden: ${session.name} (${session.districtName}) cannot modify incident in ${memInc.districtName}`,
-            code: "FORBIDDEN_CROSS_DISTRICT",
-          },
-          { status: 403 }
-        );
-      }
-
-      memInc.status = status;
-      if (note !== undefined) memInc.note = note;
-      if (assigneeName) memInc.assigneeName = assigneeName;
-      memInc.updatedAt = new Date().toISOString();
-
-      return NextResponse.json({
-        status: "success",
-        source: "in_memory_store",
-        incident: memInc,
-      });
-    }
-
-    // Generic fallback mock for arbitrary IDs
-    const mockUpdated = {
-      id,
-      status,
-      note: note || `Status transitioned to ${status}`,
-      updatedAt: new Date().toISOString(),
-      changedBy: session.name,
-    };
+    revalidateTag("reports", "max");
 
     return NextResponse.json({
       status: "success",
-      source: "in_memory_store",
-      incident: mockUpdated,
+      source: result.source,
+      incident: result.incident,
     });
   } catch (error) {
     console.error("Error updating incident status:", error);

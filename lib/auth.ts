@@ -35,13 +35,13 @@ export const DEMO_USERS: Record<string, UserSession> = {
   "regional-admin": {
     id: "user-admin-01",
     email: "regional.admin@stubblewatch.gov.in",
-    name: "Dr. Rajesh Sharma",
+    name: "Dr. Meera Nair",
     role: "admin",
-    roleLabel: "Central Command Administrator",
+    roleLabel: "Regional Oversight Administrator",
     districtId: null,
-    districtName: "All India (National)",
+    districtName: "North & Central Agro Belt",
     state: "National Command",
-    designation: "Director General, Agricultural Crisis Oversight",
+    designation: "Joint Director, Multi-State Enforcement Oversight",
   },
 
   // --- 5 DISTRICT-LEVEL ACCOUNTS ---
@@ -116,13 +116,13 @@ export const DEMO_USERS: Record<string, UserSession> = {
   "unassigned-officer": {
     id: "user-unassigned-01",
     email: "unassigned@stubblewatch.gov.in",
-    name: "Sunil Verma",
+    name: "Vikram Patel",
     role: "officer",
-    roleLabel: "Public / State Observer",
+    roleLabel: "Unassigned Field Officer (Read-Only)",
     districtId: null,
     districtName: null,
     state: null,
-    designation: "Independent Environmental Monitor (Read-Only)",
+    designation: "Probationary Officer • Pending District Allocation",
   },
 };
 
@@ -153,6 +153,11 @@ export async function getSession(request: NextRequest): Promise<UserSession | nu
     if (DEMO_USERS[val]) return DEMO_USERS[val];
     const foundById = Object.values(DEMO_USERS).find((u) => u.id === val);
     if (foundById) return foundById;
+  }
+
+  // Respect explicit sign-out so protected API endpoints enforce 401 cleanly
+  if (request.cookies.get("sw_signed_out")?.value === "1") {
+    return null;
   }
 
   return DEFAULT_USER;
@@ -186,8 +191,29 @@ export function validateDistrictAccess(
 export function canModifyIncidents(session: UserSession | null): boolean {
   if (!session) return false;
   if (session.role === "central_admin" || session.role === "admin") return true;
-  if (session.role === "district_officer") return true;
+  if ((session.role === "district_officer" || session.role === "officer") && Boolean(session.districtId)) {
+    return true;
+  }
   return false;
+}
+
+/** Check if user is strictly read-only (Observer or Unassigned Officer without jurisdiction) */
+export function isReadOnlyUser(session: UserSession | null): boolean {
+  if (!session) return true;
+  if (session.role === "observer") return true;
+  if (!isCentralAdmin(session) && !session.districtId) return true;
+  return false;
+}
+
+/** Check if user is an officer strictly scoped to a single assigned district */
+export function isDistrictScopedOfficer(session: UserSession | null): boolean {
+  if (!session) return false;
+  return !isCentralAdmin(session) && !isReadOnlyUser(session) && Boolean(session.districtId);
+}
+
+/** Check if user has national read scope (Central/Regional Admin or National Read-Only Monitor) */
+export function canViewAllDistricts(session: UserSession | null): boolean {
+  return isCentralAdmin(session) || isReadOnlyUser(session);
 }
 
 export interface DesignatedAuthority {
@@ -297,4 +323,106 @@ export function getLocalDistrictAuthority(
 export function isCentralAdmin(session: UserSession | null): boolean {
   if (!session) return false;
   return session.role === "central_admin" || session.role === "admin";
+}
+
+export type IncidentWorkflowStatus = "Pending" | "Under Review" | "Resolved";
+
+export type WorkflowTransitionCheck =
+  | { allowed: true; status: 200; code?: undefined; reason?: undefined }
+  | { allowed: false; status: 400 | 403; code: string; reason: string };
+
+/**
+ * Enforces both workflow state transitions and RBAC role privileges across API routes and UI:
+ * - District Officers & Admins: Pending -> Under Review, Under Review -> Resolved, Under Review -> Pending
+ * - Direct Pending -> Resolved is blocked until field review occurs
+ * - Reopening Resolved -> Under Review is reserved strictly for Central Command / Regional Admin oversight
+ */
+export function validateWorkflowTransition(
+  fromStatus: string,
+  toStatus: string,
+  session: UserSession | null
+): WorkflowTransitionCheck {
+  if (!session) {
+    return {
+      allowed: false,
+      status: 403,
+      code: "UNAUTHORIZED",
+      reason: "Active officer or administrator session required.",
+    };
+  }
+
+  if (!canModifyIncidents(session)) {
+    return {
+      allowed: false,
+      status: 403,
+      code: "FORBIDDEN_READ_ONLY",
+      reason: "Read-only observer and unassigned accounts cannot transition incident statuses.",
+    };
+  }
+
+  if (toStatus !== "Pending" && toStatus !== "Under Review" && toStatus !== "Resolved") {
+    return {
+      allowed: false,
+      status: 400,
+      code: "INVALID_STATUS",
+      reason: "Status must be Pending, Under Review, or Resolved.",
+    };
+  }
+
+  if (fromStatus === toStatus) {
+    return {
+      allowed: false,
+      status: 400,
+      code: "NOOP_TRANSITION",
+      reason: `Incident is already marked '${toStatus}'. Select a different workflow stage.`,
+    };
+  }
+
+  if (fromStatus === "Pending" && toStatus === "Resolved") {
+    return {
+      allowed: false,
+      status: 400,
+      code: "WORKFLOW_REVIEW_REQUIRED",
+      reason: "Direct Pending -> Resolved is blocked: transition to 'Under Review' field verification first.",
+    };
+  }
+
+  if (fromStatus === "Resolved" && toStatus === "Pending") {
+    return {
+      allowed: false,
+      status: 400,
+      code: "WORKFLOW_REOPEN_TO_REVIEW",
+      reason: "Resolved cases must first be reopened to 'Under Review' audit before returning to Pending.",
+    };
+  }
+
+  if (fromStatus === "Resolved" && toStatus === "Under Review" && !isCentralAdmin(session)) {
+    return {
+      allowed: false,
+      status: 403,
+      code: "FORBIDDEN_REOPEN_AUDIT",
+      reason: "Only Central Command or Regional Admin oversight can reopen a 'Resolved' incident for re-audit.",
+    };
+  }
+
+  return { allowed: true, status: 200 };
+}
+
+/** Resolves human-readable role tag for audit log actors */
+export function resolveActorRoleLabel(actorNameOrId?: string | null): string {
+  if (!actorNameOrId) return "District Authority";
+  const needle = actorNameOrId.trim().toLowerCase();
+  const matched = Object.values(DEMO_USERS).find(
+    (u) => u.id.toLowerCase() === needle || u.name.toLowerCase() === needle
+  );
+  if (matched) {
+    if (matched.role === "central_admin") return "Central Command";
+    if (matched.role === "admin") return "Regional Admin";
+    if (matched.role === "district_officer") return `District Officer (${matched.districtName})`;
+    if (matched.role === "observer") return "Public Observer";
+    return "Unassigned Officer";
+  }
+  if (needle.includes("central")) return "Central Command";
+  if (needle.includes("taskforce")) return "District Taskforce";
+  return "District Officer";
 }
