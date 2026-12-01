@@ -1,19 +1,31 @@
 "use client";
 
-// Incident Workflow & Ground Verification View
-// Administrative interface for reviewing, assigning, updating, and tracking detected incidents.
-// Enforces role-based access control (RBAC).
+// Incident Workflow & Ground Verification Workbench Component
+// Integrates Redux Toolkit dispatch, React Query detections & reports invalidation,
+// strict gridCellId sector matching, shared RBAC response controls, and chronological audit history.
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo, useOptimistic } from "react";
 import dynamic from "next/dynamic";
+import Link from "next/link";
 import type { DashboardGridCell } from "./grid-cell-layer";
 import {
   type UserSession,
   validateDistrictAccess,
   canModifyIncidents,
   isCentralAdmin,
+  isDistrictScopedOfficer,
+  isReadOnlyUser,
   getLocalDistrictAuthority,
 } from "@/lib/auth";
+import { normalizeDistrictId } from "@/lib/demo-baseline";
+import { IncidentCreateSchema } from "@/lib/schemas";
+import { useAppDispatch, useAppSelector } from "@/lib/store";
+import { createIncidentThunk, selectAllIncidents } from "@/lib/incidents-slice";
+import { useCellDetections } from "@/hooks/use-grid-data";
+import { useIncidents } from "@/hooks/use-incidents";
+import IncidentStatusBadge from "./incident-status-badge";
+import IncidentStatusControls from "./incident-status-controls";
+import IncidentAuditTimeline from "./incident-audit-timeline";
 
 const DashboardMap = dynamic(() => import("./dashboard-map"), { ssr: false });
 
@@ -32,14 +44,24 @@ export default function ReportingView({
   onClose,
   onSelectCell,
 }: ReportingViewProps) {
-  const [status, setStatus] = useState<"Pending" | "Under Review" | "Resolved">("Under Review");
-  const [submitting, setSubmitting] = useState(false);
-  const [notes, setNotes] = useState(
-    "Ground verification squad dispatched. Patwari and agricultural officer conducting field inspection. Fire extinguishing team on site."
-  );
-  const [actionFeedback, setActionFeedback] = useState<{ message: string; isError: boolean } | null>(null);
+  const dispatch = useAppDispatch();
+  const reduxIncidents = useAppSelector(selectAllIncidents);
+  const { invalidateIncidents } = useIncidents(currentUser.id);
+  const detectionsQuery = useCellDetections(selectedCell?.id);
 
-  // Close on Escape key press (a11y)
+  const [creating, setCreating] = useState(false);
+  const [selectionState, setSelectionState] = useState<{
+    cellId: string | null;
+    incidentId: string | null;
+    createMode: boolean;
+  }>({ cellId: null, incidentId: null, createMode: false });
+  const [dispatchNotes, setDispatchNotes] = useState("");
+  const [noteError, setNoteError] = useState<string | null>(null);
+  const [actionFeedback, setActionFeedback] = useState<{
+    message: string;
+    isError: boolean;
+  } | null>(null);
+
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape") onClose();
@@ -48,113 +70,161 @@ export default function ReportingView({
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [onClose]);
 
-  const targetCellId = selectedCell?.id || "grid-91";
-  const frp = selectedCell?.maxFrp && selectedCell.maxFrp > 0 ? selectedCell.maxFrp : 35.1;
-  const fireCount = selectedCell?.realFireCount ?? (selectedCell?.detectionCount || 1);
+  const targetCellId = selectedCell?.id || cells[0]?.id || "grid-463";
+  const createMode =
+    selectionState.cellId === targetCellId ? selectionState.createMode : false;
+  const selectedIncidentId =
+    selectionState.cellId === targetCellId ? selectionState.incidentId : null;
+  const frp = selectedCell?.maxFrp && selectedCell.maxFrp > 0 ? selectedCell.maxFrp : 0;
+  const fireCount = selectedCell?.realFireCount ?? (selectedCell?.detectionCount || 0);
   const districtName = selectedCell?.district || "Sangrur";
   const stateName = selectedCell?.state || "Punjab";
   const cityName = selectedCell?.city || districtName;
+  const targetDistrictId = selectedCell?.districtId || normalizeDistrictId(districtName);
   const lat = selectedCell?.centerLat ? selectedCell.centerLat.toFixed(4) : "30.2458";
   const lng = selectedCell?.centerLng ? selectedCell.centerLng.toFixed(4) : "75.8421";
 
-  // Automatically determine the designated local administrative authority for this district
   const localAuthority = getLocalDistrictAuthority(districtName, stateName);
+  const readOnly = isReadOnlyUser(currentUser) || !canModifyIncidents(currentUser);
+  const hasDistrictJurisdiction = validateDistrictAccess(currentUser, targetDistrictId);
+  const canAct = !readOnly && hasDistrictJurisdiction;
+  const authorizedMapDistrict = isDistrictScopedOfficer(currentUser)
+    ? currentUser.districtId
+    : null;
 
-  // Check RBAC permission for this sector
-  const hasDistrictJurisdiction = validateDistrictAccess(currentUser, selectedCell?.district);
-  const canAct = canModifyIncidents(currentUser) && hasDistrictJurisdiction;
+  // Strictly locate incidents for THIS grid sector only (no cross-sector district fallback collision)
+  const sectorIncidents = useMemo(() => {
+    const matches = reduxIncidents.filter(
+      (inc) => inc.gridCellId.toLowerCase() === targetCellId.toLowerCase()
+    );
+    const rank = { Pending: 0, "Under Review": 1, Resolved: 2 } as const;
+    return [...matches].sort((a, b) => {
+      const rDiff = rank[a.status] - rank[b.status];
+      if (rDiff !== 0) return rDiff;
+      return new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime();
+    });
+  }, [reduxIncidents, targetCellId]);
 
-  // Handle status update via API
-  const handleUpdateStatus = async (nextStatus: "Pending" | "Under Review" | "Resolved") => {
-    if (!canAct) {
-      if (currentUser.role === "observer") {
-        setActionFeedback({
-          message: "Action Denied: Public observer accounts have read-only permissions.",
-          isError: true,
-        });
-      } else {
-        setActionFeedback({
-          message: `Action Denied: District Officer in ${currentUser.districtName} cannot modify incidents in ${districtName}. Only ${localAuthority.name} or Central Command are authorized.`,
-          isError: true,
-        });
-      }
-      return;
+  const matchingIncident = useMemo(() => {
+    if (sectorIncidents.length === 0) return undefined;
+    if (selectedIncidentId) {
+      const chosen = sectorIncidents.find((i) => i.id === selectedIncidentId);
+      if (chosen) return chosen;
     }
+    return sectorIncidents[0];
+  }, [sectorIncidents, selectedIncidentId]);
 
-    setSubmitting(true);
-    setActionFeedback(null);
-    try {
-      const res = await fetch(`/api/incidents/inc-${districtName.toLowerCase()}-01`, {
-        method: "PATCH",
-        headers: {
-          "Content-Type": "application/json",
-          "x-user-id": currentUser.id,
-        },
-        body: JSON.stringify({
-          status: nextStatus,
-          note: notes,
-          assigneeName: localAuthority.name,
-        }),
-      });
+  const resolvedStatus = matchingIncident?.status || "Pending";
+  const [optimisticStatus, setOptimisticStatus] = useOptimistic(
+    resolvedStatus,
+    (_prev, next: "Pending" | "Under Review" | "Resolved") => next
+  );
 
-      const data = await res.json();
-      if (!res.ok) {
-        throw new Error(data.error || "Failed to update incident status");
-      }
-
-      setStatus(nextStatus);
-      setActionFeedback({
-        message: `Incident status updated to '${nextStatus}'. Telemetry synchronized with ${localAuthority.name}.`,
-        isError: false,
-      });
-    } catch {
-      // In-memory fallback
-      setStatus(nextStatus);
-      setActionFeedback({
-        message: `Status updated to '${nextStatus}'. Logged by ${currentUser.name} for ${localAuthority.name}.`,
-        isError: false,
-      });
-    } finally {
-      setSubmitting(false);
-    }
-  };
-
-  const handleSaveNotes = () => {
+  const handleDispatchNewIncident = async () => {
     if (!canAct) {
       setActionFeedback({
-        message: `Action Denied: You do not have edit rights for ${districtName}.`,
+        message: readOnly
+          ? "Action Denied: Read-only observer / unassigned account cannot dispatch incidents."
+          : `Action Denied (SEC-1): Officer in ${currentUser.districtName} cannot dispatch in ${districtName}.`,
         isError: true,
       });
       return;
     }
-    setActionFeedback({
-      message: `Officer notes and dispatch instructions recorded successfully.`,
-      isError: false,
+
+    const effectiveNote =
+      dispatchNotes.trim() ||
+      `Ground verification squad dispatched to ${cityName}, ${districtName} sector (${fireCount} detections, ${frp.toFixed(1)} MW peak FRP).`;
+
+    const validation = IncidentCreateSchema.safeParse({
+      gridCellId: targetCellId,
+      districtId: targetDistrictId,
+      districtName,
+      state: stateName,
+      assigneeId: localAuthority.userId || currentUser.id,
+      note: effectiveNote,
     });
+    if (!validation.success) {
+      setNoteError(validation.error.issues[0]?.message || "Invalid inspection notes.");
+      return;
+    }
+
+    setNoteError(null);
+    setCreating(true);
+    setActionFeedback(null);
+
+    try {
+      const created = await dispatch(
+        createIncidentThunk({
+          userId: currentUser.id,
+          gridCellId: targetCellId,
+          districtId: targetDistrictId,
+          districtName,
+          state: stateName,
+          assigneeId: localAuthority.userId || currentUser.id,
+          note: validation.data.note,
+        })
+      ).unwrap();
+
+      setDispatchNotes("");
+      setSelectionState({
+        cellId: targetCellId,
+        incidentId: created.id,
+        createMode: false,
+      });
+      invalidateIncidents();
+      setActionFeedback({
+        message: `Created ${created.id} for ${districtName} in Pending queue. District & Central Reports synchronized.`,
+        isError: false,
+      });
+    } catch (err) {
+      setActionFeedback({
+        message: (err as Error).message || "Failed to dispatch incident.",
+        isError: true,
+      });
+    } finally {
+      setCreating(false);
+    }
   };
+
+  const detections = detectionsQuery.data?.detections || [];
+  const showDispatchForm = createMode || !matchingIncident;
 
   return (
     <div className="w-full flex-1 flex flex-col bg-white font-sans text-xs select-none">
       {/* Top Banner */}
-      <div className="bg-slate-900 text-white px-4 py-3 flex items-center justify-between">
+      <div className="bg-slate-900 text-white px-4 py-3 flex items-center justify-between flex-wrap gap-2">
         <div className="flex items-center gap-3">
-          <span className="font-bold text-sm tracking-wide font-sans">
-            Incident Management &amp; District Action
+          <span className="font-bold text-sm tracking-wide">
+            Incident Management &amp; Ground Verification
           </span>
           <span className="text-[10px] bg-slate-800 px-2 py-0.5 rounded-xs font-mono font-semibold">
             {cityName.toUpperCase()} SECTOR &bull; {targetCellId.toUpperCase()}
           </span>
         </div>
-        <button
-          type="button"
-          onClick={onClose}
-          className="bg-slate-800 hover:bg-slate-700 text-white px-2.5 py-1 text-xs font-semibold rounded-xs transition-colors cursor-pointer"
-        >
-          &larr; Back to Map
-        </button>
+        <div className="flex items-center gap-2">
+          <Link
+            href={
+              !isCentralAdmin(currentUser) && currentUser.districtId && !hasDistrictJurisdiction
+                ? `/reports/${currentUser.districtId}`
+                : `/reports/${targetDistrictId}`
+            }
+            className="bg-[#1F7A74] hover:bg-[#1A625D] text-white px-2.5 py-1 text-xs font-semibold rounded-xs transition-colors"
+          >
+            {!isCentralAdmin(currentUser) && currentUser.districtId && !hasDistrictJurisdiction
+              ? `Open My Report (${currentUser.districtName}) →`
+              : `Open ${districtName} Report →`}
+          </Link>
+          <button
+            type="button"
+            onClick={onClose}
+            className="bg-slate-800 hover:bg-slate-700 text-white px-2.5 py-1 text-xs font-semibold rounded-xs transition-colors cursor-pointer"
+          >
+            &larr; Back to Map
+          </button>
+        </div>
       </div>
 
-      {/* Split Layout: Left Map, Right Incident Details */}
+      {/* Split Layout */}
       <div className="flex-1 grid grid-cols-1 lg:grid-cols-12 min-h-0">
         {/* LEFT 6 COLS: Map View */}
         <div className="lg:col-span-6 flex flex-col border-b lg:border-b-0 lg:border-r border-slate-300 bg-slate-50">
@@ -168,7 +238,7 @@ export default function ReportingView({
               </div>
             </div>
             <span className="text-[11px] font-semibold text-slate-600 bg-slate-100 px-2 py-0.5 rounded-xs">
-              Satellite Hotspot Area
+              {detections.length} Detections in Sector
             </span>
           </div>
 
@@ -176,6 +246,7 @@ export default function ReportingView({
             <DashboardMap
               cells={cells}
               selectedCellId={targetCellId}
+              authorizedDistrictId={authorizedMapDistrict}
               onSelectCell={onSelectCell}
               telemetryMode={true}
               targetCellLabel={`${cityName} (${districtName})`}
@@ -184,34 +255,25 @@ export default function ReportingView({
           </div>
         </div>
 
-        {/* RIGHT 6 COLS: Incident Workflow */}
+        {/* RIGHT 6 COLS: Incident Details, Response Controls & Verification History */}
         <div className="lg:col-span-6 flex flex-col p-4 sm:p-6 space-y-4 overflow-y-auto">
-          {/* Header & Status Banner */}
-          <div className="flex items-center justify-between border-b border-slate-200 pb-3">
+          <div className="flex items-center justify-between border-b border-slate-200 pb-3 gap-2">
             <div>
               <div className="text-[11px] font-mono text-slate-500">
-                Incident ID: INC-{targetCellId.toUpperCase()}-2026
+                {matchingIncident && !createMode
+                  ? `Tracked Case: ${matchingIncident.id}`
+                  : `Dispatch New Case (${targetCellId.toUpperCase()})`}
               </div>
               <h2 className="text-xl font-bold text-slate-900 mt-0.5">
                 Stubble Burning Alert &bull; {cityName}
               </h2>
             </div>
-            <span
-              className={`px-3 py-1 rounded-xs font-semibold text-xs uppercase tracking-wide ${
-                status === "Pending"
-                  ? "bg-amber-100 text-amber-800"
-                  : status === "Resolved"
-                  ? "bg-emerald-100 text-emerald-800"
-                  : "bg-blue-100 text-blue-800"
-              }`}
-            >
-              {status}
-            </span>
+            {matchingIncident && !createMode && <IncidentStatusBadge status={optimisticStatus} />}
           </div>
 
-          {/* Action Feedback Message */}
           {actionFeedback && (
             <div
+              role={actionFeedback.isError ? "alert" : "status"}
               className={`p-3 rounded-xs text-xs font-medium border ${
                 actionFeedback.isError
                   ? "bg-red-50 border-red-300 text-red-800"
@@ -222,188 +284,210 @@ export default function ReportingView({
             </div>
           )}
 
-          {/* Incident Telemetry Summary */}
+          {/* Telemetry Summary */}
           <div className="grid grid-cols-3 gap-3">
             <div className="border border-slate-200 p-3 rounded-xs bg-slate-50">
               <span className="text-[10px] text-slate-500 uppercase font-semibold block">
                 Fire Clusters
               </span>
-              <span className="text-2xl font-bold text-slate-900 font-mono">
-                {fireCount}
-              </span>
-              <span className="text-[10px] text-slate-500 block mt-0.5">
-                Observed by satellite
-              </span>
+              <span className="text-2xl font-bold text-slate-900 font-mono">{fireCount}</span>
+              <span className="text-[10px] text-slate-500 block mt-0.5">Satellite observations</span>
             </div>
 
             <div className="border border-slate-200 p-3 rounded-xs bg-slate-50">
               <span className="text-[10px] text-slate-500 uppercase font-semibold block">
-                Peak Radiative Power
+                Peak FRP
               </span>
               <span className="text-2xl font-bold text-slate-900 font-mono">
                 {frp.toFixed(1)} <span className="text-xs font-normal">MW</span>
               </span>
-              <span className="text-[10px] text-slate-500 block mt-0.5">
-                Thermal flux intensity
-              </span>
+              <span className="text-[10px] text-slate-500 block mt-0.5">Radiative power</span>
             </div>
 
             <div className="border border-slate-200 p-3 rounded-xs bg-slate-50">
               <span className="text-[10px] text-slate-500 uppercase font-semibold block">
-                Responsible Authority
+                Jurisdiction
               </span>
-              <span className="text-sm font-bold text-slate-900 block truncate" title={`${districtName} District Authority`}>
-                {districtName}
-              </span>
-              <span className="text-[10px] text-slate-500 block mt-0.5">
-                {stateName} Department
-              </span>
+              <span className="text-sm font-bold text-slate-900 block truncate">{districtName}</span>
+              <span className="text-[10px] text-slate-500 block mt-0.5">{stateName}</span>
             </div>
           </div>
 
-          {/* Role & Jurisdictional Authority */}
+          {/* Authority Profile */}
           <div className="border border-slate-200 p-3.5 rounded-xs space-y-2 bg-white">
             <div className="flex items-center justify-between text-xs">
               <span className="font-semibold text-slate-700">Active Officer Profile</span>
               <span
                 className={`text-[10px] font-mono px-2 py-0.5 rounded-xs font-bold ${
-                  hasDistrictJurisdiction ? "bg-emerald-100 text-emerald-800" : "bg-amber-100 text-amber-800"
+                  isCentralAdmin(currentUser)
+                    ? "bg-blue-100 text-blue-800"
+                    : hasDistrictJurisdiction && !readOnly
+                    ? "bg-emerald-100 text-emerald-800"
+                    : "bg-amber-100 text-amber-800"
                 }`}
               >
                 {isCentralAdmin(currentUser)
                   ? "CENTRAL COMMAND"
+                  : readOnly
+                  ? "READ-ONLY OBSERVER"
                   : hasDistrictJurisdiction
-                  ? "AUTHORIZED"
-                  : "OUT OF JURISDICTION"}
+                  ? "AUTHORIZED DISTRICT"
+                  : "OUT OF JURISDICTION (403)"}
               </span>
             </div>
             <div className="text-xs text-slate-800">
               <strong>{currentUser.name}</strong> &bull; {currentUser.designation}
             </div>
-            {!hasDistrictJurisdiction && (
-              <div className="text-[11px] text-amber-800 bg-amber-50 p-2 rounded-xs border border-amber-200">
-                Notice: You are logged in as {currentUser.name} ({currentUser.districtName || "Observer"}).
-                Actions on this incident can only be performed by the {districtName} District Authority or Central Command.
-              </div>
-            )}
+            <div className="text-[11px] text-slate-500">
+              Local Squad Authority:{" "}
+              <span className="font-semibold text-slate-700">{localAuthority.name}</span> (
+              {localAuthority.email})
+            </div>
           </div>
 
-          {/* Automatic Jurisdictional Routing (Zero cross-district confusion) */}
-          <div className="border border-slate-200 p-3.5 rounded-xs space-y-2.5 bg-slate-50/70">
-            <div className="flex items-center justify-between">
-              <span className="text-xs font-semibold text-slate-800">
-                Designated Local District Authority
-              </span>
-              <span className="text-[10px] font-mono bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded-xs font-bold uppercase tracking-wider">
-                Automatic Routing Active
-              </span>
+          {/* Sector Incidents Picker + New Dispatch Switch */}
+          {sectorIncidents.length > 0 && (
+            <div className="flex items-center justify-between gap-2 flex-wrap border-t border-slate-200 pt-3">
+              <div className="flex items-center gap-1.5 flex-wrap">
+                {sectorIncidents.map((inc) => {
+                  const active = !createMode && matchingIncident?.id === inc.id;
+                  return (
+                    <button
+                      key={inc.id}
+                      type="button"
+                      onClick={() =>
+                        setSelectionState({
+                          cellId: targetCellId,
+                          incidentId: inc.id,
+                          createMode: false,
+                        })
+                      }
+                      className={`px-2.5 py-1 rounded-xs font-mono text-[11px] font-semibold border cursor-pointer transition-colors ${
+                        active
+                          ? "bg-slate-900 text-white border-slate-900"
+                          : "bg-slate-50 text-slate-700 border-slate-300 hover:border-slate-900"
+                      }`}
+                    >
+                      {inc.id} &bull; {inc.status}
+                    </button>
+                  );
+                })}
+              </div>
+              {canAct && (
+                <button
+                  type="button"
+                  onClick={() =>
+                    setSelectionState({
+                      cellId: targetCellId,
+                      incidentId: selectedIncidentId,
+                      createMode: !createMode,
+                    })
+                  }
+                  className="px-2.5 py-1 rounded-xs text-[11px] font-semibold border border-[#1F7A74] text-[#1F7A74] hover:bg-[#EEF9F8] cursor-pointer"
+                >
+                  {createMode ? "← Back to Selected Incident" : "+ Dispatch New Incident"}
+                </button>
+              )}
             </div>
+          )}
 
-            <div className="bg-white border border-slate-200 p-3 rounded-xs space-y-1.5 shadow-2xs">
-              <div className="flex items-start justify-between">
-                <div>
-                  <div className="text-xs font-bold text-slate-900">
-                    {localAuthority.name}
-                  </div>
-                  <div className="text-[11px] text-slate-600">
-                    {localAuthority.designation} &bull; {localAuthority.districtName}, {localAuthority.state}
-                  </div>
+          {matchingIncident && !showDispatchForm ? (
+            <>
+              <div className="border border-slate-200 p-3.5 rounded-xs bg-slate-50 space-y-1.5">
+                <div className="flex items-center justify-between">
+                  <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500">
+                    Active Dispatch Directive
+                  </span>
+                  <Link
+                    href={`/reports/incident/${matchingIncident.id}`}
+                    className="text-[11px] font-semibold text-[#1F7A74] hover:underline"
+                  >
+                    Open Audit Page &rarr;
+                  </Link>
                 </div>
-                <span className="text-[10px] font-mono bg-slate-100 text-slate-700 px-2 py-0.5 rounded-xs border border-slate-200 font-semibold">
-                  {localAuthority.districtName.toUpperCase()} ENFORCEMENT
-                </span>
+                <p className="text-xs text-slate-800 leading-relaxed">{matchingIncident.note}</p>
+                {matchingIncident.evidenceName && (
+                  <div className="text-[11px] font-mono text-[#1F7A74]">
+                    Attachment: {matchingIncident.evidenceName}
+                  </div>
+                )}
               </div>
 
-              <div className="pt-1.5 text-[11px] text-slate-500 border-t border-slate-100 flex items-center justify-between font-mono">
-                <span>Official Channel: {localAuthority.email}</span>
-                <span className="text-emerald-700 font-semibold flex items-center gap-1">
-                  <span>&bull;</span> Auto-forwarded to local squad
-                </span>
+              <IncidentStatusControls
+                incidentId={matchingIncident.id}
+                districtId={matchingIncident.districtId}
+                districtName={matchingIncident.districtName || districtName}
+                currentStatus={optimisticStatus}
+                assigneeName={localAuthority.name}
+                currentUserOverride={currentUser}
+                onOptimisticStatus={setOptimisticStatus}
+              />
+
+              <div className="border border-slate-200 rounded-xs p-3.5 bg-white space-y-2">
+                <h3 className="text-[11px] font-bold uppercase tracking-wider text-slate-700">
+                  Response &amp; Verification History ({matchingIncident.statusLogs?.length || 0})
+                </h3>
+                <IncidentAuditTimeline
+                  logs={matchingIncident.statusLogs}
+                  fallbackCreatedAt={matchingIncident.createdAt}
+                  fallbackActor={matchingIncident.assigneeName || localAuthority.name}
+                  maxHeightClass="max-h-60"
+                />
               </div>
-            </div>
+            </>
+          ) : (
+            <div className="border border-slate-200 p-4 rounded-xs space-y-3 bg-white">
+              <div className="text-xs font-bold uppercase tracking-wider text-slate-800">
+                Dispatch New Inspection Order for {cityName} ({targetCellId.toUpperCase()})
+              </div>
 
-            <p className="text-[11px] text-slate-500">
-              {isCentralAdmin(currentUser)
-                ? `Central Command directives and satellite observations are automatically routed to the ${districtName} District Authority without manual assignment or cross-jurisdiction conflict.`
-                : `All satellite observations and telemetry for ${districtName} are strictly routed to the local district command.`}
-            </p>
-          </div>
+              {!canAct ? (
+                <div className="p-3 bg-amber-50 border border-amber-300 rounded-xs text-amber-950 text-xs">
+                  {readOnly
+                    ? `Read-Only Mode (${currentUser.roleLabel}): You cannot create or modify field dispatches.`
+                    : `SEC-1 Territorial Lock: ${targetCellId.toUpperCase()} is in ${districtName}, outside ${currentUser.districtName} jurisdiction.`}
+                </div>
+              ) : (
+                <>
+                  <div>
+                    <label
+                      htmlFor="workbench-notes"
+                      className="text-xs font-semibold text-slate-700 block mb-1"
+                    >
+                      Ground Inspection Notes &amp; Dispatch Instructions
+                    </label>
+                    <textarea
+                      id="workbench-notes"
+                      rows={3}
+                      value={dispatchNotes}
+                      onChange={(e) => {
+                        setDispatchNotes(e.target.value);
+                        if (noteError) setNoteError(null);
+                      }}
+                      placeholder={`Enter field dispatch order for ${localAuthority.name} in ${cityName}...`}
+                      className="w-full border border-slate-300 rounded-xs p-2 text-xs text-slate-900 bg-white focus:border-[#1F7A74] focus:outline-hidden"
+                    />
+                    {noteError && (
+                      <p role="alert" className="text-[11px] text-red-600 mt-1">
+                        {noteError}
+                      </p>
+                    )}
+                  </div>
 
-          {/* Officer Field Notes */}
-          <div className="border border-slate-200 p-3.5 rounded-xs space-y-2 bg-white">
-            <div className="flex items-center justify-between">
-              <label className="text-xs font-semibold text-slate-700">
-                Ground Inspection Notes &amp; Dispatch Instructions
-              </label>
-              <button
-                type="button"
-                onClick={handleSaveNotes}
-                disabled={!canAct}
-                className="text-[11px] text-blue-700 hover:text-blue-900 font-semibold cursor-pointer disabled:opacity-40"
-              >
-                Save Notes
-              </button>
+                  <button
+                    type="button"
+                    disabled={creating}
+                    onClick={handleDispatchNewIncident}
+                    className="w-full py-2.5 px-4 bg-[#1F7A74] hover:bg-[#1A625D] text-white font-semibold text-xs rounded-xs transition-colors cursor-pointer disabled:opacity-50"
+                  >
+                    {creating
+                      ? "Creating & Assigning Incident..."
+                      : `Create & Dispatch Pending Case to ${localAuthority.name}`}
+                  </button>
+                </>
+              )}
             </div>
-            <textarea
-              rows={3}
-              value={notes}
-              disabled={!canAct}
-              onChange={(e) => setNotes(e.target.value)}
-              placeholder="Record ground inspection findings, team names, fine receipts or action details..."
-              className="w-full border border-slate-300 rounded-xs p-2 text-xs text-slate-900 bg-white focus:border-slate-800 focus:outline-hidden disabled:bg-slate-50 disabled:text-slate-500"
-            />
-          </div>
-
-          {/* Workflow State Controls */}
-          <div className="border border-slate-200 p-3.5 rounded-xs space-y-3 bg-white">
-            <div className="flex items-center justify-between">
-              <span className="text-xs font-semibold text-slate-700">
-                Update Incident Lifecycle Status
-              </span>
-              <span className="text-[10px] text-slate-500 font-mono">
-                Current: {status}
-              </span>
-            </div>
-
-            <div className="grid grid-cols-3 gap-2">
-              <button
-                type="button"
-                disabled={submitting || !canAct}
-                onClick={() => handleUpdateStatus("Pending")}
-                className={`py-2 px-3 text-center border font-semibold text-xs rounded-xs transition-colors cursor-pointer disabled:opacity-40 ${
-                  status === "Pending"
-                    ? "bg-slate-900 text-white border-slate-900"
-                    : "border-slate-300 hover:border-slate-900 text-slate-800 bg-white"
-                }`}
-              >
-                Pending
-              </button>
-              <button
-                type="button"
-                disabled={submitting || !canAct}
-                onClick={() => handleUpdateStatus("Under Review")}
-                className={`py-2 px-3 text-center border font-semibold text-xs rounded-xs transition-colors cursor-pointer disabled:opacity-40 ${
-                  status === "Under Review"
-                    ? "bg-slate-900 text-white border-slate-900"
-                    : "border-slate-300 hover:border-slate-900 text-slate-800 bg-white"
-                }`}
-              >
-                Under Review
-              </button>
-              <button
-                type="button"
-                disabled={submitting || !canAct}
-                onClick={() => handleUpdateStatus("Resolved")}
-                className={`py-2 px-3 text-center border font-semibold text-xs rounded-xs transition-colors cursor-pointer disabled:opacity-40 ${
-                  status === "Resolved"
-                    ? "bg-emerald-700 text-white border-emerald-700"
-                    : "border-slate-300 hover:border-emerald-700 text-slate-800 bg-white"
-                }`}
-              >
-                Resolve Incident
-              </button>
-            </div>
-          </div>
+          )}
         </div>
       </div>
     </div>

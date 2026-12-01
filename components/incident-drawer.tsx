@@ -1,14 +1,29 @@
 "use client";
 
-// Incident Assignment & Status Drawer
-// Implements the officer assign -> review -> resolve workflow (SPEC FR-7, FR-8).
-// Architecture reference: docs/ARCHITECTURE.md §3, §4
-// Design reference: docs/FRONTEND_DESIGN.md §4, §6
+// SYLLABUS: Forms, Server Actions, Zod Validation, Optimistic UI, & Custom Hooks
+// Implements SPEC FR-4 (cell detection list), FR-7 (district scoping), FR-8 (status transitions & audit history).
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo, useActionState, useOptimistic } from "react";
+import Link from "next/link";
 import type { DashboardGridCell } from "./grid-cell-layer";
 import type { IncidentRecord } from "@/app/api/incidents/route";
-import type { UserSession } from "@/lib/auth";
+import {
+  validateDistrictAccess,
+  getLocalDistrictAuthority,
+  isReadOnlyUser,
+  canModifyIncidents,
+  type UserSession,
+} from "@/lib/auth";
+import { normalizeDistrictId } from "@/lib/demo-baseline";
+import { IncidentCreateSchema } from "@/lib/schemas";
+import { createIncidentAction, type ActionState } from "@/app/actions/incidents";
+import { useCellDetections } from "@/hooks/use-grid-data";
+import { useIncidents } from "@/hooks/use-incidents";
+import { useAppSelector } from "@/lib/store";
+import { selectAllIncidents } from "@/lib/incidents-slice";
+import IncidentStatusBadge from "./incident-status-badge";
+import IncidentStatusControls from "./incident-status-controls";
+import IncidentAuditTimeline from "./incident-audit-timeline";
 
 interface IncidentDrawerProps {
   isOpen: boolean;
@@ -19,26 +34,33 @@ interface IncidentDrawerProps {
   onIncidentUpdated?: (incident: IncidentRecord) => void;
 }
 
-const STATUS_PILL_CLASSES: Record<string, string> = {
-  Pending: "bg-slate-200 text-slate-700 dark:bg-slate-800 dark:text-slate-300",
-  "Under Review": "bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300",
-  Resolved: "bg-green-100 text-green-800 dark:bg-green-950 dark:text-green-300",
-};
+const INITIAL_ACTION_STATE: ActionState = { status: "idle" };
 
 export default function IncidentDrawer({
   isOpen,
   onClose,
   selectedCell,
   currentUser,
-  onIncidentCreated,
   onIncidentUpdated,
 }: IncidentDrawerProps) {
-  const [incidents, setIncidents] = useState<IncidentRecord[]>([]);
-  const [loading, setLoading] = useState(false);
-  const [submitting, setSubmitting] = useState(false);
+  const reduxIncidents = useAppSelector(selectAllIncidents);
+  const { invalidateIncidents } = useIncidents(currentUser.id);
+  const detectionsQuery = useCellDetections(isOpen ? selectedCell?.id : null);
+
   const [note, setNote] = useState("");
-  const [actionError, setActionError] = useState<string | null>(null);
-  const [actionSuccess, setActionSuccess] = useState<string | null>(null);
+  const [clientNoteError, setClientNoteError] = useState<string | null>(null);
+  const [fileName, setFileName] = useState<string | null>(null);
+  const [selectionState, setSelectionState] = useState<{
+    cellId: string | null;
+    incidentId: string | null;
+    createMode: boolean;
+  }>({ cellId: null, incidentId: null, createMode: false });
+
+  // Server Action with React 19 useActionState for progressive form submission
+  const [formState, dispatchCreateAction, isCreating] = useActionState(
+    createIncidentAction,
+    INITIAL_ACTION_STATE
+  );
 
   // Close drawer on Escape key press (a11y)
   useEffect(() => {
@@ -50,363 +72,429 @@ export default function IncidentDrawer({
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [isOpen, onClose]);
 
-  // Fetch existing incidents for this district/officer
+  // Refresh React Query & Redux store when Server Action succeeds
   useEffect(() => {
-    if (!isOpen) return;
-
-    async function loadIncidents() {
-      try {
-        setLoading(true);
-        const res = await fetch("/api/incidents");
-        if (res.ok) {
-          const data = await res.json();
-          setIncidents(data.incidents || []);
-        }
-      } catch (err) {
-        console.error("Error loading incidents:", err);
-      } finally {
-        setLoading(false);
-      }
+    if (formState.status === "success") {
+      invalidateIncidents();
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [formState.status, formState.incidentId]);
 
-    loadIncidents();
-  }, [isOpen]);
+  const activeCellKey = selectedCell?.id || null;
+  const createMode =
+    selectionState.cellId === activeCellKey ? selectionState.createMode : false;
+  const selectedIncidentId =
+    selectionState.cellId === activeCellKey ? selectionState.incidentId : null;
+
+  // Strict gridCellId matching (zero cross-sector district fallback collision)
+  const sectorIncidents = useMemo(() => {
+    if (!selectedCell) return [];
+    const matches = reduxIncidents.filter(
+      (inc) => inc.gridCellId.toLowerCase() === selectedCell.id.toLowerCase()
+    );
+    const rank = { Pending: 0, "Under Review": 1, Resolved: 2 } as const;
+    return [...matches].sort((a, b) => {
+      const rDiff = rank[a.status] - rank[b.status];
+      if (rDiff !== 0) return rDiff;
+      return new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime();
+    });
+  }, [reduxIncidents, selectedCell]);
+
+  const cellIncident = useMemo(() => {
+    if (sectorIncidents.length === 0) return undefined;
+    if (selectedIncidentId) {
+      const chosen = sectorIncidents.find((i) => i.id === selectedIncidentId);
+      if (chosen) return chosen;
+    }
+    return sectorIncidents[0];
+  }, [sectorIncidents, selectedIncidentId]);
+
+  // SYLLABUS: Optimistic UI Updates -> React 19 useOptimistic
+  const [optimisticStatus, setOptimisticStatus] = useOptimistic(
+    cellIncident?.status || "Pending",
+    (_current, next: "Pending" | "Under Review" | "Resolved") => next
+  );
 
   if (!isOpen || !selectedCell) {
     return null;
   }
 
-  // Find existing incident associated with this cell
-  const cellIncident = incidents.find((inc) => inc.gridCellId === selectedCell.id);
+  const districtName = selectedCell.district || "Sangrur";
+  const stateName = selectedCell.state || "Punjab";
+  const effectiveDistrictId =
+    selectedCell.districtId || normalizeDistrictId(districtName);
+  const localAuthority = getLocalDistrictAuthority(districtName, stateName);
 
-  // Target district associated with this cell (in demo, map grid to district)
-  // For demonstration: cell IDs below 60 are Ludhiana, 60-120 are Sangrur, others Punjab
-  const cellNumber = parseInt(selectedCell.id.replace("grid-", ""), 10) || 0;
-  const inferredDistrictId = cellNumber < 70 ? "dist-ludhiana" : "dist-sangrur";
-  const inferredDistrictName = cellNumber < 70 ? "Ludhiana" : "Sangrur";
+  const readOnly = isReadOnlyUser(currentUser) || !canModifyIncidents(currentUser);
+  const hasAccess = validateDistrictAccess(currentUser, effectiveDistrictId);
+  const isCrossDistrict = !readOnly && !hasAccess;
+  const canDispatchHere = !readOnly && hasAccess;
 
-  // Error Matrix Scenarios 4 & 7: Check jurisdiction access
-  const isUnassigned = currentUser.role === "observer";
-  const isCrossDistrict =
-    currentUser.role === "district_officer" &&
-    Boolean(currentUser.districtId) &&
-    currentUser.districtId !== inferredDistrictId;
-
-  // Create Incident handler
-  const handleCreateIncident = async () => {
-    setSubmitting(true);
-    setActionError(null);
-    setActionSuccess(null);
-
-    try {
-      const res = await fetch("/api/incidents", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          gridCellId: selectedCell.id,
-          districtId: inferredDistrictId,
-          assigneeId: currentUser.id,
-          note: note.trim() || `Dispatched field inspection team to ${selectedCell.id} (${selectedCell.detectionCount} fires, peak ${selectedCell.maxFrp.toFixed(1)} MW FRP).`,
-        }),
-      });
-
-      const data = await res.json();
-
-      if (!res.ok) {
-        throw new Error(data.error || `HTTP ${res.status} Error`);
-      }
-
-      setActionSuccess(`Incident ${data.incident.id} created successfully.`);
-      setIncidents((prev) => [data.incident, ...prev]);
-      onIncidentCreated?.(data.incident);
-      setNote("");
-    } catch (err) {
-      setActionError((err as Error).message);
-    } finally {
-      setSubmitting(false);
+  // Controlled + Zod client-side validation check before Server Action runs
+  const handleValidateBeforeSubmit = (e: React.FormEvent<HTMLFormElement>) => {
+    const check = IncidentCreateSchema.safeParse({
+      gridCellId: selectedCell.id,
+      districtId: effectiveDistrictId,
+      districtName,
+      state: stateName,
+      assigneeId: localAuthority.userId || currentUser.id,
+      note,
+    });
+    if (!check.success) {
+      e.preventDefault();
+      const noteErr = check.error.issues.find((i) => i.path[0] === "note");
+      setClientNoteError(noteErr?.message || check.error.issues[0]?.message || "Invalid input.");
+    } else {
+      setClientNoteError(null);
     }
   };
 
-  // Status transition handler (Pending -> Under Review -> Resolved)
-  const handleUpdateStatus = async (incidentId: string, nextStatus: "Pending" | "Under Review" | "Resolved") => {
-    setSubmitting(true);
-    setActionError(null);
-    setActionSuccess(null);
-
-    try {
-      const res = await fetch(`/api/incidents/${incidentId}`, {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          status: nextStatus,
-          note: `Officer transitioned status to ${nextStatus}`,
-        }),
-      });
-
-      const data = await res.json();
-
-      if (!res.ok) {
-        throw new Error(data.error || `HTTP ${res.status} Error`);
-      }
-
-      setActionSuccess(`Incident marked as ${nextStatus}.`);
-      setIncidents((prev) =>
-        prev.map((inc) => (inc.id === incidentId ? { ...inc, status: nextStatus, updatedAt: new Date().toISOString() } : inc))
-      );
-      onIncidentUpdated?.(data.incident);
-    } catch (err) {
-      setActionError((err as Error).message);
-    } finally {
-      setSubmitting(false);
-    }
-  };
+  const detections = detectionsQuery.data?.detections || [];
+  const showCreateForm = canDispatchHere && (createMode || !cellIncident);
 
   return (
     <div
       role="dialog"
       aria-modal="true"
       aria-label="Incident Management Drawer"
-      className="fixed inset-0 z-50 overflow-hidden"
+      className="fixed inset-0 z-50 overflow-hidden font-sans"
     >
-      {/* Backdrop */}
       <div
         aria-hidden="true"
         onClick={onClose}
-        className="absolute inset-0 bg-slate-900/40 backdrop-blur-sm transition-opacity"
+        className="absolute inset-0 bg-slate-900/40 backdrop-blur-xs transition-opacity"
       />
 
-      {/* Drawer Panel (slides from right on desktop, bottom sheet on mobile) */}
-      <div className="absolute inset-y-0 right-0 max-w-full flex pl-10">
-        <div className="w-screen max-w-md bg-[var(--bg-surface)] border-l border-[var(--border-subtle)] shadow-2xl flex flex-col justify-between">
+      <div className="absolute inset-y-0 right-0 max-w-full flex pl-8">
+        <div className="w-screen max-w-md bg-white border-l border-slate-300 shadow-2xl flex flex-col justify-between">
           {/* Header */}
-          <div className="p-5 border-b border-[var(--border-subtle)] flex items-center justify-between">
+          <div className="p-4 border-b border-slate-200 flex items-center justify-between bg-slate-50">
             <div>
               <div className="flex items-center gap-2">
-                <span className="text-xs font-semibold uppercase tracking-wider text-brand-600">
-                  Incident Workflow
+                <span className="text-[11px] font-bold uppercase tracking-wider text-[#1F7A74]">
+                  Sector Dossier &amp; Dispatch
                 </span>
-                <span className="text-[10px] rounded bg-slate-100 dark:bg-slate-800 px-1.5 py-0.5 font-mono text-slate-600 dark:text-slate-400">
-                  {selectedCell.id}
+                <span className="text-[10px] rounded-xs bg-slate-900 text-white px-1.5 py-0.5 font-mono">
+                  {selectedCell.id.toUpperCase()}
                 </span>
               </div>
-              <h2 className="text-base font-semibold text-[var(--text-primary)] mt-0.5">
-                {inferredDistrictName} District · Nodal Action
+              <h2 className="text-base font-bold text-slate-900 mt-0.5">
+                {districtName}, {stateName}
               </h2>
             </div>
             <button
               type="button"
               onClick={onClose}
-              className="rounded-md p-1.5 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
+              aria-label="Close incident drawer"
+              className="rounded-xs p-1.5 text-slate-500 hover:text-slate-900 hover:bg-slate-200 transition-colors cursor-pointer"
             >
               ✕
             </button>
           </div>
 
-          {/* Drawer Body */}
-          <div className="flex-1 overflow-y-auto p-5 space-y-5">
-            {/* Feedback Alerts */}
-            {actionError && (
+          {/* Body */}
+          <div className="flex-1 overflow-y-auto p-4 space-y-4 text-xs">
+            {/* Alerts */}
+            {formState.status === "error" && (
               <div
                 role="alert"
-                className="rounded-md bg-red-50 dark:bg-red-950/60 border border-red-200 dark:border-red-900 p-3 text-xs text-red-700 dark:text-red-300"
+                className="rounded-xs bg-red-50 border border-red-200 p-3 text-red-800"
               >
-                <div className="font-semibold mb-0.5">Action Denied (Security Constraint)</div>
-                {actionError}
+                <div className="font-bold mb-0.5">Action Denied / Validation Error</div>
+                {formState.message}
               </div>
             )}
 
-            {actionSuccess && (
+            {formState.status === "success" && (
               <div
                 role="status"
-                className="rounded-md bg-green-50 dark:bg-green-950/60 border border-green-200 dark:border-green-900 p-3 text-xs text-green-700 dark:text-green-300"
+                className="rounded-xs bg-emerald-50 border border-emerald-200 p-3 text-emerald-900"
               >
-                {actionSuccess}
+                {formState.message}
               </div>
             )}
 
-            {/* Cell Observation Summary */}
-            <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-primary)] p-3.5 space-y-2.5">
-              <div className="text-[11px] font-semibold uppercase tracking-wider text-[var(--text-secondary)]">
-                Satellite Sensor Telemetry
+            {/* Telemetry Summary */}
+            <div className="border border-slate-200 bg-slate-50 p-3 rounded-xs space-y-2">
+              <div className="text-[10px] font-bold uppercase tracking-wider text-slate-600">
+                Cell Satellite Telemetry
               </div>
               <div className="grid grid-cols-3 gap-2 text-center">
-                <div className="bg-white dark:bg-slate-800 p-2 rounded border border-[var(--border-subtle)]">
+                <div className="bg-white p-2 border border-slate-200 rounded-xs">
                   <span className="text-[10px] text-slate-500 block">Fire Count</span>
-                  <span className="font-mono text-sm font-semibold text-slate-900 dark:text-white">
-                    {selectedCell.detectionCount}
+                  <span className="font-mono text-sm font-bold text-slate-900">
+                    {selectedCell.realFireCount ?? selectedCell.detectionCount}
                   </span>
                 </div>
-                <div className="bg-white dark:bg-slate-800 p-2 rounded border border-[var(--border-subtle)]">
-                  <span className="text-[10px] text-slate-500 block">Max FRP</span>
-                  <span className="font-mono text-sm font-semibold text-semantic-danger">
+                <div className="bg-white p-2 border border-slate-200 rounded-xs">
+                  <span className="text-[10px] text-slate-500 block">Peak FRP</span>
+                  <span className="font-mono text-sm font-bold text-red-700">
                     {selectedCell.maxFrp.toFixed(1)} MW
                   </span>
                 </div>
-                <div className="bg-white dark:bg-slate-800 p-2 rounded border border-[var(--border-subtle)]">
+                <div className="bg-white p-2 border border-slate-200 rounded-xs">
                   <span className="text-[10px] text-slate-500 block">Severity</span>
-                  <span className="font-mono text-sm font-semibold text-brand-600">
+                  <span className="font-mono text-sm font-bold text-[#1F7A74]">
                     {(selectedCell.severityScore * 100).toFixed(0)}%
                   </span>
                 </div>
               </div>
             </div>
 
-            {/* Officer Context Badge */}
-            <div className="rounded-md border border-[var(--border-subtle)] p-3 text-xs flex items-center justify-between">
-              <div>
-                <span className="text-[10px] uppercase text-slate-500 block">Current Officer</span>
-                <span className="font-medium text-slate-900 dark:text-slate-100">{currentUser.name}</span>
+            {/* Individual Detections List (SPEC FR-4) */}
+            <div className="border border-slate-200 rounded-xs p-3 space-y-2 bg-white">
+              <div className="flex items-center justify-between">
+                <span className="text-[11px] font-bold uppercase tracking-wider text-slate-700">
+                  Individual Detections ({detections.length})
+                </span>
+                <span className="text-[10px] font-mono text-slate-400">
+                  {detectionsQuery.data?.source || "loading"}
+                </span>
               </div>
-              <span className="text-[10px] font-semibold text-brand-700 dark:text-brand-300 bg-brand-50 dark:bg-brand-950 px-2 py-1 rounded">
-                Scope: {currentUser.districtName || "All Districts"}
-              </span>
+              {detectionsQuery.isLoading ? (
+                <p className="text-[11px] text-slate-500 animate-pulse">
+                  Loading detection rows from telemetry store...
+                </p>
+              ) : detections.length === 0 ? (
+                <p className="text-[11px] text-slate-500">
+                  Baseline sector — zero confirmed fire detections in current pass.
+                </p>
+              ) : (
+                <div className="max-h-32 overflow-y-auto divide-y divide-slate-100 border-t border-slate-100">
+                  {detections.map((det) => (
+                    <div key={det.id} className="py-1.5 flex items-center justify-between font-mono text-[10px]">
+                      <div>
+                        <span className="font-semibold text-slate-900">
+                          {det.latitude.toFixed(3)}°N, {det.longitude.toFixed(3)}°E
+                        </span>
+                        <span className="block text-slate-500">
+                          {det.satellite} &bull; conf: {det.confidenceNormalized}
+                        </span>
+                      </div>
+                      <span className="font-bold text-red-700">{det.frp.toFixed(1)} MW</span>
+                    </div>
+                  ))}
+                </div>
+              )}
             </div>
 
-            {/* Existing Incident Workflow State */}
-            {loading ? (
-              <div className="flex items-center justify-center p-6 text-xs text-slate-500 animate-pulse">
-                Checking district incident queue...
-              </div>
-            ) : cellIncident ? (
-              <div className="rounded-lg border border-brand-200 dark:border-brand-900 bg-brand-50/50 dark:bg-brand-950/30 p-4 space-y-4">
-                <div className="flex items-center justify-between">
-                  <span className="text-xs font-semibold text-brand-900 dark:text-brand-200">
-                    Active Incident: {cellIncident.id}
-                  </span>
-                  {/* Status Pill Component (FRONTEND_DESIGN §4) */}
-                  <span
-                    className={`px-2 py-0.5 rounded-full text-[11px] font-semibold ${
-                      STATUS_PILL_CLASSES[cellIncident.status] || STATUS_PILL_CLASSES.Pending
-                    }`}
+            {/* Multi-incident Selector + "+ Dispatch New" toggle */}
+            {sectorIncidents.length > 0 && (
+              <div className="flex items-center justify-between gap-2 flex-wrap">
+                <div className="flex items-center gap-1 flex-wrap">
+                  {sectorIncidents.map((item) => {
+                    const active = !createMode && cellIncident?.id === item.id;
+                    return (
+                      <button
+                        key={item.id}
+                        type="button"
+                        onClick={() =>
+                          setSelectionState({
+                            cellId: activeCellKey,
+                            incidentId: item.id,
+                            createMode: false,
+                          })
+                        }
+                        className={`px-2 py-1 rounded-xs font-mono text-[10px] font-semibold border cursor-pointer transition-colors ${
+                          active
+                            ? "bg-slate-900 text-white border-slate-900"
+                            : "bg-slate-50 text-slate-700 border-slate-300 hover:border-slate-800"
+                        }`}
+                      >
+                        {item.id} ({item.status})
+                      </button>
+                    );
+                  })}
+                </div>
+                {canDispatchHere && (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setSelectionState({
+                        cellId: activeCellKey,
+                        incidentId: selectedIncidentId,
+                        createMode: !createMode,
+                      })
+                    }
+                    className="px-2 py-1 rounded-xs text-[10px] font-semibold border border-[#1F7A74] text-[#1F7A74] hover:bg-[#EEF9F8] cursor-pointer"
                   >
-                    {cellIncident.status}
-                  </span>
-                </div>
-
-                <div className="text-xs text-slate-700 dark:text-slate-300">
-                  <span className="font-medium">Officer Notes: </span>
-                  {cellIncident.note}
-                </div>
-
-                {/* State Transition Actions */}
-                <div className="pt-2 border-t border-brand-200 dark:border-brand-900">
-                  <span className="text-[11px] font-semibold text-slate-600 dark:text-slate-400 block mb-2">
-                    Update Workflow Status
-                  </span>
-                  <div className="grid grid-cols-3 gap-2">
-                    <button
-                      type="button"
-                      disabled={submitting || isUnassigned || isCrossDistrict || cellIncident.status === "Pending"}
-                      onClick={() => handleUpdateStatus(cellIncident.id, "Pending")}
-                      className="px-2.5 py-1.5 rounded text-xs font-medium border border-slate-300 dark:border-slate-700 hover:bg-white dark:hover:bg-slate-800 disabled:opacity-40 transition-colors cursor-pointer"
-                    >
-                      Pending
-                    </button>
-                    <button
-                      type="button"
-                      disabled={submitting || isUnassigned || isCrossDistrict || cellIncident.status === "Under Review"}
-                      onClick={() => handleUpdateStatus(cellIncident.id, "Under Review")}
-                      className="px-2.5 py-1.5 rounded text-xs font-medium border border-amber-300 dark:border-amber-700 text-amber-800 dark:text-amber-300 hover:bg-amber-50 dark:hover:bg-amber-950 disabled:opacity-40 transition-colors cursor-pointer"
-                    >
-                      Under Review
-                    </button>
-                    <button
-                      type="button"
-                      disabled={submitting || isUnassigned || isCrossDistrict || cellIncident.status === "Resolved"}
-                      onClick={() => handleUpdateStatus(cellIncident.id, "Resolved")}
-                      className="px-2.5 py-1.5 rounded text-xs font-medium border border-green-300 dark:border-green-700 text-green-800 dark:text-green-300 hover:bg-green-50 dark:hover:bg-green-950 disabled:opacity-40 transition-colors cursor-pointer"
-                    >
-                      Resolve
-                    </button>
-                  </div>
-                  {(isUnassigned || isCrossDistrict) && (
-                    <p className="mt-2 text-[10px] text-amber-700 dark:text-amber-300">
-                      Status modification disabled: {isUnassigned ? "Unassigned district jurisdiction" : `Restricted to ${inferredDistrictName} officer`}.
-                    </p>
-                  )}
-                </div>
-              </div>
-            ) : isUnassigned ? (
-              /* Scenario 4: User has no district assigned */
-              <div className="rounded-md border border-amber-200 dark:border-amber-900/60 bg-amber-50 dark:bg-amber-950/40 p-3.5 text-xs text-amber-900 dark:text-amber-200 space-y-1.5">
-                <span className="flex items-center gap-1.5 font-semibold">
-                  <span>ℹ️</span> Read-Only Observer Mode (Scenario 4)
-                </span>
-                <p className="text-[11px] text-amber-800 dark:text-amber-300 leading-relaxed">
-                  You are signed in as an unassigned state observer without a specific district jurisdiction. You have full read access to monitor satellite detections, but incident creation and team dispatching are disabled.
-                </p>
-                <div className="pt-1">
-                  <span className="inline-block text-[10px] font-mono bg-white dark:bg-amber-900/40 px-2 py-0.5 rounded border border-amber-300 dark:border-amber-800">
-                    Resolution: Regional Administrator must assign a district ID
-                  </span>
-                </div>
-              </div>
-            ) : isCrossDistrict ? (
-              /* Scenario 7: Officer tries cross-district action */
-              <div className="space-y-3">
-                <div className="rounded-md border border-red-200 dark:border-red-900/60 bg-red-50 dark:bg-red-950/40 p-3.5 text-xs text-red-900 dark:text-red-200 space-y-1">
-                  <span className="flex items-center gap-1.5 font-semibold">
-                    <span>🛑</span> Cross-District Boundary Restriction (SPEC FR-7)
-                  </span>
-                  <p className="text-[11px] text-red-800 dark:text-red-300">
-                    This cell belongs to <strong>{inferredDistrictName}</strong> district. As the <strong>{currentUser.districtName}</strong> district officer, your dispatch jurisdiction is strictly restricted to your territory.
-                  </p>
-                </div>
-                <button
-                  type="button"
-                  disabled
-                  className="w-full rounded-md bg-slate-200 dark:bg-slate-800 py-2.5 text-xs font-medium text-slate-500 cursor-not-allowed border border-slate-300 dark:border-slate-700"
-                >
-                  Dispatch Restricted to {inferredDistrictName} Officer
-                </button>
-              </div>
-            ) : (
-              /* Create Incident Form */
-              <div className="space-y-4">
-                <div className="text-xs font-semibold uppercase tracking-wider text-[var(--text-secondary)]">
-                  Dispatch Field Inspection Team
-                </div>
-
-                <div>
-                  <label htmlFor="note" className="block text-xs font-medium text-[var(--text-secondary)] mb-1">
-                    Inspection Order Directives
-                  </label>
-                  <textarea
-                    id="note"
-                    rows={3}
-                    value={note}
-                    onChange={(e) => setNote(e.target.value)}
-                    placeholder="Enter dispatch notes (e.g. notify village sarpanch, coordinate fire tender)..."
-                    className="w-full rounded-md border border-[var(--border-subtle)] bg-[var(--bg-primary)] p-2.5 text-xs text-[var(--text-primary)] shadow-xs focus:border-brand-500 focus:outline-hidden focus:ring-1 focus:ring-brand-500"
-                  />
-                </div>
-
-                <button
-                  type="button"
-                  disabled={submitting}
-                  onClick={handleCreateIncident}
-                  className="w-full rounded-md bg-brand-600 px-4 py-2.5 text-xs font-semibold text-white shadow-xs hover:bg-brand-700 focus:outline-hidden focus:ring-2 focus:ring-brand-500 disabled:opacity-50 transition-colors cursor-pointer"
-                >
-                  {submitting ? "Creating Incident..." : "Create & Dispatch Incident"}
-                </button>
+                    {createMode ? "← View Tracked Case" : "+ Report New Incident"}
+                  </button>
+                )}
               </div>
             )}
 
-            {/* Security Demonstration Info Box */}
-            <div className="rounded-md border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900/50 p-3 text-[11px] text-slate-600 dark:text-slate-400">
-              <span className="font-semibold text-slate-800 dark:text-slate-200 block mb-0.5">
-                Cross-District Security Rule (FR-7)
-              </span>
-              If this cell belongs to Sangrur and you are signed in as the Ludhiana Officer, clicking dispatch will trigger an authorized server-side denial (<code className="text-red-600">403 Forbidden</code>).
-            </div>
+            {/* Existing Incident Details, Shared Response Controls & Audit History */}
+            {cellIncident && !showCreateForm ? (
+              <div className="rounded-xs border border-slate-300 bg-slate-50 p-3.5 space-y-3">
+                <div className="flex items-center justify-between">
+                  <div className="space-y-0.5">
+                    <span className="font-mono font-bold text-slate-900 block">
+                      {cellIncident.id}
+                    </span>
+                    <span className="text-[10px] text-slate-500 block">
+                      Assignee: {cellIncident.assigneeName || localAuthority.name}
+                    </span>
+                  </div>
+                  <IncidentStatusBadge status={optimisticStatus} />
+                </div>
+
+                <p className="text-slate-700 leading-relaxed bg-white p-2.5 border border-slate-200 rounded-xs">
+                  <span className="font-semibold text-slate-900">Current Directive: </span>
+                  {cellIncident.note}
+                </p>
+
+                {cellIncident.evidenceName && (
+                  <p className="text-[11px] font-mono text-[#1F7A74]">
+                    Attachment: {cellIncident.evidenceName}
+                  </p>
+                )}
+
+                <IncidentStatusControls
+                  incidentId={cellIncident.id}
+                  districtId={cellIncident.districtId}
+                  districtName={cellIncident.districtName || districtName}
+                  currentStatus={optimisticStatus}
+                  assigneeName={localAuthority.name}
+                  currentUserOverride={currentUser}
+                  onOptimisticStatus={setOptimisticStatus}
+                  onStatusChanged={(updated) => onIncidentUpdated?.(updated as IncidentRecord)}
+                />
+
+                {/* Full Audit Trail inside Drawer */}
+                <div className="pt-2 border-t border-slate-200 space-y-1.5">
+                  <div className="flex items-center justify-between">
+                    <span className="text-[11px] font-bold uppercase tracking-wider text-slate-700">
+                      Status Audit Trail ({cellIncident.statusLogs?.length || 0})
+                    </span>
+                    <Link
+                      href={`/reports/incident/${cellIncident.id}`}
+                      onClick={onClose}
+                      className="text-[10px] font-semibold text-[#1F7A74] hover:underline"
+                    >
+                      Open Case Dossier &rarr;
+                    </Link>
+                  </div>
+                  <IncidentAuditTimeline
+                    logs={cellIncident.statusLogs}
+                    fallbackCreatedAt={cellIncident.createdAt}
+                    fallbackActor={cellIncident.assigneeName || localAuthority.name}
+                    maxHeightClass="max-h-44"
+                    compact
+                  />
+                </div>
+              </div>
+            ) : readOnly ? (
+              <div className="rounded-xs border border-amber-300 bg-amber-50 p-3 text-amber-950 space-y-1">
+                <span className="font-bold block">
+                  {currentUser.role === "observer"
+                    ? "Public Observer Mode (Read-Only)"
+                    : "Unassigned Officer Mode (Read-Only)"}
+                </span>
+                <p className="text-[11px] leading-relaxed">
+                  {currentUser.name} ({currentUser.roleLabel}) has zero incident creation or transition permissions. All dispatch actions are enforced read-only (HTTP 403).
+                </p>
+              </div>
+            ) : isCrossDistrict ? (
+              <div className="rounded-xs border border-red-300 bg-red-50 p-3 text-red-900 space-y-1">
+                <span className="font-bold block">Jurisdiction Restricted (SEC-1)</span>
+                <p className="text-[11px]">
+                  This sector belongs to <strong>{districtName}</strong>. Your active officer scope is{" "}
+                  <strong>{currentUser.districtName}</strong> only.
+                </p>
+              </div>
+            ) : (
+              /* Server Action Dispatch Form with Zod + File Upload */
+              <form
+                action={dispatchCreateAction}
+                onSubmit={handleValidateBeforeSubmit}
+                className="space-y-3 border border-slate-200 p-3.5 rounded-xs bg-white"
+              >
+                <div className="text-[11px] font-bold uppercase tracking-wider text-slate-700">
+                  Dispatch Field Inspection Incident (Server Action)
+                </div>
+
+                <input type="hidden" name="gridCellId" value={selectedCell.id} />
+                <input type="hidden" name="districtId" value={effectiveDistrictId} />
+                <input type="hidden" name="districtName" value={districtName} />
+                <input type="hidden" name="state" value={stateName} />
+                <input
+                  type="hidden"
+                  name="assigneeId"
+                  value={localAuthority.userId || currentUser.id}
+                />
+
+                <div>
+                  <label
+                    htmlFor="drawer-note"
+                    className="block text-[11px] font-semibold text-slate-700 mb-1"
+                  >
+                    Inspection Order Directives
+                  </label>
+                  <textarea
+                    id="drawer-note"
+                    name="note"
+                    rows={3}
+                    value={note}
+                    onChange={(e) => {
+                      setNote(e.target.value);
+                      if (clientNoteError) setClientNoteError(null);
+                    }}
+                    aria-invalid={Boolean(clientNoteError || formState.fieldErrors?.note)}
+                    placeholder="Enter field instructions (min 5 characters)..."
+                    className="w-full rounded-xs border border-slate-300 p-2 text-xs text-slate-900 focus:border-[#1F7A74] focus:outline-hidden"
+                  />
+                  {(clientNoteError || formState.fieldErrors?.note) && (
+                    <p role="alert" className="text-[11px] text-red-600 mt-1">
+                      {clientNoteError || formState.fieldErrors?.note}
+                    </p>
+                  )}
+                </div>
+
+                <div>
+                  <label
+                    htmlFor="drawer-evidence"
+                    className="block text-[11px] font-semibold text-slate-700 mb-1"
+                  >
+                    Optional Field Evidence Log / Photo (Max 2 MB)
+                  </label>
+                  <input
+                    id="drawer-evidence"
+                    name="evidence"
+                    type="file"
+                    accept=".csv,.txt,.json,.png,.jpg,.jpeg,.pdf"
+                    onChange={(e) => setFileName(e.target.files?.[0]?.name || null)}
+                    className="block w-full text-[11px] text-slate-600 file:mr-2 file:py-1 file:px-2.5 file:border file:border-slate-300 file:rounded-xs file:text-[11px] file:font-semibold file:bg-slate-50 hover:file:bg-slate-100"
+                  />
+                  {fileName && (
+                    <span className="text-[10px] font-mono text-[#1F7A74] mt-1 block">
+                      Selected: {fileName}
+                    </span>
+                  )}
+                  {formState.fieldErrors?.evidence && (
+                    <p role="alert" className="text-[11px] text-red-600 mt-1">
+                      {formState.fieldErrors.evidence}
+                    </p>
+                  )}
+                </div>
+
+                <button
+                  type="submit"
+                  disabled={isCreating}
+                  className="w-full rounded-xs bg-[#1F7A74] hover:bg-[#1A625D] px-4 py-2 text-xs font-semibold text-white transition-colors cursor-pointer disabled:opacity-50"
+                >
+                  {isCreating ? "Creating & Syncing Ledger..." : "Create & Dispatch Incident"}
+                </button>
+              </form>
+            )}
           </div>
 
           {/* Footer */}
-          <div className="p-4 border-t border-[var(--border-subtle)] bg-[var(--bg-primary)] flex justify-end">
+          <div className="p-3.5 border-t border-slate-200 bg-slate-50 flex justify-end">
             <button
               type="button"
               onClick={onClose}
-              className="rounded-md px-4 py-1.5 text-xs font-medium border border-[var(--border-subtle)] bg-[var(--bg-surface)] hover:bg-slate-100 dark:hover:bg-slate-800 text-[var(--text-secondary)] transition-colors cursor-pointer"
+              className="rounded-xs px-4 py-1.5 text-xs font-semibold border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 cursor-pointer"
             >
               Close Drawer
             </button>

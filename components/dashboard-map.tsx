@@ -5,7 +5,7 @@
 // Architecture reference: docs/ARCHITECTURE.md §3, §8
 // Spec reference: docs/SPEC.md FR-3, FR-4
 
-import { useEffect, useState } from "react";
+import { useEffect, useId, useState, useSyncExternalStore } from "react";
 import { MapContainer, TileLayer, GeoJSON, useMap, CircleMarker, Popup } from "react-leaflet";
 import "leaflet/dist/leaflet.css";
 import GridCellLayer, { DashboardGridCell } from "./grid-cell-layer";
@@ -64,34 +64,35 @@ function CustomMapControls() {
 interface DashboardMapProps {
   cells: DashboardGridCell[];
   selectedCellId?: string | null;
+  authorizedDistrictId?: string | null;
   onSelectCell?: (cell: DashboardGridCell) => void;
   searchTarget?: { lat: number; lng: number; displayName?: string } | null;
   className?: string;
   telemetryMode?: boolean;
   targetCellLabel?: string;
-  satellitePassCode?: string;
 }
+
+const subscribeNoop = () => () => {};
 
 export default function DashboardMap({
   cells,
   selectedCellId,
+  authorizedDistrictId = null,
   onSelectCell,
   searchTarget,
   className = "w-full h-full",
   telemetryMode = false,
   targetCellLabel = "Selected Sector",
 }: DashboardMapProps) {
-  const [isMounted, setIsMounted] = useState(false);
-  const [mapInstanceId] = useState(() => `map-sw-${Math.random().toString(36).substring(2, 9)}`);
+  // React 19 hydration-safe client mount check without setState inside useEffect
+  const isMounted = useSyncExternalStore(
+    subscribeNoop,
+    () => true,
+    () => false
+  );
+  const mapInstanceId = useId();
   const [boundaryGeoJson, setBoundaryGeoJson] = useState<GeoJsonObject | null>(null);
   const [isBoundaryDegraded, setIsBoundaryDegraded] = useState(false);
-
-  useEffect(() => {
-    setIsMounted(true);
-    return () => {
-      setIsMounted(false);
-    };
-  }, []);
 
   // Load official Survey of India boundary outline on mount
   useEffect(() => {
@@ -171,6 +172,7 @@ export default function DashboardMap({
         <GridCellLayer
           cells={cells}
           selectedCellId={selectedCellId}
+          authorizedDistrictId={authorizedDistrictId}
           onSelectCell={onSelectCell}
         />
 

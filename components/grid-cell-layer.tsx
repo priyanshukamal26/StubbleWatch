@@ -8,13 +8,14 @@
 import { useState } from "react";
 import { Polygon, Tooltip } from "react-leaflet";
 import { SEVERITY_HEX, severityToBucket } from "@/lib/severity";
+import { normalizeDistrictId } from "@/lib/demo-baseline";
 import type { PathOptions } from "leaflet";
 
 export interface DashboardGridCell {
   id: string;
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   geometry: any;
-  passTimestamp?: string;
+  syncedAt?: string;
   satellite?: string;
   detectionCount: number;
   realFireCount?: number;
@@ -26,6 +27,7 @@ export interface DashboardGridCell {
   isActive?: boolean;
   status?: string;
   district?: string;
+  districtId?: string;
   city?: string;
   state?: string;
   locationLabel?: string;
@@ -37,12 +39,14 @@ export interface DashboardGridCell {
 interface GridCellLayerProps {
   cells: DashboardGridCell[];
   selectedCellId?: string | null;
+  authorizedDistrictId?: string | null;
   onSelectCell?: (cell: DashboardGridCell) => void;
 }
 
 export default function GridCellLayer({
   cells,
   selectedCellId,
+  authorizedDistrictId,
   onSelectCell,
 }: GridCellLayerProps) {
   const [hoveredCellId, setHoveredCellId] = useState<string | null>(null);
@@ -67,10 +71,14 @@ export default function GridCellLayer({
         const isSelected = selectedCellId === cell.id;
         const isHovered = hoveredCellId === cell.id;
         const hasDetections = cell.detectionCount > 0;
+        const cellDistNorm = normalizeDistrictId(cell.districtId || cell.district);
+        const authDistNorm = authorizedDistrictId ? normalizeDistrictId(authorizedDistrictId) : null;
+        const isOwnJurisdiction = Boolean(authDistNorm && cellDistNorm === authDistNorm);
+        const isForeignRestricted = Boolean(authDistNorm && cellDistNorm !== authDistNorm);
         const bucket = cell.severityBucket ?? severityToBucket(cell.severityScore);
         const fillColor = hasDetections ? SEVERITY_HEX[bucket] : "transparent";
 
-        // Styling based on state (FRONTEND_DESIGN §4 Grid Cells)
+        // Styling based on state + visible RBAC district jurisdiction highlight
         let style: PathOptions;
 
         if (isSelected) {
@@ -82,17 +90,24 @@ export default function GridCellLayer({
           };
         } else if (isHovered) {
           style = {
-            color: "#000000",
-            weight: 1.5,
+            color: isOwnJurisdiction ? "#0F766E" : "#000000",
+            weight: 1.8,
             fillColor: hasDetections ? fillColor : "rgba(0, 0, 0, 0.1)",
             fillOpacity: hasDetections ? 0.8 : 0.1,
           };
+        } else if (isOwnJurisdiction) {
+          style = {
+            color: "#0F766E", // teal boundary outline highlights district officer jurisdiction
+            weight: 2.2,
+            fillColor: hasDetections ? fillColor : "#CCFBF1",
+            fillOpacity: hasDetections ? 0.82 : 0.18,
+          };
         } else if (hasDetections) {
           style = {
-            color: "#475569", // slate-600
-            weight: 1.2,
+            color: isForeignRestricted ? "#94A3B8" : "#475569",
+            weight: isForeignRestricted ? 0.9 : 1.2,
             fillColor,
-            fillOpacity: 0.65,
+            fillOpacity: isForeignRestricted ? 0.35 : 0.65,
           };
         } else {
           // Zero-detection cell: subtle neutral boundary, transparent fill
@@ -126,6 +141,19 @@ export default function GridCellLayer({
                 <div className="text-[10px] text-slate-600 mt-1 font-semibold">
                   {cell.locationLabel || (cell.centerLat && cell.centerLng ? `${cell.centerLat.toFixed(2)}°N, ${cell.centerLng.toFixed(2)}°E` : "")}
                 </div>
+                {authDistNorm && (
+                  <div
+                    className={`mt-1 px-1.5 py-0.5 text-[9px] font-bold uppercase border ${
+                      isOwnJurisdiction
+                        ? "bg-emerald-50 text-emerald-800 border-emerald-300"
+                        : "bg-amber-50 text-amber-800 border-amber-300"
+                    }`}
+                  >
+                    {isOwnJurisdiction
+                      ? "✓ Authorized District Jurisdiction"
+                      : "🔒 Foreign District (Read-Only)"}
+                  </div>
+                )}
                 {cell.realFireCount && cell.realFireCount > 0 ? (
                   <div className="mt-1.5 pt-1 border-t border-slate-200 space-y-0.5 text-[10px]">
                     <div className="flex justify-between">
