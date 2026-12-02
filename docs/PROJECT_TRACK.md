@@ -1,31 +1,35 @@
 # PROJECT_TRACK — StubbleWatch (living document — rewrite §A fully every session)
 
-Last updated: 2026-12-02 01:22 IST
+Last updated: 2026-12-02 16:03 IST
 
 ## A. NEXT-SESSION HANDOFF
 
-**Current state**: THOROUGH RBAC HARDENING, MULTI-STAGE WORKFLOW ENFORCEMENT, UNIFIED AUDIT HISTORY, AND 16-INCIDENT / 34-LOG EVALUATION SEED COMPLETED, SEEDED TO NEON POSTGRESQL, BUILT, AND END-TO-END VERIFIED!
-- **Enforced Multi-Tier RBAC & Security Hardening (`lib/auth.ts`, `lib/monitoring-data.ts`, `app/api/incidents/*`, `app/actions/incidents.ts`, `app/api/reports/route.ts`)**:
-  - Consolidated and differentiated all `9` `DEMO_USERS` (`central-admin` Dr. Rajesh Sharma, `regional-admin` Dr. Meera Nair, `sangrur-officer` Gurpreet Kaur, `ludhiana-officer` Harpreet Singh, `karnal-officer` Anil Kumar, `bathinda-officer` Manpreet Singh, `bulandshahr-officer` Priya Verma, `observer` Sunil Verma, `unassigned-officer` Vikram Patel).
-  - Enforced server-side `resolveAuthoritativeCellJurisdiction()` on dispatch so District Officers spoofing client `districtId` on a foreign sector receive `HTTP 403 FORBIDDEN_CROSS_DISTRICT`.
-  - Enforced `validateWorkflowTransition()` across both PostgreSQL and fallback paths: direct `Pending -> Resolved` skips return `HTTP 400 WORKFLOW_REVIEW_REQUIRED`; `Resolved -> Under Review` audit reopening is restricted strictly to `central_admin` / `admin` (`HTTP 403 FORBIDDEN_REOPEN_AUDIT` for District Officers).
-  - Unified `observer` & `unassigned-officer` read-only GET visibility while strictly enforcing `HTTP 403` on all write endpoints and Server Actions.
-  - Fixed Ludhiana grid attribution in `lib/gazetteer.ts` (`Ladhowal`, Ludhiana) so `grid-464` (`5` det, `22.86 MW`) maps accurately to `Ludhiana, Punjab` (`dist-ludhiana`) instead of `Phillaur` / `grid-66`.
-- **Visible Role Differences, Custom Response Notes & History Everywhere**:
-  - Removed cross-sector district fallback collision (`|| inc.districtId === targetDistrictId`) across `IncidentDossier`, `IncidentDrawer`, and `ReportingView`; added multi-incident sector tabs + `+ Report New Incident`.
-  - Built shared `<IncidentStatusControls />` (`components/incident-status-controls.tsx`) and `<IncidentAuditTimeline />` (`components/incident-audit-timeline.tsx`) and wired them into Dashboard `IncidentDrawer`, `/report` (`ReportingView`), `/reports` (`ReportsClient` inline queue + role-scoped **Audit & Response History Log** + status/actor filters), `/reports/[districtId]`, and `/reports/incident/[id]` (+ intercepting modal).
-  - Highlighted District Officer jurisdiction cells (`#0F766E`) on `GridCellLayer`, scoped Dashboard Card 2 Hotspots to their district (`Priority Sectors`), added explicit 3-tier role banners on `/dashboard` & `/reports`, clearly badged `@summary` (`NATIONAL ISR BASELINE`), and reset cell selection cleanly on persona switch (`TopHeader`).
-- **Rich Evaluation Demo Dataset (`lib/demo-baseline.ts` `DEMO_INCIDENT_BLUEPRINTS`, `prisma/seed.ts`, `lib/monitoring-data.ts`)**:
-  - Seeded **16 incidents** + **34 chronological `IncidentStatusLog` entries** across all 5 demo districts (`Sangrur` x3, `Ludhiana` x3, `Karnal` x3 across `grid-548` & `grid-505` incl. Central Audit Reopen on `inc-karnal-02`, `Bathinda` x2, `Bulandshahr` x2) plus 3 national hotspots (`Pathankot`, `Raipur`, `Gwalior`), verified identically across Neon PostgreSQL & fallback store.
-- **Verification**: `npx tsc --noEmit` (0 errors), `npm run lint` (0 errors, 1 pre-existing warning in `lib/gazetteer.ts`), `npm test` (`191` passed, `0` failed across all 7 suites including `63` in `tests/incident-workflow.test.ts`), `npm run demo-check` (`17/17`), `npm run seed` (`121` districts, `9` personas, `563` cells / `419` active, `7,425` detections, `16` incidents, `34` logs), `npm run build` (`24/24` pages), `npm run demo-rehearsal` (`6/6` steps), plus live HTTP RBAC/API & streamed HTML checks against `http://localhost:3000`. Note: Chrome DevTools browser automation could not attach (`DevToolsActivePort ENOENT` on host Chrome).
+**Current state**: STREAMLINED ARCHITECTURE & MULTI-INCIDENT SECTOR HISTORY UPGRADE COMPLETE, VERIFIED, AND COMMITTED!
+- **Streamlined Routes & UI (`app/`, `components/`, `proxy.ts`)**:
+  - Removed redundant `/report` route and `components/reporting-view.tsx` duplicate (`IncidentDossier` + `IncidentDrawer` on `/dashboard` now own sector inspection and onsite actions).
+  - Simplified `/reports` sub-routing by removing parallel slots (`@summary`, `@modal`), intercepting modal wrapper (`report-modal.tsx`), and redundant `/reports/[districtId]` route; retained `/reports` (with `?district=` query filtering) and permanent `/reports/incident/[id]` Case Dossier permalinks.
+  - Removed SEO boilerplate (`opengraph-image.tsx`, `sitemap.ts`, `robots.ts`), `StatusFooter`, and the navbar language switcher (`lib/i18n.ts`).
+  - Applied `Georgia, 'Times New Roman', serif` globally in `app/globals.css` (including `.leaflet-container`).
+- **Consolidated State & Write Paths (`lib/incident-types.ts`, `hooks/use-incidents.ts`, `app/providers.tsx`, `app/actions/auth.ts`, `app/api/incidents/*`)**:
+  - Removed Redux Toolkit (`@reduxjs/toolkit`, `react-redux`, `lib/store.ts`, `lib/incidents-slice.ts`) and Zustand (`zustand`, `lib/ui-store.ts`); consolidated client server-state onto TanStack React Query (`useIncidents`, `useCreateIncident`, `useUpdateIncidentStatus`) + `UserContext` + local `useState` in `app/dashboard/page.tsx`.
+  - Unified incident creation and status updates onto `/api/incidents` and `/api/incidents/[id]` (adding optional `evidenceName`/`evidenceSize` fields to `IncidentCreateSchema` and `POST /api/incidents`), isolating cookie auth actions into `app/actions/auth.ts`.
+- **Multi-Incident Sector Tracking & Govt-Grade History (`lib/incident-types.ts`, `components/incident-dossier.tsx`, `components/incident-drawer.tsx`)**:
+  - Upgraded `IncidentDossier` to render a scrollable, filterable (`All` / `Open` / `Resolved`) list of all cases on a sector instead of only `sectorIncidents[0]`, opening `IncidentDrawer` directly onto any clicked case.
+  - Replaced wrapping pill buttons in `IncidentDrawer` with a scalable Sector Cases selector + status filter + a **"Selected Case & Actions" vs "All Sector History"** toggle powered by `buildSectorHistoryFeed()`, displaying reverse-chronological events across every case on that sector with direct Case Dossier links (`/reports/incident/[id]`).
+- **Verification (after final code edits)**:
+  - `npx next typegen && npx tsc --noEmit` — 0 errors.
+  - `npm run lint` — 0 errors (1 pre-existing warning in `lib/gazetteer.ts`).
+  - `npm test` — all 7 test suites passed (including new 5-incident sector filtering & history rollup assertions in `tests/reports-and-schemas.test.ts`).
+  - `npm run demo-check` — 17 passed, 0 warnings, 0 failed.
+  - `npm run build` — exited with code 0 (`13/13` routes built cleanly).
+  - `npm run demo-rehearsal` — `6/6` live production server end-to-end steps passed on port `3011`.
 
 **Immediate action for user**:
-- Open `http://localhost:3000/dashboard` (`npm run dev` running on `http://localhost:3000`), switch through `Dr. Rajesh Sharma`, `Dr. Meera Nair`, `Harpreet Singh (Ludhiana)`, `Gurpreet Kaur (Sangrur)`, `Anil Kumar (Karnal)`, and `Vikram Patel (Unassigned)` / `Sunil Verma (Observer)` to review all visible RBAC differences and multi-stage audit histories, referencing `docs/INTERVIEW_PREP.md` §Teacher Evaluation & RBAC Verification Matrix.
-- Push updated code to GitHub/Vercel (and decide on running `next upgrade --agent=security` + filling in the 2nd contributor placeholder in `app/page.tsx`).
+- Push the latest `main` commits (and decide on running `next upgrade --agent=security` for Next.js `16.4.3`, plus configuring live Neon `DATABASE_URL` / `FIRMS_MAP_KEY` in `.env` if connecting to Postgres).
 
-**Things to inspect first**: `/login`, `/dashboard` (role switcher + Drawer + Card 2 Hotspots), `/reports` (Queue filters + Audit History Feed), `/reports/incident/inc-karnal-02` (4-step Central reopen log + Respond controls), `/reports/dist-sangrur` (as Ludhiana Officer for SEC-1 403 block), `docs/INTERVIEW_PREP.md`.
+**Things to inspect first**: `/dashboard` (multi-case `IncidentDossier` + `IncidentDrawer` *All Sector History* toggle), `/reports` (`?district=` filter + Audit Feed), `/reports/incident/inc-karnal-02`, `docs/HISTORY.md` (ADR-020).
 
-**First command**: `npm run dev` (already running on `http://localhost:3000`).
+**First command**: `npm run dev` (starts local server on `http://localhost:3000`).
 
 ## B. Phase roadmap
 
