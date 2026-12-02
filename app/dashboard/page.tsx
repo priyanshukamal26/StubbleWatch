@@ -17,7 +17,6 @@ import TopHeader from "@/components/top-header";
 import KpiMetricsRow from "@/components/kpi-metrics-row";
 import IncidentDossier from "@/components/incident-dossier";
 import IncidentDrawer from "@/components/incident-drawer";
-import ReportingView from "@/components/reporting-view";
 import StatusFooter from "@/components/status-footer";
 import SearchBar from "@/components/search-bar";
 import type { GeocodeResult } from "@/lib/geocode";
@@ -51,7 +50,7 @@ export default function DashboardPage() {
   // 1. Global Session Context (React Context API)
   const { user: currentUser, userKey: currentUserKey, isSignedOut, setUserKey } = useUser();
 
-  // Persist active demo session cookie once entered via Dashboard so /reports & /report links work seamlessly
+  // Persist active demo session cookie once entered via Dashboard so /reports links work seamlessly
   useEffect(() => {
     if (!isSignedOut && typeof document !== "undefined" && !document.cookie.includes("sw_session=")) {
       setUserKey(currentUserKey);
@@ -60,8 +59,6 @@ export default function DashboardPage() {
 
   // 2. Ephemeral UI State (Zustand)
   const {
-    activeTab,
-    setActiveTab,
     selectedCellId,
     setSelectedCellId,
     isDrawerOpen,
@@ -283,8 +280,6 @@ export default function DashboardPage() {
     <div className="min-h-screen flex flex-col bg-[#F8FAFC] text-slate-900 font-sans selection:bg-slate-900 selection:text-white">
       {/* 1. Administrative Header */}
       <TopHeader
-        activeTab={activeTab}
-        onSelectTab={setActiveTab}
         currentUser={currentUser}
         currentUserKey={currentUserKey}
         onSelectUserKey={setUserKey}
@@ -304,18 +299,7 @@ export default function DashboardPage() {
         }
       />
 
-      {activeTab === "verification" ? (
-        <main className="flex-1 flex flex-col">
-          <ReportingView
-            cells={cells}
-            selectedCell={selectedCell}
-            currentUser={currentUser}
-            onClose={() => setActiveTab("grid")}
-            onSelectCell={handleSelectCell}
-          />
-        </main>
-      ) : (
-        <main className="flex-1 flex flex-col max-w-[1600px] w-full mx-auto p-3 sm:p-4 space-y-3">
+      <main className="flex-1 flex flex-col max-w-[1600px] w-full mx-auto p-3 sm:p-4 space-y-3">
           {/* 2. Top Reconciled KPI Metrics Row */}
           <KpiMetricsRow
             activeCellCount={kpiMetrics.activeCellCount}
@@ -505,13 +489,11 @@ export default function DashboardPage() {
                 selectedCell={selectedCell}
                 cells={cells}
                 currentUser={currentUser}
-                onOpenReportView={() => setActiveTab("verification")}
                 onSelectCellById={handleSelectCellById}
               />
             </div>
           </div>
         </main>
-      )}
 
       {/* Incident Detections & Dispatch Drawer */}
       <IncidentDrawer

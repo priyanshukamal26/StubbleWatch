@@ -27,7 +27,6 @@ interface IncidentDossierProps {
   selectedCell: DashboardGridCell | null;
   cells?: DashboardGridCell[];
   currentUser: UserSession;
-  onOpenReportView: () => void;
   onSelectCellById: (cellId: string) => void;
 }
 
@@ -44,7 +43,6 @@ export default function IncidentDossier({
   selectedCell,
   cells = [],
   currentUser,
-  onOpenReportView,
   onSelectCellById,
 }: IncidentDossierProps) {
   const dispatch = useAppDispatch();
@@ -276,34 +274,25 @@ export default function IncidentDossier({
         <div className="space-y-2 pt-1 font-sans">
           <button
             type="button"
-            onClick={onOpenReportView}
+            onClick={() => setDrawerOpen(true)}
             className="w-full bg-slate-900 hover:bg-black text-white text-xs py-2.5 px-4 font-semibold rounded-xs flex items-center justify-center gap-2 cursor-pointer transition-colors shadow-2xs"
           >
-            <span>Review &amp; Track Incident Workflow</span>
+            <span>Inspect Detections, History &amp; Respond</span>
             <span>&rarr;</span>
           </button>
 
-          <div className="grid grid-cols-2 gap-2">
-            <button
-              type="button"
-              disabled={dispatching}
-              onClick={handleQuickDispatch}
-              className={`p-2 border rounded-xs text-xs font-medium transition-colors cursor-pointer text-center ${
-                canAct
-                  ? "border-slate-300 hover:border-black text-slate-900 bg-white"
-                  : "border-slate-200 text-slate-400 bg-slate-50"
-              }`}
-            >
-              {dispatching ? "Dispatching..." : "Dispatch Squad"}
-            </button>
-            <button
-              type="button"
-              onClick={() => setDrawerOpen(true)}
-              className="p-2 border border-[#1F7A74] hover:bg-[#EEF9F8] text-[#1F7A74] bg-white rounded-xs text-xs font-semibold transition-colors cursor-pointer text-center"
-            >
-              Detections &amp; Form
-            </button>
-          </div>
+          <button
+            type="button"
+            disabled={dispatching}
+            onClick={handleQuickDispatch}
+            className={`w-full p-2 border rounded-xs text-xs font-medium transition-colors cursor-pointer text-center ${
+              canAct
+                ? "border-slate-300 hover:border-black text-slate-900 bg-white"
+                : "border-slate-200 text-slate-400 bg-slate-50"
+            }`}
+          >
+            {dispatching ? "Dispatching..." : "Quick Dispatch Field Squad"}
+          </button>
 
           <Link
             href={

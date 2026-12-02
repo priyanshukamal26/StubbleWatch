@@ -229,9 +229,6 @@ export default function LandingPage() {
                 <Link href="/reports" className="hover:text-slate-900 transition-colors">
                   District Reports
                 </Link>
-                <Link href="/report" className="hover:text-slate-900 transition-colors">
-                  Verification View
-                </Link>
                 <Link href="/login" className="hover:text-slate-900 transition-colors">
                   Sign In
                 </Link>

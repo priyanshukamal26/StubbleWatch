@@ -15,8 +15,6 @@ import { useDashboardUiStore } from "@/lib/ui-store";
 import { useFirmsSync } from "@/hooks/use-firms-sync";
 
 interface TopHeaderProps {
-  activeTab?: "grid" | "verification" | "queue";
-  onSelectTab?: (tab: "grid" | "verification" | "queue") => void;
   currentUser?: UserSession;
   currentUserKey?: string;
   onSelectUserKey?: (key: string) => void;
@@ -25,8 +23,6 @@ interface TopHeaderProps {
 }
 
 export default function TopHeader({
-  activeTab = "grid",
-  onSelectTab,
   currentUser: propUser,
   currentUserKey: propUserKey,
   onSelectUserKey,
@@ -54,8 +50,7 @@ export default function TopHeader({
     }
   };
 
-  // Zustand UI state (tab & selection reset)
-  const setActiveTab = useDashboardUiStore((s) => s.setActiveTab);
+  // Zustand UI state (selection reset)
   const setSelectedCellId = useDashboardUiStore((s) => s.setSelectedCellId);
   const setDistrictFilter = useDashboardUiStore((s) => s.setDistrictFilter);
 
@@ -115,40 +110,18 @@ export default function TopHeader({
           </div>
         </div>
 
-        {/* Center: Clean Navigation Tabs + District Reports Link */}
+        {/* Center: Clean Navigation Links */}
         <nav className="flex items-center gap-1 sm:gap-1.5 text-[11px] font-semibold tracking-wide uppercase">
-          {onSelectTab ? (
-            <>
-              <button
-                type="button"
-                onClick={() => onSelectTab("grid")}
-                className={`py-1.5 px-3 transition-colors cursor-pointer rounded-xs ${activeTab === "grid" && !isReportsRoute
-                    ? "bg-slate-900 text-white font-bold"
-                    : "text-slate-600 hover:text-black hover:bg-slate-100"
-                  }`}
-              >
-                Satellite Map
-              </button>
-              <button
-                type="button"
-                onClick={() => onSelectTab("verification")}
-                className={`py-1.5 px-3 transition-colors cursor-pointer rounded-xs ${activeTab === "verification" && !isReportsRoute
-                    ? "bg-slate-900 text-white font-bold"
-                    : "text-slate-600 hover:text-black hover:bg-slate-100"
-                  }`}
-              >
-                Incident Workflow
-              </button>
-            </>
-          ) : (
-            <Link
-              href="/dashboard"
-              onClick={() => setActiveTab("grid")}
-              className="py-1.5 px-3 text-slate-600 hover:text-black hover:bg-slate-100 rounded-xs transition-colors"
-            >
-              Satellite Map
-            </Link>
-          )}
+          <Link
+            href="/dashboard"
+            className={`py-1.5 px-3 transition-colors rounded-xs ${
+              !isReportsRoute
+                ? "bg-slate-900 text-white font-bold"
+                : "text-slate-600 hover:text-black hover:bg-slate-100"
+            }`}
+          >
+            Satellite Map
+          </Link>
 
           <Link
             href="/reports"

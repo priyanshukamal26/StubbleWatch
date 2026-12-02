@@ -5,7 +5,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { DEMO_USERS } from "@/lib/auth";
 
-const PROTECTED_PATHS = ["/reports", "/report"];
+const PROTECTED_PATHS = ["/reports"];
 
 export function proxy(request: NextRequest) {
   const { pathname, search } = request.nextUrl;
@@ -68,5 +68,5 @@ export function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/dashboard/:path*", "/report/:path*", "/reports/:path*"],
+  matcher: ["/dashboard/:path*", "/reports/:path*"],
 };
