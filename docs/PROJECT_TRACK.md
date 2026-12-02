@@ -1,28 +1,24 @@
 # PROJECT_TRACK — StubbleWatch (living document — rewrite §A fully every session)
 
-Last updated: 2026-12-02 16:03 IST
+Last updated: 2026-12-02 20:18 IST
 
 ## A. NEXT-SESSION HANDOFF
 
-**Current state**: STREAMLINED ARCHITECTURE & MULTI-INCIDENT SECTOR HISTORY UPGRADE COMPLETE, VERIFIED, AND COMMITTED!
-- **Streamlined Routes & UI (`app/`, `components/`, `proxy.ts`)**:
-  - Removed redundant `/report` route and `components/reporting-view.tsx` duplicate (`IncidentDossier` + `IncidentDrawer` on `/dashboard` now own sector inspection and onsite actions).
-  - Simplified `/reports` sub-routing by removing parallel slots (`@summary`, `@modal`), intercepting modal wrapper (`report-modal.tsx`), and redundant `/reports/[districtId]` route; retained `/reports` (with `?district=` query filtering) and permanent `/reports/incident/[id]` Case Dossier permalinks.
-  - Removed SEO boilerplate (`opengraph-image.tsx`, `sitemap.ts`, `robots.ts`), `StatusFooter`, and the navbar language switcher (`lib/i18n.ts`).
-  - Applied `Georgia, 'Times New Roman', serif` globally in `app/globals.css` (including `.leaflet-container`).
-- **Consolidated State & Write Paths (`lib/incident-types.ts`, `hooks/use-incidents.ts`, `app/providers.tsx`, `app/actions/auth.ts`, `app/api/incidents/*`)**:
-  - Removed Redux Toolkit (`@reduxjs/toolkit`, `react-redux`, `lib/store.ts`, `lib/incidents-slice.ts`) and Zustand (`zustand`, `lib/ui-store.ts`); consolidated client server-state onto TanStack React Query (`useIncidents`, `useCreateIncident`, `useUpdateIncidentStatus`) + `UserContext` + local `useState` in `app/dashboard/page.tsx`.
-  - Unified incident creation and status updates onto `/api/incidents` and `/api/incidents/[id]` (adding optional `evidenceName`/`evidenceSize` fields to `IncidentCreateSchema` and `POST /api/incidents`), isolating cookie auth actions into `app/actions/auth.ts`.
-- **Multi-Incident Sector Tracking & Govt-Grade History (`lib/incident-types.ts`, `components/incident-dossier.tsx`, `components/incident-drawer.tsx`)**:
-  - Upgraded `IncidentDossier` to render a scrollable, filterable (`All` / `Open` / `Resolved`) list of all cases on a sector instead of only `sectorIncidents[0]`, opening `IncidentDrawer` directly onto any clicked case.
-  - Replaced wrapping pill buttons in `IncidentDrawer` with a scalable Sector Cases selector + status filter + a **"Selected Case & Actions" vs "All Sector History"** toggle powered by `buildSectorHistoryFeed()`, displaying reverse-chronological events across every case on that sector with direct Case Dossier links (`/reports/incident/[id]`).
+**Current state**: DASHBOARD, NAVBAR & REPORTS UI CLEANUP COMPLETE AND VERIFIED!
+- **Navbar Location Removal (`components/top-header.tsx`, `components/reports-shell.tsx`, `app/dashboard/page.tsx`)**:
+  - Removed the `Location: ...` readout to the right of the `STUBBLEWATCH GOV.IN` badge in `TopHeader` and cleaned up unused `locationLabel`/`coordsLabel` props across `TopHeader`, `ReportsShell`, and `DashboardPage`.
+- **Map Header, Search Row, KPI Card & Data Badge Cleanup (`app/dashboard/page.tsx`, `components/kpi-metrics-row.tsx`, `components/reports-client.tsx`)**:
+  - Replaced `"Matches District & Central Reports 100%"` under Observed Detections with `"Total fires detected"` in `KpiMetricsRow` and removed the unused `reconciled` prop across `KpiMetricsRow`, `DashboardPage`, and `ReportsClient`.
+  - Simplified the `/reports` header in `ReportsClient` to show only the vertically centered `District & Central Command Reports` heading (removing `100% DB Reconciled`, `Store: ...`, and the subtitle).
+  - Removed the redundant `View Reconciled Report (...) →` `<Link>` button beside the search bar (and unused `next/link` import) since `Reports` in `TopHeader` already links to `/reports`.
+  - Removed the dynamic location subtitle (`Garra River Plains • Shahjahanpur District • Uttar Pradesh` / `selectedCell?.subLabel`) from above the map while retaining `Interactive Satellite Hotspot Map • All India Sovereign Grid`.
+  - Replaced `VIIRS + MODIS Unified` + `{cells.length} Sectors • {gridQuery.data?.source}` with a single `VIIRS + MODIS Unified Data` badge.
+- **RBAC Banner Removal (`app/dashboard/page.tsx`, `components/reports-client.tsx`)**:
+  - Removed the `CENTRAL COMMAND` / `All-India oversight active` / `ADMIN ALL-INDIA ACCESS` RBAC status banner from both `/dashboard` and `/reports`.
 - **Verification (after final code edits)**:
-  - `npx next typegen && npx tsc --noEmit` — 0 errors.
+  - `npx next typegen` & `npx tsc --noEmit` — 0 errors.
   - `npm run lint` — 0 errors (1 pre-existing warning in `lib/gazetteer.ts`).
-  - `npm test` — all 7 test suites passed (including new 5-incident sector filtering & history rollup assertions in `tests/reports-and-schemas.test.ts`).
-  - `npm run demo-check` — 17 passed, 0 warnings, 0 failed.
-  - `npm run build` — exited with code 0 (`13/13` routes built cleanly).
-  - `npm run demo-rehearsal` — `6/6` live production server end-to-end steps passed on port `3011`.
+  - `npm test` — all 7 test suites passed.
 
 **Immediate action for user**:
 - Push the latest `main` commits (and decide on running `next upgrade --agent=security` for Next.js `16.4.3`, plus configuring live Neon `DATABASE_URL` / `FIRMS_MAP_KEY` in `.env` if connecting to Postgres).
