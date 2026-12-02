@@ -3,10 +3,10 @@
 // across Dashboard Drawer, Verification Workbench, Reports Queue, and Incident Detail views.
 
 import { resolveActorRoleLabel } from "@/lib/auth";
-import type { ReduxIncidentStatusLog } from "@/lib/incidents-slice";
+import type { IncidentStatusLog } from "@/lib/incident-types";
 
 interface IncidentAuditTimelineProps {
-  logs?: ReduxIncidentStatusLog[] | null;
+  logs?: IncidentStatusLog[] | null;
   fallbackCreatedAt?: string;
   fallbackActor?: string | null;
   maxHeightClass?: string;

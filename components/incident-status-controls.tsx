@@ -17,12 +17,8 @@ import {
 } from "@/lib/auth";
 import { IncidentStatusUpdateSchema } from "@/lib/schemas";
 import { useUser } from "@/lib/user-context";
-import { useAppDispatch } from "@/lib/store";
-import {
-  updateIncidentStatusThunk,
-  type ReduxIncidentItem,
-} from "@/lib/incidents-slice";
-import { useIncidents } from "@/hooks/use-incidents";
+import type { IncidentItem } from "@/lib/incident-types";
+import { useUpdateIncidentStatus } from "@/hooks/use-incidents";
 
 interface IncidentStatusControlsProps {
   incidentId: string;
@@ -32,7 +28,7 @@ interface IncidentStatusControlsProps {
   assigneeName?: string | null;
   currentUserOverride?: UserSession;
   refreshOnSuccess?: boolean;
-  onStatusChanged?: (updated: ReduxIncidentItem) => void;
+  onStatusChanged?: (updated: IncidentItem) => void;
   onOptimisticStatus?: (nextStatus: IncidentWorkflowStatus) => void;
 }
 
@@ -54,10 +50,9 @@ export default function IncidentStatusControls({
   onOptimisticStatus,
 }: IncidentStatusControlsProps) {
   const router = useRouter();
-  const dispatch = useAppDispatch();
   const { user: contextUser } = useUser();
   const currentUser = currentUserOverride || contextUser;
-  const { invalidateIncidents } = useIncidents(currentUser.id);
+  const updateMutation = useUpdateIncidentStatus();
 
   const [responseNote, setResponseNote] = useState("");
   const [submitting, setSubmitting] = useState(false);
@@ -122,18 +117,15 @@ export default function IncidentStatusControls({
     }
 
     try {
-      const updated = await dispatch(
-        updateIncidentStatusThunk({
-          userId: currentUser.id,
-          incidentId,
-          status: parsed.data.status,
-          note: parsed.data.note,
-          assigneeName: parsed.data.assigneeName,
-        })
-      ).unwrap();
+      const updated = await updateMutation.mutateAsync({
+        userId: currentUser.id,
+        incidentId,
+        status: parsed.data.status,
+        note: parsed.data.note,
+        assigneeName: parsed.data.assigneeName,
+      });
 
       setResponseNote("");
-      invalidateIncidents();
       setFeedback({
         text: `${incidentId} moved ${currentStatus} -> ${updated.status} and recorded in audit trail.`,
         isError: false,

@@ -2,13 +2,10 @@
 
 // Unified Client Providers Shell:
 // 1. TanStack React Query (Server State & Caching)
-// 2. Redux Toolkit Store (Shared Incident Workflow Queue)
-// 3. React Context API (UserProvider / Session & RBAC)
+// 2. React Context API (UserProvider / Session & RBAC)
 
 import { useState, type ReactNode } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { Provider as ReduxProvider } from "react-redux";
-import { makeStore, type AppStore } from "@/lib/store";
 import { UserProvider } from "@/lib/user-context";
 
 export default function Providers({ children }: { children: ReactNode }) {
@@ -26,13 +23,9 @@ export default function Providers({ children }: { children: ReactNode }) {
       })
   );
 
-  const [store] = useState<AppStore>(() => makeStore());
-
   return (
     <QueryClientProvider client={queryClient}>
-      <ReduxProvider store={store}>
-        <UserProvider>{children}</UserProvider>
-      </ReduxProvider>
+      <UserProvider>{children}</UserProvider>
     </QueryClientProvider>
   );
 }

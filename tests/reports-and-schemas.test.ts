@@ -1,4 +1,4 @@
-// Automated Unit & Integration Tests for Unified Reporting Reconciliation, Zod Schemas & Redux Slice
+// Automated Unit & Integration Tests for Unified Reporting Reconciliation, Zod Schemas & Incident Helpers
 // Run: npx tsx tests/reports-and-schemas.test.ts
 
 import assert from "node:assert";
@@ -14,13 +14,11 @@ import {
   EvidenceFileSchema,
   extractFieldErrors,
 } from "../lib/schemas";
-import incidentsReducer, {
-  setIncidents,
-  upsertIncidentLocal,
-  selectIncidentCountsByStatus,
-  makeSelectIncidentsForDistrict,
-  type ReduxIncidentItem,
-} from "../lib/incidents-slice";
+import {
+  computeIncidentStatusCounts,
+  filterIncidentsByDistrict,
+  type IncidentItem,
+} from "../lib/incident-types";
 
 let passed = 0;
 let failed = 0;
@@ -187,18 +185,17 @@ test("EvidenceFileSchema enforces 2 MB attachment cap", () => {
   );
 });
 
-console.log("\n=== Redux Toolkit Slice & Selector Tests ===");
+console.log("\n=== Incident Helpers & District Filter Tests ===");
 
-test("incidentsSlice & selectors compute accurate workflow counts per district", () => {
-  const initial = incidentsReducer(undefined, { type: "init" });
-  const items: ReduxIncidentItem[] = [
+test("computeIncidentStatusCounts & filterIncidentsByDistrict compute accurate workflow counts", () => {
+  const items: IncidentItem[] = [
     {
       id: "i-1",
       gridCellId: "g-1",
       detectionId: null,
       assigneeId: "u-1",
       districtId: "dist-sangrur",
-      status: "Pending",
+      status: "Under Review",
       note: "Check",
       createdAt: "2026-10-31T08:00:00Z",
       updatedAt: "2026-10-31T08:00:00Z",
@@ -215,19 +212,14 @@ test("incidentsSlice & selectors compute accurate workflow counts per district",
       updatedAt: "2026-10-31T08:00:00Z",
     },
   ];
-  const populated = incidentsReducer(initial, setIncidents({ items, source: "test" }));
-  const updated = incidentsReducer(
-    populated,
-    upsertIncidentLocal({ ...items[0], status: "Under Review" })
-  );
 
-  const counts = selectIncidentCountsByStatus({ incidents: updated });
+  const counts = computeIncidentStatusCounts(items);
   assert.strictEqual(counts.total, 2);
   assert.strictEqual(counts.underReview, 1);
   assert.strictEqual(counts.resolved, 1);
 
-  const selectSangrur = makeSelectIncidentsForDistrict("dist-sangrur");
-  assert.strictEqual(selectSangrur({ incidents: updated }).length, 1);
+  assert.strictEqual(filterIncidentsByDistrict(items, "dist-sangrur").length, 1);
+  assert.strictEqual(filterIncidentsByDistrict(items, "all").length, 2);
 });
 
 console.log(`\n${"=".repeat(50)}`);

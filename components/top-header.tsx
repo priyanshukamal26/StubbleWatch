@@ -11,7 +11,6 @@ import { useQueryClient } from "@tanstack/react-query";
 import { RefreshCw, BarChart3, LogOut } from "lucide-react";
 import { DEMO_USERS, canModifyIncidents, isReadOnlyUser, type UserSession } from "@/lib/auth";
 import { useUser } from "@/lib/user-context";
-import { useDashboardUiStore } from "@/lib/ui-store";
 import { useFirmsSync } from "@/hooks/use-firms-sync";
 
 interface TopHeaderProps {
@@ -41,18 +40,12 @@ export default function TopHeader({
   const selectUserKey = onSelectUserKey || userCtx.setUserKey;
 
   const handleSelectPersona = (key: string) => {
-    setSelectedCellId(null);
-    setDistrictFilter("all");
     selectUserKey(key);
     queryClient.invalidateQueries();
     if (pathname?.startsWith("/reports")) {
       router.refresh();
     }
   };
-
-  // Zustand UI state (selection reset)
-  const setSelectedCellId = useDashboardUiStore((s) => s.setSelectedCellId);
-  const setDistrictFilter = useDashboardUiStore((s) => s.setDistrictFilter);
 
   // React Query mutation for Manual NASA FIRMS Sync
   const syncMutation = useFirmsSync(currentUser.id);

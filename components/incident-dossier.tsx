@@ -1,8 +1,7 @@
 "use client";
 
 // Incident Dossier & Priority Queue Component
-// Connects directly to Redux Toolkit (dispatching real incidents), Zustand UI drawer toggle,
-// React Query report/incidents invalidation, and /reports links.
+// Connects directly to React Query (incidents & dispatch mutations) and /reports links.
 
 import { useState, useMemo } from "react";
 import Link from "next/link";
@@ -17,10 +16,7 @@ import {
   getLocalDistrictAuthority,
 } from "@/lib/auth";
 import { normalizeDistrictId } from "@/lib/demo-baseline";
-import { useAppDispatch, useAppSelector } from "@/lib/store";
-import { createIncidentThunk, selectAllIncidents } from "@/lib/incidents-slice";
-import { useIncidents } from "@/hooks/use-incidents";
-import { useDashboardUiStore } from "@/lib/ui-store";
+import { useCreateIncident, useIncidents } from "@/hooks/use-incidents";
 import IncidentStatusBadge from "./incident-status-badge";
 
 interface IncidentDossierProps {
@@ -28,6 +24,7 @@ interface IncidentDossierProps {
   cells?: DashboardGridCell[];
   currentUser: UserSession;
   onSelectCellById: (cellId: string) => void;
+  onOpenDrawer: () => void;
 }
 
 interface PrioritySector {
@@ -44,11 +41,14 @@ export default function IncidentDossier({
   cells = [],
   currentUser,
   onSelectCellById,
+  onOpenDrawer,
 }: IncidentDossierProps) {
-  const dispatch = useAppDispatch();
-  const reduxIncidents = useAppSelector(selectAllIncidents);
-  const { invalidateIncidents } = useIncidents(currentUser.id);
-  const setDrawerOpen = useDashboardUiStore((s) => s.setDrawerOpen);
+  const incidentsQuery = useIncidents(currentUser.id);
+  const createIncidentMutation = useCreateIncident();
+  const allIncidents = useMemo(
+    () => incidentsQuery.data?.incidents || [],
+    [incidentsQuery.data?.incidents]
+  );
 
   const [actionNotice, setActionNotice] = useState<{ text: string; isError: boolean } | null>(null);
   const [dispatching, setDispatching] = useState(false);
@@ -71,7 +71,7 @@ export default function IncidentDossier({
 
   // Strictly match incidents belonging to THIS sector (fixes cross-sector district fallback collision)
   const sectorIncidents = useMemo(() => {
-    const matches = reduxIncidents.filter(
+    const matches = allIncidents.filter(
       (i) => i.gridCellId.toLowerCase() === cellId.toLowerCase()
     );
     const rank = { Pending: 0, "Under Review": 1, Resolved: 2 } as const;
@@ -80,7 +80,7 @@ export default function IncidentDossier({
       if (rDiff !== 0) return rDiff;
       return new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime();
     });
-  }, [reduxIncidents, cellId]);
+  }, [allIncidents, cellId]);
 
   const existingIncident = sectorIncidents[0];
   const latestAuditLog = existingIncident?.statusLogs?.[0] || null;
@@ -134,19 +134,16 @@ export default function IncidentDossier({
     setDispatching(true);
     setActionNotice(null);
     try {
-      const created = await dispatch(
-        createIncidentThunk({
-          userId: currentUser.id,
-          gridCellId: cellId,
-          districtId: targetDistrictId,
-          districtName,
-          state: stateName,
-          assigneeId: localAuthority.userId || currentUser.id,
-          note: `Rapid patrol dispatched to ${cityName}, ${districtName} (${fireCount} detections, ${frp.toFixed(1)} MW peak FRP).`,
-        })
-      ).unwrap();
+      const created = await createIncidentMutation.mutateAsync({
+        userId: currentUser.id,
+        gridCellId: cellId,
+        districtId: targetDistrictId,
+        districtName,
+        state: stateName,
+        assigneeId: localAuthority.userId || currentUser.id,
+        note: `Rapid patrol dispatched to ${cityName}, ${districtName} (${fireCount} detections, ${frp.toFixed(1)} MW peak FRP).`,
+      });
 
-      invalidateIncidents();
       setActionNotice({
         text: `Incident ${created.id} created & assigned to ${localAuthority.name}.`,
         isError: false,
@@ -274,7 +271,7 @@ export default function IncidentDossier({
         <div className="space-y-2 pt-1 font-sans">
           <button
             type="button"
-            onClick={() => setDrawerOpen(true)}
+            onClick={onOpenDrawer}
             className="w-full bg-slate-900 hover:bg-black text-white text-xs py-2.5 px-4 font-semibold rounded-xs flex items-center justify-center gap-2 cursor-pointer transition-colors shadow-2xs"
           >
             <span>Inspect Detections, History &amp; Respond</span>

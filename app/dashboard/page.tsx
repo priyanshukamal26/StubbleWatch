@@ -1,17 +1,14 @@
 "use client";
 
 // StubbleWatch National Satellite Stubble Burning Monitoring & Administrative Dashboard
-// SYLLABUS DEMONSTRATION:
 // - Code Splitting: dynamic() import for Leaflet map (ssr: false)
 // - Context API (useUser): Role & District RBAC without prop drilling
 // - React Query + Custom Hooks (useGridData, useIncidents, useReports)
-// - Zustand (useDashboardUiStore): lightweight UI selection & drawer state
-// - Redux Toolkit (selectIncidentCountsByStatus): synchronized workflow counts
 // - Performance Hooks: explicit useCallback + useMemo derived state
 
 import dynamic from "next/dynamic";
 import Link from "next/link";
-import { useEffect, useMemo, useCallback } from "react";
+import { useState, useEffect, useMemo, useCallback } from "react";
 import type { DashboardGridCell } from "@/components/grid-cell-layer";
 import TopHeader from "@/components/top-header";
 import KpiMetricsRow from "@/components/kpi-metrics-row";
@@ -23,13 +20,11 @@ import type { GeocodeResult } from "@/lib/geocode";
 import { isCentralAdmin, isDistrictScopedOfficer, isReadOnlyUser } from "@/lib/auth";
 import { normalizeDistrictId } from "@/lib/demo-baseline";
 import { isWithinIndiaGrid } from "@/lib/gazetteer";
+import { computeIncidentStatusCounts } from "@/lib/incident-types";
 import { useUser } from "@/lib/user-context";
-import { useDashboardUiStore } from "@/lib/ui-store";
 import { useGridData } from "@/hooks/use-grid-data";
 import { useIncidents } from "@/hooks/use-incidents";
 import { useReports } from "@/hooks/use-reports";
-import { useAppSelector } from "@/lib/store";
-import { selectIncidentCountsByStatus } from "@/lib/incidents-slice";
 
 const DashboardMap = dynamic(() => import("@/components/dashboard-map"), {
   ssr: false,
@@ -57,28 +52,41 @@ export default function DashboardPage() {
     }
   }, [isSignedOut, currentUserKey, setUserKey]);
 
-  // 2. Ephemeral UI State (Zustand)
-  const {
-    selectedCellId,
-    setSelectedCellId,
-    isDrawerOpen,
-    setDrawerOpen,
-    searchTarget,
-    setSearchTarget,
-    searchNotice,
-    setSearchNotice,
-    districtFilter,
-    setDistrictFilter,
-  } = useDashboardUiStore();
+  // 2. Local Dashboard UI State
+  const [selectedCellId, setSelectedCellId] = useState<string | null>(null);
+  const [isDrawerOpen, setDrawerOpen] = useState(false);
+  const [searchTarget, setSearchTarget] = useState<{
+    lat: number;
+    lng: number;
+    displayName?: string;
+  } | null>(null);
+  const [searchNotice, setSearchNotice] = useState<{
+    message: string;
+    isError: boolean;
+  } | null>(null);
+  const [districtFilter, setDistrictFilter] = useState<string>("all");
+
+  const handleSelectUserKey = useCallback(
+    (key: string) => {
+      setSelectedCellId(null);
+      setDistrictFilter("all");
+      setUserKey(key);
+    },
+    [setUserKey]
+  );
 
   // 3. Server State via Custom Hooks & React Query
   const gridQuery = useGridData();
-  const { invalidateIncidents } = useIncidents(currentUser.id);
+  const incidentsQuery = useIncidents(currentUser.id);
+  const { invalidateIncidents } = incidentsQuery;
   const reportsQuery = useReports(
     currentUser.id,
     isCentralAdmin(currentUser) ? districtFilter : currentUser.districtId
   );
-  const reduxIncidentCounts = useAppSelector(selectIncidentCountsByStatus);
+  const incidentCounts = useMemo(
+    () => computeIncidentStatusCounts(incidentsQuery.data?.incidents || []),
+    [incidentsQuery.data?.incidents]
+  );
 
   const cells = useMemo(() => gridQuery.data?.cells || [], [gridQuery.data]);
 
@@ -271,10 +279,10 @@ export default function DashboardPage() {
         !isAdminOrObs && currentUser.districtName
           ? `${currentUser.districtName} District`
           : "VIIRS + MODIS Unified",
-      incidentsSummary: reduxIncidentCounts.total > 0 ? reduxIncidentCounts : undefined,
+      incidentsSummary: incidentCounts.total > 0 ? incidentCounts : undefined,
       reconciled: true,
     };
-  }, [reportsQuery.data, currentUser, districtFilter, cells, selectedCell, reduxIncidentCounts]);
+  }, [reportsQuery.data, currentUser, districtFilter, cells, selectedCell, incidentCounts]);
 
   return (
     <div className="min-h-screen flex flex-col bg-[#F8FAFC] text-slate-900 font-sans selection:bg-slate-900 selection:text-white">
@@ -282,7 +290,7 @@ export default function DashboardPage() {
       <TopHeader
         currentUser={currentUser}
         currentUserKey={currentUserKey}
-        onSelectUserKey={setUserKey}
+        onSelectUserKey={handleSelectUserKey}
         locationLabel={
           selectedCell
             ? `${
@@ -490,6 +498,7 @@ export default function DashboardPage() {
                 cells={cells}
                 currentUser={currentUser}
                 onSelectCellById={handleSelectCellById}
+                onOpenDrawer={() => setDrawerOpen(true)}
               />
             </div>
           </div>

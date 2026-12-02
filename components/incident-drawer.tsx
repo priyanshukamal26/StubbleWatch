@@ -19,8 +19,6 @@ import { IncidentCreateSchema } from "@/lib/schemas";
 import { createIncidentAction, type ActionState } from "@/app/actions/incidents";
 import { useCellDetections } from "@/hooks/use-grid-data";
 import { useIncidents } from "@/hooks/use-incidents";
-import { useAppSelector } from "@/lib/store";
-import { selectAllIncidents } from "@/lib/incidents-slice";
 import IncidentStatusBadge from "./incident-status-badge";
 import IncidentStatusControls from "./incident-status-controls";
 import IncidentAuditTimeline from "./incident-audit-timeline";
@@ -43,8 +41,12 @@ export default function IncidentDrawer({
   currentUser,
   onIncidentUpdated,
 }: IncidentDrawerProps) {
-  const reduxIncidents = useAppSelector(selectAllIncidents);
-  const { invalidateIncidents } = useIncidents(currentUser.id);
+  const incidentsQuery = useIncidents(currentUser.id);
+  const { invalidateIncidents } = incidentsQuery;
+  const allIncidents = useMemo(
+    () => incidentsQuery.data?.incidents || [],
+    [incidentsQuery.data?.incidents]
+  );
   const detectionsQuery = useCellDetections(isOpen ? selectedCell?.id : null);
 
   const [note, setNote] = useState("");
@@ -89,7 +91,7 @@ export default function IncidentDrawer({
   // Strict gridCellId matching (zero cross-sector district fallback collision)
   const sectorIncidents = useMemo(() => {
     if (!selectedCell) return [];
-    const matches = reduxIncidents.filter(
+    const matches = allIncidents.filter(
       (inc) => inc.gridCellId.toLowerCase() === selectedCell.id.toLowerCase()
     );
     const rank = { Pending: 0, "Under Review": 1, Resolved: 2 } as const;
@@ -98,7 +100,7 @@ export default function IncidentDrawer({
       if (rDiff !== 0) return rDiff;
       return new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime();
     });
-  }, [reduxIncidents, selectedCell]);
+  }, [allIncidents, selectedCell]);
 
   const cellIncident = useMemo(() => {
     if (sectorIncidents.length === 0) return undefined;

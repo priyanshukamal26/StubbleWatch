@@ -20,16 +20,14 @@ import {
 import { normalizeDistrictId } from "@/lib/demo-baseline";
 import { useUser } from "@/lib/user-context";
 import { useReports } from "@/hooks/use-reports";
-import { useIncidents } from "@/hooks/use-incidents";
-import { useAppDispatch } from "@/lib/store";
-import { updateIncidentStatusThunk } from "@/lib/incidents-slice";
+import { useUpdateIncidentStatus } from "@/hooks/use-incidents";
 import KpiMetricsRow from "./kpi-metrics-row";
 import IncidentStatusBadge from "./incident-status-badge";
 import IncidentAuditTimeline from "./incident-audit-timeline";
 
 export default function ReportsClient() {
   const { user: currentUser } = useUser();
-  const dispatch = useAppDispatch();
+  const updateStatusMutation = useUpdateIncidentStatus();
   const searchParams = useSearchParams();
   const initialDistrictParam = searchParams.get("district") || "all";
 
@@ -52,7 +50,6 @@ export default function ReportsClient() {
     currentUser.id,
     isAdminOrObs ? effectiveFilter : currentUser.districtId
   );
-  const { invalidateIncidents } = useIncidents(currentUser.id);
 
   const data = reportsQuery.data;
 
@@ -142,16 +139,13 @@ export default function ReportsClient() {
     setUpdatingId(incidentId);
     setFeedback(null);
     try {
-      const updated = await dispatch(
-        updateIncidentStatusThunk({
-          userId: currentUser.id,
-          incidentId,
-          status: nextStatus,
-          note: effectiveNote,
-        })
-      ).unwrap();
+      const updated = await updateStatusMutation.mutateAsync({
+        userId: currentUser.id,
+        incidentId,
+        status: nextStatus,
+        note: effectiveNote,
+      });
       setQuickResponseNotes((prev) => ({ ...prev, [incidentId]: "" }));
-      invalidateIncidents();
       setFeedback({
         text: `Case ${updated.id} transitioned ${currentStatus} -> '${updated.status}'. Audit trail & totals reconciled.`,
         isError: false,
