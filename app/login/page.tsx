@@ -10,7 +10,7 @@ import { useSearchParams, useRouter } from "next/navigation";
 import { useQueryClient } from "@tanstack/react-query";
 import { DEMO_USERS } from "@/lib/auth";
 import { useUser } from "@/lib/user-context";
-import { signInAction, type ActionState } from "@/app/actions/incidents";
+import { signInAction, type ActionState } from "@/app/actions/auth";
 import { LoginSchema, extractFieldErrors } from "@/lib/schemas";
 
 const INITIAL_STATE: ActionState = { status: "idle" };

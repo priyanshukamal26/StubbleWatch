@@ -32,6 +32,14 @@ export const IncidentCreateSchema = z.object({
     .trim()
     .min(5, "Inspection note must be at least 5 characters.")
     .max(500, "Inspection note must not exceed 500 characters."),
+  evidenceName: z.string().trim().max(255).optional().nullable(),
+  evidenceSize: z
+    .number()
+    .int()
+    .nonnegative()
+    .max(2 * 1024 * 1024, "Field evidence attachment must be 2 MB or smaller.")
+    .optional()
+    .nullable(),
 });
 
 export const IncidentStatusUpdateSchema = z.object({

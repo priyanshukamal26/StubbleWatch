@@ -146,6 +146,8 @@ export async function POST(request: NextRequest) {
       state: cellMeta?.state || parsed.data.state,
       assigneeId: parsed.data.assigneeId,
       note: parsed.data.note,
+      evidenceName: parsed.data.evidenceName ?? null,
+      evidenceSize: parsed.data.evidenceSize ?? null,
     });
 
     revalidateTag("reports", "max");

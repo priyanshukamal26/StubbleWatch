@@ -3,7 +3,7 @@
 // SYLLABUS: Forms, Server Actions, Zod Validation, Optimistic UI, & Custom Hooks
 // Implements SPEC FR-4 (cell detection list), FR-7 (district scoping), FR-8 (status transitions & audit history).
 
-import { useState, useEffect, useMemo, useActionState, useOptimistic } from "react";
+import { useState, useEffect, useMemo, useOptimistic } from "react";
 import Link from "next/link";
 import type { DashboardGridCell } from "./grid-cell-layer";
 import type { IncidentRecord } from "@/app/api/incidents/route";
@@ -15,10 +15,9 @@ import {
   type UserSession,
 } from "@/lib/auth";
 import { normalizeDistrictId } from "@/lib/demo-baseline";
-import { IncidentCreateSchema } from "@/lib/schemas";
-import { createIncidentAction, type ActionState } from "@/app/actions/incidents";
+import { EvidenceFileSchema, IncidentCreateSchema } from "@/lib/schemas";
 import { useCellDetections } from "@/hooks/use-grid-data";
-import { useIncidents } from "@/hooks/use-incidents";
+import { useCreateIncident, useIncidents } from "@/hooks/use-incidents";
 import IncidentStatusBadge from "./incident-status-badge";
 import IncidentStatusControls from "./incident-status-controls";
 import IncidentAuditTimeline from "./incident-audit-timeline";
@@ -32,17 +31,16 @@ interface IncidentDrawerProps {
   onIncidentUpdated?: (incident: IncidentRecord) => void;
 }
 
-const INITIAL_ACTION_STATE: ActionState = { status: "idle" };
-
 export default function IncidentDrawer({
   isOpen,
   onClose,
   selectedCell,
   currentUser,
+  onIncidentCreated,
   onIncidentUpdated,
 }: IncidentDrawerProps) {
   const incidentsQuery = useIncidents(currentUser.id);
-  const { invalidateIncidents } = incidentsQuery;
+  const createIncidentMutation = useCreateIncident();
   const allIncidents = useMemo(
     () => incidentsQuery.data?.incidents || [],
     [incidentsQuery.data?.incidents]
@@ -51,18 +49,17 @@ export default function IncidentDrawer({
 
   const [note, setNote] = useState("");
   const [clientNoteError, setClientNoteError] = useState<string | null>(null);
-  const [fileName, setFileName] = useState<string | null>(null);
+  const [evidenceFile, setEvidenceFile] = useState<{ name: string; size: number; type: string } | null>(null);
+  const [evidenceError, setEvidenceError] = useState<string | null>(null);
+  const [submitState, setSubmitState] = useState<{
+    status: "idle" | "success" | "error";
+    message?: string;
+  }>({ status: "idle" });
   const [selectionState, setSelectionState] = useState<{
     cellId: string | null;
     incidentId: string | null;
     createMode: boolean;
   }>({ cellId: null, incidentId: null, createMode: false });
-
-  // Server Action with React 19 useActionState for progressive form submission
-  const [formState, dispatchCreateAction, isCreating] = useActionState(
-    createIncidentAction,
-    INITIAL_ACTION_STATE
-  );
 
   // Close drawer on Escape key press (a11y)
   useEffect(() => {
@@ -73,14 +70,6 @@ export default function IncidentDrawer({
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [isOpen, onClose]);
-
-  // Refresh React Query & Redux store when Server Action succeeds
-  useEffect(() => {
-    if (formState.status === "success") {
-      invalidateIncidents();
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [formState.status, formState.incidentId]);
 
   const activeCellKey = selectedCell?.id || null;
   const createMode =
@@ -132,8 +121,21 @@ export default function IncidentDrawer({
   const isCrossDistrict = !readOnly && !hasAccess;
   const canDispatchHere = !readOnly && hasAccess;
 
-  // Controlled + Zod client-side validation check before Server Action runs
-  const handleValidateBeforeSubmit = (e: React.FormEvent<HTMLFormElement>) => {
+  // Unified API dispatch handler (POST /api/incidents) with Zod & Evidence validation
+  const handleCreateSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    setSubmitState({ status: "idle" });
+    setClientNoteError(null);
+    setEvidenceError(null);
+
+    if (evidenceFile) {
+      const fileValidation = EvidenceFileSchema.safeParse(evidenceFile);
+      if (!fileValidation.success) {
+        setEvidenceError(fileValidation.error.issues[0]?.message || "Invalid evidence file.");
+        return;
+      }
+    }
+
     const check = IncidentCreateSchema.safeParse({
       gridCellId: selectedCell.id,
       districtId: effectiveDistrictId,
@@ -141,13 +143,41 @@ export default function IncidentDrawer({
       state: stateName,
       assigneeId: localAuthority.userId || currentUser.id,
       note,
+      evidenceName: evidenceFile?.name || null,
+      evidenceSize: evidenceFile?.size ?? null,
     });
     if (!check.success) {
-      e.preventDefault();
       const noteErr = check.error.issues.find((i) => i.path[0] === "note");
       setClientNoteError(noteErr?.message || check.error.issues[0]?.message || "Invalid input.");
-    } else {
-      setClientNoteError(null);
+      return;
+    }
+
+    try {
+      const created = await createIncidentMutation.mutateAsync({
+        userId: currentUser.id,
+        gridCellId: check.data.gridCellId,
+        districtId: check.data.districtId || effectiveDistrictId,
+        districtName: check.data.districtName || districtName,
+        state: check.data.state || stateName,
+        assigneeId: check.data.assigneeId || localAuthority.userId || currentUser.id,
+        note: check.data.note,
+        evidenceName: check.data.evidenceName ?? null,
+        evidenceSize: check.data.evidenceSize ?? null,
+      });
+
+      setNote("");
+      setEvidenceFile(null);
+      setSelectionState({ cellId: activeCellKey, incidentId: created.id, createMode: false });
+      setSubmitState({
+        status: "success",
+        message: `Incident ${created.id} created and recorded in sector audit ledger.`,
+      });
+      onIncidentCreated?.(created as IncidentRecord);
+    } catch (err) {
+      setSubmitState({
+        status: "error",
+        message: (err as Error).message || "Failed to dispatch incident.",
+      });
     }
   };
 
@@ -197,22 +227,22 @@ export default function IncidentDrawer({
           {/* Body */}
           <div className="flex-1 overflow-y-auto p-4 space-y-4 text-xs">
             {/* Alerts */}
-            {formState.status === "error" && (
+            {submitState.status === "error" && (
               <div
                 role="alert"
                 className="rounded-xs bg-red-50 border border-red-200 p-3 text-red-800"
               >
                 <div className="font-bold mb-0.5">Action Denied / Validation Error</div>
-                {formState.message}
+                {submitState.message}
               </div>
             )}
 
-            {formState.status === "success" && (
+            {submitState.status === "success" && (
               <div
                 role="status"
                 className="rounded-xs bg-emerald-50 border border-emerald-200 p-3 text-emerald-900"
               >
-                {formState.message}
+                {submitState.message}
               </div>
             )}
 
@@ -406,25 +436,14 @@ export default function IncidentDrawer({
                 </p>
               </div>
             ) : (
-              /* Server Action Dispatch Form with Zod + File Upload */
+              /* Dispatch Form via unified /api/incidents endpoint */
               <form
-                action={dispatchCreateAction}
-                onSubmit={handleValidateBeforeSubmit}
+                onSubmit={handleCreateSubmit}
                 className="space-y-3 border border-slate-200 p-3.5 rounded-xs bg-white"
               >
                 <div className="text-[11px] font-bold uppercase tracking-wider text-slate-700">
-                  Dispatch Field Inspection Incident (Server Action)
+                  Dispatch Field Inspection Incident
                 </div>
-
-                <input type="hidden" name="gridCellId" value={selectedCell.id} />
-                <input type="hidden" name="districtId" value={effectiveDistrictId} />
-                <input type="hidden" name="districtName" value={districtName} />
-                <input type="hidden" name="state" value={stateName} />
-                <input
-                  type="hidden"
-                  name="assigneeId"
-                  value={localAuthority.userId || currentUser.id}
-                />
 
                 <div>
                   <label
@@ -442,13 +461,13 @@ export default function IncidentDrawer({
                       setNote(e.target.value);
                       if (clientNoteError) setClientNoteError(null);
                     }}
-                    aria-invalid={Boolean(clientNoteError || formState.fieldErrors?.note)}
+                    aria-invalid={Boolean(clientNoteError)}
                     placeholder="Enter field instructions (min 5 characters)..."
                     className="w-full rounded-xs border border-slate-300 p-2 text-xs text-slate-900 focus:border-[#1F7A74] focus:outline-hidden"
                   />
-                  {(clientNoteError || formState.fieldErrors?.note) && (
+                  {clientNoteError && (
                     <p role="alert" className="text-[11px] text-red-600 mt-1">
-                      {clientNoteError || formState.fieldErrors?.note}
+                      {clientNoteError}
                     </p>
                   )}
                 </div>
@@ -465,27 +484,35 @@ export default function IncidentDrawer({
                     name="evidence"
                     type="file"
                     accept=".csv,.txt,.json,.png,.jpg,.jpeg,.pdf"
-                    onChange={(e) => setFileName(e.target.files?.[0]?.name || null)}
+                    onChange={(e) => {
+                      const f = e.target.files?.[0];
+                      setEvidenceError(null);
+                      setEvidenceFile(
+                        f
+                          ? { name: f.name, size: f.size, type: f.type || "application/octet-stream" }
+                          : null
+                      );
+                    }}
                     className="block w-full text-[11px] text-slate-600 file:mr-2 file:py-1 file:px-2.5 file:border file:border-slate-300 file:rounded-xs file:text-[11px] file:font-semibold file:bg-slate-50 hover:file:bg-slate-100"
                   />
-                  {fileName && (
+                  {evidenceFile && (
                     <span className="text-[10px] font-mono text-[#1F7A74] mt-1 block">
-                      Selected: {fileName}
+                      Selected: {evidenceFile.name}
                     </span>
                   )}
-                  {formState.fieldErrors?.evidence && (
+                  {evidenceError && (
                     <p role="alert" className="text-[11px] text-red-600 mt-1">
-                      {formState.fieldErrors.evidence}
+                      {evidenceError}
                     </p>
                   )}
                 </div>
 
                 <button
                   type="submit"
-                  disabled={isCreating}
+                  disabled={createIncidentMutation.isPending}
                   className="w-full rounded-xs bg-[#1F7A74] hover:bg-[#1A625D] px-4 py-2 text-xs font-semibold text-white transition-colors cursor-pointer disabled:opacity-50"
                 >
-                  {isCreating ? "Creating & Syncing Ledger..." : "Create & Dispatch Incident"}
+                  {createIncidentMutation.isPending ? "Creating & Syncing Ledger..." : "Create & Dispatch Incident"}
                 </button>
               </form>
             )}
