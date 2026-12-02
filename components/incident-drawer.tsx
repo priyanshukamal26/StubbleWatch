@@ -12,9 +12,15 @@ import {
   getLocalDistrictAuthority,
   isReadOnlyUser,
   canModifyIncidents,
+  resolveActorRoleLabel,
   type UserSession,
 } from "@/lib/auth";
 import { normalizeDistrictId } from "@/lib/demo-baseline";
+import {
+  buildSectorHistoryFeed,
+  filterSectorIncidents,
+  type SectorCaseFilter,
+} from "@/lib/incident-types";
 import { EvidenceFileSchema, IncidentCreateSchema } from "@/lib/schemas";
 import { useCellDetections } from "@/hooks/use-grid-data";
 import { useCreateIncident, useIncidents } from "@/hooks/use-incidents";
@@ -26,6 +32,7 @@ interface IncidentDrawerProps {
   isOpen: boolean;
   onClose: () => void;
   selectedCell: DashboardGridCell | null;
+  initialIncidentId?: string | null;
   currentUser: UserSession;
   onIncidentCreated?: (incident: IncidentRecord) => void;
   onIncidentUpdated?: (incident: IncidentRecord) => void;
@@ -35,6 +42,7 @@ export default function IncidentDrawer({
   isOpen,
   onClose,
   selectedCell,
+  initialIncidentId,
   currentUser,
   onIncidentCreated,
   onIncidentUpdated,
@@ -60,6 +68,8 @@ export default function IncidentDrawer({
     incidentId: string | null;
     createMode: boolean;
   }>({ cellId: null, incidentId: null, createMode: false });
+  const [sectorCaseFilter, setSectorCaseFilter] = useState<SectorCaseFilter>("All");
+  const [drawerTab, setDrawerTab] = useState<"case" | "sector_history">("case");
 
   // Close drawer on Escape key press (a11y)
   useEffect(() => {
@@ -75,7 +85,9 @@ export default function IncidentDrawer({
   const createMode =
     selectionState.cellId === activeCellKey ? selectionState.createMode : false;
   const selectedIncidentId =
-    selectionState.cellId === activeCellKey ? selectionState.incidentId : null;
+    selectionState.cellId === activeCellKey
+      ? selectionState.incidentId
+      : initialIncidentId || null;
 
   // Strict gridCellId matching (zero cross-sector district fallback collision)
   const sectorIncidents = useMemo(() => {
@@ -90,6 +102,16 @@ export default function IncidentDrawer({
       return new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime();
     });
   }, [allIncidents, selectedCell]);
+
+  const filteredSectorIncidents = useMemo(
+    () => filterSectorIncidents(sectorIncidents, sectorCaseFilter),
+    [sectorIncidents, sectorCaseFilter]
+  );
+
+  const sectorHistoryFeed = useMemo(
+    () => buildSectorHistoryFeed(sectorIncidents),
+    [sectorIncidents]
+  );
 
   const cellIncident = useMemo(() => {
     if (sectorIncidents.length === 0) return undefined;
@@ -310,54 +332,197 @@ export default function IncidentDrawer({
               )}
             </div>
 
-            {/* Multi-incident Selector + "+ Dispatch New" toggle */}
+            {/* Scalable Multi-Incident Sector Selector + Sector History Toggle */}
             {sectorIncidents.length > 0 && (
-              <div className="flex items-center justify-between gap-2 flex-wrap">
-                <div className="flex items-center gap-1 flex-wrap">
-                  {sectorIncidents.map((item) => {
-                    const active = !createMode && cellIncident?.id === item.id;
-                    return (
+              <div className="border border-slate-200 rounded-xs bg-white overflow-hidden">
+                <div className="px-3 py-2 bg-slate-50 border-b border-slate-200 flex items-center justify-between gap-2 flex-wrap">
+                  <span className="text-[11px] font-bold uppercase tracking-wider text-slate-800">
+                    Sector Incidents ({sectorIncidents.length})
+                  </span>
+                  <div className="flex items-center gap-1.5 flex-wrap">
+                    <div className="flex items-center border border-slate-300 rounded-xs bg-white p-0.5">
+                      {(["All", "Open", "Resolved"] as const).map((f) => (
+                        <button
+                          key={f}
+                          type="button"
+                          onClick={() => setSectorCaseFilter(f)}
+                          className={`px-1.5 py-0.5 text-[10px] font-semibold rounded-xs cursor-pointer ${
+                            sectorCaseFilter === f
+                              ? "bg-slate-900 text-white"
+                              : "text-slate-600 hover:text-black"
+                          }`}
+                        >
+                          {f}
+                        </button>
+                      ))}
+                    </div>
+                    {canDispatchHere && (
                       <button
-                        key={item.id}
                         type="button"
-                        onClick={() =>
+                        onClick={() => {
+                          setDrawerTab("case");
                           setSelectionState({
                             cellId: activeCellKey,
-                            incidentId: item.id,
-                            createMode: false,
-                          })
-                        }
-                        className={`px-2 py-1 rounded-xs font-mono text-[10px] font-semibold border cursor-pointer transition-colors ${
-                          active
-                            ? "bg-slate-900 text-white border-slate-900"
-                            : "bg-slate-50 text-slate-700 border-slate-300 hover:border-slate-800"
-                        }`}
+                            incidentId: selectedIncidentId,
+                            createMode: !createMode,
+                          });
+                        }}
+                        className="px-2 py-1 rounded-xs text-[10px] font-semibold border border-[#1F7A74] text-[#1F7A74] hover:bg-[#EEF9F8] cursor-pointer"
                       >
-                        {item.id} ({item.status})
+                        {createMode ? "← View Tracked Case" : "+ Report New Incident"}
                       </button>
-                    );
-                  })}
+                    )}
+                  </div>
                 </div>
-                {canDispatchHere && (
-                  <button
-                    type="button"
-                    onClick={() =>
-                      setSelectionState({
-                        cellId: activeCellKey,
-                        incidentId: selectedIncidentId,
-                        createMode: !createMode,
-                      })
-                    }
-                    className="px-2 py-1 rounded-xs text-[10px] font-semibold border border-[#1F7A74] text-[#1F7A74] hover:bg-[#EEF9F8] cursor-pointer"
-                  >
-                    {createMode ? "← View Tracked Case" : "+ Report New Incident"}
-                  </button>
+
+                {filteredSectorIncidents.length === 0 ? (
+                  <div className="p-3 text-[11px] text-slate-500">
+                    No {sectorCaseFilter.toLowerCase()} cases on this sector.
+                  </div>
+                ) : (
+                  <ul className="max-h-40 overflow-y-auto divide-y divide-slate-100">
+                    {filteredSectorIncidents.map((item) => {
+                      const active = !createMode && drawerTab === "case" && cellIncident?.id === item.id;
+                      const updatedLabel = new Date(item.updatedAt || item.createdAt).toLocaleDateString(
+                        "en-IN",
+                        { day: "2-digit", month: "short" }
+                      );
+                      const lastNote = item.statusLogs?.[0]?.note || item.note || "No notes logged.";
+                      return (
+                        <li key={item.id}>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setDrawerTab("case");
+                              setSelectionState({
+                                cellId: activeCellKey,
+                                incidentId: item.id,
+                                createMode: false,
+                              });
+                            }}
+                            className={`w-full text-left px-3 py-2 transition-colors cursor-pointer space-y-0.5 ${
+                              active ? "bg-[#EEF9F8]" : "hover:bg-slate-50"
+                            }`}
+                          >
+                            <div className="flex items-center justify-between gap-2">
+                              <div className="flex items-center gap-1.5 min-w-0">
+                                <span className="font-mono font-bold text-[11px] text-slate-900">
+                                  {item.id}
+                                </span>
+                                <IncidentStatusBadge status={item.status} compact />
+                              </div>
+                              <span className="font-mono text-[10px] text-slate-500 shrink-0">
+                                {updatedLabel} &bull; {item.statusLogs?.length || 0} log
+                                {(item.statusLogs?.length || 0) === 1 ? "" : "s"}
+                              </span>
+                            </div>
+                            <p className="text-[11px] text-slate-600 line-clamp-1">{lastNote}</p>
+                          </button>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                )}
+
+                {!showCreateForm && (
+                  <div className="px-3 py-1.5 bg-slate-50 border-t border-slate-200 flex items-center gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => setDrawerTab("case")}
+                      className={`px-2 py-1 text-[10px] font-semibold rounded-xs cursor-pointer ${
+                        drawerTab === "case"
+                          ? "bg-slate-900 text-white"
+                          : "text-slate-600 hover:text-black bg-white border border-slate-200"
+                      }`}
+                    >
+                      Selected Case &amp; Actions
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setDrawerTab("sector_history")}
+                      className={`px-2 py-1 text-[10px] font-semibold rounded-xs cursor-pointer ${
+                        drawerTab === "sector_history"
+                          ? "bg-slate-900 text-white"
+                          : "text-slate-600 hover:text-black bg-white border border-slate-200"
+                      }`}
+                    >
+                      All Sector History ({sectorHistoryFeed.length})
+                    </button>
+                  </div>
                 )}
               </div>
             )}
 
-            {/* Existing Incident Details, Shared Response Controls & Audit History */}
-            {cellIncident && !showCreateForm ? (
+            {/* Unified Sector-Wide Chronological History Rollup */}
+            {!showCreateForm && sectorIncidents.length > 0 && drawerTab === "sector_history" ? (
+              <div className="rounded-xs border border-slate-300 bg-white p-3.5 space-y-2.5">
+                <div className="flex items-center justify-between border-b border-slate-200 pb-2">
+                  <span className="text-[11px] font-bold uppercase tracking-wider text-slate-800">
+                    Chronological Sector Audit History ({sectorHistoryFeed.length} events)
+                  </span>
+                  <span className="text-[10px] font-mono text-slate-500">
+                    Across {sectorIncidents.length} case{sectorIncidents.length > 1 ? "s" : ""}
+                  </span>
+                </div>
+                <ul className="max-h-72 overflow-y-auto space-y-2 pr-0.5">
+                  {sectorHistoryFeed.map((entry) => {
+                    const actorName = entry.changedBy || "District Authority";
+                    const roleLabel = entry.changedByRole || resolveActorRoleLabel(actorName);
+                    const ts = new Date(entry.changedAt).toLocaleString("en-IN", {
+                      day: "2-digit",
+                      month: "short",
+                      hour: "2-digit",
+                      minute: "2-digit",
+                      hour12: true,
+                    });
+                    return (
+                      <li
+                        key={entry.id}
+                        className="p-2.5 border border-slate-200 rounded-xs bg-slate-50 space-y-1"
+                      >
+                        <div className="flex items-center justify-between gap-2 flex-wrap font-mono text-[10px]">
+                          <div className="flex items-center gap-1.5">
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setDrawerTab("case");
+                                setSelectionState({
+                                  cellId: activeCellKey,
+                                  incidentId: entry.incidentId,
+                                  createMode: false,
+                                });
+                              }}
+                              className="font-bold text-[#1F7A74] hover:underline cursor-pointer"
+                            >
+                              {entry.incidentId}
+                            </button>
+                            <span className="text-slate-700 font-semibold">
+                              {entry.fromStatus} &rarr; {entry.toStatus}
+                            </span>
+                          </div>
+                          <span className="text-slate-500">{ts}</span>
+                        </div>
+                        {entry.note && (
+                          <p className="text-[11px] text-slate-700 leading-snug">{entry.note}</p>
+                        )}
+                        <div className="flex items-center justify-between gap-2 text-[10px]">
+                          <span className="text-slate-600">
+                            Responder: <strong className="text-slate-900">{actorName}</strong> ({roleLabel})
+                          </span>
+                          <Link
+                            href={`/reports/incident/${entry.incidentId}`}
+                            onClick={onClose}
+                            className="font-semibold text-[#1F7A74] hover:underline"
+                          >
+                            Dossier &rarr;
+                          </Link>
+                        </div>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </div>
+            ) : cellIncident && !showCreateForm ? (
               <div className="rounded-xs border border-slate-300 bg-slate-50 p-3.5 space-y-3">
                 <div className="flex items-center justify-between">
                   <div className="space-y-0.5">

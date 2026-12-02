@@ -54,6 +54,7 @@ export default function DashboardPage() {
   // 2. Local Dashboard UI State
   const [selectedCellId, setSelectedCellId] = useState<string | null>(null);
   const [isDrawerOpen, setDrawerOpen] = useState(false);
+  const [drawerIncidentId, setDrawerIncidentId] = useState<string | null>(null);
   const [searchTarget, setSearchTarget] = useState<{
     lat: number;
     lng: number;
@@ -68,6 +69,7 @@ export default function DashboardPage() {
   const handleSelectUserKey = useCallback(
     (key: string) => {
       setSelectedCellId(null);
+      setDrawerIncidentId(null);
       setDistrictFilter("all");
       setUserKey(key);
     },
@@ -497,7 +499,10 @@ export default function DashboardPage() {
                 cells={cells}
                 currentUser={currentUser}
                 onSelectCellById={handleSelectCellById}
-                onOpenDrawer={() => setDrawerOpen(true)}
+                onOpenDrawer={(incidentId) => {
+                  setDrawerIncidentId(incidentId || null);
+                  setDrawerOpen(true);
+                }}
               />
             </div>
           </div>
@@ -506,8 +511,12 @@ export default function DashboardPage() {
       {/* Incident Detections & Dispatch Drawer */}
       <IncidentDrawer
         isOpen={isDrawerOpen}
-        onClose={() => setDrawerOpen(false)}
+        onClose={() => {
+          setDrawerOpen(false);
+          setDrawerIncidentId(null);
+        }}
         selectedCell={selectedCell}
+        initialIncidentId={drawerIncidentId}
         currentUser={currentUser}
         onIncidentCreated={() => invalidateIncidents()}
         onIncidentUpdated={() => invalidateIncidents()}

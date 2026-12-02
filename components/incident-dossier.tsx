@@ -16,6 +16,7 @@ import {
   getLocalDistrictAuthority,
 } from "@/lib/auth";
 import { normalizeDistrictId } from "@/lib/demo-baseline";
+import { filterSectorIncidents, type SectorCaseFilter } from "@/lib/incident-types";
 import { useCreateIncident, useIncidents } from "@/hooks/use-incidents";
 import IncidentStatusBadge from "./incident-status-badge";
 
@@ -24,7 +25,7 @@ interface IncidentDossierProps {
   cells?: DashboardGridCell[];
   currentUser: UserSession;
   onSelectCellById: (cellId: string) => void;
-  onOpenDrawer: () => void;
+  onOpenDrawer: (incidentId?: string) => void;
 }
 
 interface PrioritySector {
@@ -52,6 +53,7 @@ export default function IncidentDossier({
 
   const [actionNotice, setActionNotice] = useState<{ text: string; isError: boolean } | null>(null);
   const [dispatching, setDispatching] = useState(false);
+  const [caseFilter, setCaseFilter] = useState<SectorCaseFilter>("All");
 
   const cellId = selectedCell?.id || cells[0]?.id || "grid-91";
   const frp = selectedCell?.maxFrp && selectedCell.maxFrp > 0 ? selectedCell.maxFrp : 0;
@@ -83,7 +85,14 @@ export default function IncidentDossier({
   }, [allIncidents, cellId]);
 
   const existingIncident = sectorIncidents[0];
-  const latestAuditLog = existingIncident?.statusLogs?.[0] || null;
+  const filteredSectorIncidents = useMemo(
+    () => filterSectorIncidents(sectorIncidents, caseFilter),
+    [sectorIncidents, caseFilter]
+  );
+  const openCount = useMemo(
+    () => sectorIncidents.filter((i) => i.status !== "Resolved").length,
+    [sectorIncidents]
+  );
 
   // Visible RBAC differentiation: District Officers see strictly their district's sectors;
   // Central Command & Read-Only Monitors see All-India top hotspots by FRP.
@@ -227,25 +236,74 @@ export default function IncidentDossier({
           </div>
         </div>
 
-        {/* Sector Case Snapshot & Latest Response */}
-        {existingIncident ? (
-          <div className="p-2.5 bg-[#F8FAFC] border border-slate-200 rounded-xs space-y-1 font-sans">
-            <div className="flex items-center justify-between text-[10px] font-mono">
-              <span className="font-bold text-slate-800">
-                {existingIncident.id} ({sectorIncidents.length} case
-                {sectorIncidents.length > 1 ? "s" : ""} on sector)
-              </span>
-              <span className="text-slate-500">
-                {existingIncident.statusLogs?.length || 0} log{(existingIncident.statusLogs?.length || 0) === 1 ? "" : "s"}
-              </span>
+        {/* Sector Cases List (scales cleanly for 5+ incidents in a sector) */}
+        {sectorIncidents.length > 0 ? (
+          <div className="bg-[#F8FAFC] border border-slate-200 rounded-xs font-sans overflow-hidden">
+            <div className="px-2.5 py-2 border-b border-slate-200 flex items-center justify-between gap-2 flex-wrap bg-slate-50">
+              <div className="text-[10px] font-mono font-bold text-slate-800">
+                {sectorIncidents.length} Case{sectorIncidents.length > 1 ? "s" : ""} on Sector
+                <span className="font-normal text-slate-500">
+                  {" "}({openCount} open, {sectorIncidents.length - openCount} resolved)
+                </span>
+              </div>
+              {sectorIncidents.length > 1 && (
+                <div className="flex items-center gap-0.5 border border-slate-200 bg-white rounded-xs p-0.5">
+                  {(["All", "Open", "Resolved"] as const).map((f) => (
+                    <button
+                      key={f}
+                      type="button"
+                      onClick={() => setCaseFilter(f)}
+                      className={`px-1.5 py-0.5 text-[9px] font-semibold rounded-xs cursor-pointer ${
+                        caseFilter === f
+                          ? "bg-slate-900 text-white"
+                          : "text-slate-600 hover:text-slate-900"
+                      }`}
+                    >
+                      {f}
+                    </button>
+                  ))}
+                </div>
+              )}
             </div>
-            {latestAuditLog ? (
-              <div className="text-[11px] text-slate-600 line-clamp-2">
-                <span className="font-semibold text-slate-800">Last response ({latestAuditLog.changedBy}):</span>{" "}
-                {latestAuditLog.note}
+
+            {filteredSectorIncidents.length === 0 ? (
+              <div className="p-2.5 text-[11px] text-slate-500">
+                No {caseFilter.toLowerCase()} cases on this sector.
               </div>
             ) : (
-              <div className="text-[11px] text-slate-600 line-clamp-2">{existingIncident.note}</div>
+              <ul className="max-h-52 overflow-y-auto divide-y divide-slate-200">
+                {filteredSectorIncidents.map((inc) => {
+                  const lastLog = inc.statusLogs?.[0];
+                  const snippet = lastLog?.note || inc.note || "No notes logged.";
+                  const dateStr = new Date(inc.updatedAt || inc.createdAt).toLocaleDateString(
+                    "en-IN",
+                    { day: "2-digit", month: "short" }
+                  );
+                  return (
+                    <li key={inc.id}>
+                      <button
+                        type="button"
+                        onClick={() => onOpenDrawer(inc.id)}
+                        className="w-full text-left p-2.5 hover:bg-white transition-colors cursor-pointer space-y-1"
+                      >
+                        <div className="flex items-center justify-between gap-2">
+                          <div className="flex items-center gap-1.5 min-w-0">
+                            <span className="font-mono font-bold text-[11px] text-slate-900 truncate">
+                              {inc.id}
+                            </span>
+                            <IncidentStatusBadge status={inc.status} compact />
+                          </div>
+                          <span className="font-mono text-[10px] text-slate-500 shrink-0">
+                            {dateStr} &bull; {inc.statusLogs?.length || 0} log
+                            {(inc.statusLogs?.length || 0) === 1 ? "" : "s"}
+                          </span>
+                        </div>
+                        <p className="text-[11px] text-slate-600 line-clamp-1">{snippet}</p>
+                      </button>
+                    </li>
+                  );
+                })}
+              </ul>
             )}
           </div>
         ) : (
@@ -271,7 +329,7 @@ export default function IncidentDossier({
         <div className="space-y-2 pt-1 font-sans">
           <button
             type="button"
-            onClick={onOpenDrawer}
+            onClick={() => onOpenDrawer(existingIncident?.id)}
             className="w-full bg-slate-900 hover:bg-black text-white text-xs py-2.5 px-4 font-semibold rounded-xs flex items-center justify-center gap-2 cursor-pointer transition-colors shadow-2xs"
           >
             <span>Inspect Detections, History &amp; Respond</span>

@@ -15,8 +15,10 @@ import {
   extractFieldErrors,
 } from "../lib/schemas";
 import {
+  buildSectorHistoryFeed,
   computeIncidentStatusCounts,
   filterIncidentsByDistrict,
+  filterSectorIncidents,
   type IncidentItem,
 } from "../lib/incident-types";
 
@@ -220,6 +222,52 @@ test("computeIncidentStatusCounts & filterIncidentsByDistrict compute accurate w
 
   assert.strictEqual(filterIncidentsByDistrict(items, "dist-sangrur").length, 1);
   assert.strictEqual(filterIncidentsByDistrict(items, "all").length, 2);
+});
+
+test("5-incident sector filtering and chronological sector history rollup", () => {
+  const sectorCases: IncidentItem[] = [1, 2, 3, 4, 5].map((n) => ({
+    id: `inc-sec-${n}`,
+    gridCellId: "grid-463",
+    detectionId: null,
+    assigneeId: "user-sangrur-01",
+    assigneeName: "Gurpreet Kaur",
+    districtId: "dist-sangrur",
+    status: n <= 2 ? "Pending" : n === 3 ? "Under Review" : "Resolved",
+    note: `Case ${n} directive`,
+    createdAt: `2026-11-0${n}T08:00:00Z`,
+    updatedAt: `2026-11-0${n}T10:00:00Z`,
+    statusLogs: [
+      {
+        id: `log-${n}-a`,
+        fromStatus: "New",
+        toStatus: "Pending",
+        changedBy: "Gurpreet Kaur",
+        note: `Dispatched case ${n}`,
+        changedAt: `2026-11-0${n}T08:00:00Z`,
+      },
+      ...(n >= 3
+        ? [
+            {
+              id: `log-${n}-b`,
+              fromStatus: "Pending",
+              toStatus: n === 3 ? "Under Review" : "Resolved",
+              changedBy: "Dr. Rajesh Sharma",
+              note: `Reviewed case ${n}`,
+              changedAt: `2026-11-0${n}T12:00:00Z`,
+            },
+          ]
+        : []),
+    ],
+  }));
+
+  assert.strictEqual(filterSectorIncidents(sectorCases, "All").length, 5);
+  assert.strictEqual(filterSectorIncidents(sectorCases, "Open").length, 3);
+  assert.strictEqual(filterSectorIncidents(sectorCases, "Resolved").length, 2);
+
+  const feed = buildSectorHistoryFeed(sectorCases);
+  assert.strictEqual(feed.length, 8);
+  assert.strictEqual(feed[0].incidentId, "inc-sec-5");
+  assert.strictEqual(feed[0].id, "inc-sec-5-log-5-b");
 });
 
 console.log(`\n${"=".repeat(50)}`);
