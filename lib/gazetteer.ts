@@ -314,7 +314,10 @@ export function getLocationDetails(lat: number, lng: number): LocationInfo {
     ? `${closest.name.toUpperCase()} SECTOR`
     : `${closest.name.toUpperCase()} ${direction} SECTOR`;
 
-  const label = `${closest.name} (${closest.district} Dist.), ${closest.state}`;
+  const label =
+    closest.name.toLowerCase() === closest.district.toLowerCase()
+      ? `${closest.name}, ${closest.state}`
+      : `${closest.name} (${closest.district}), ${closest.state}`;
   const shortLabel = `${closest.name}, ${closest.stateCode}`;
   const subLabel = `${closest.subRegion} • ${closest.district} District • ${closest.state}`;
   const parcelName = `${closest.name} Agricultural Sector`;

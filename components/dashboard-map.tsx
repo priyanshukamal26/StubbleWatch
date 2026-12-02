@@ -296,31 +296,31 @@ export default function DashboardMap({
 
       {/* Clean Active Target Badge */}
       {telemetryMode ? (
-        <div className="absolute top-3 left-3 z-[1000] bg-white/95 border border-slate-300 px-3 py-1.5 font-sans text-xs shadow-xs rounded-xs pointer-events-none flex items-center gap-2">
+        <div className="absolute top-3 left-3 z-[1000] bg-[#FAF9F5]/95 border border-[#DEDCD1] px-3 py-1.5 font-sans text-xs shadow-xs rounded-md pointer-events-none flex items-center gap-2">
           <span className="h-2 w-2 rounded-full bg-red-600 animate-ping"></span>
-          <span className="font-semibold text-slate-900">
+          <span className="font-semibold text-[#141413]">
             {targetCellLabel}
           </span>
         </div>
       ) : selectedCell ? (
-        <div className="absolute top-3 left-3 z-[1000] bg-white/95 border border-slate-300 px-3 py-1.5 font-sans text-xs shadow-xs rounded-xs pointer-events-none flex items-center gap-2">
-          <span className="text-slate-500 text-[11px]">Selected:</span>
-          <span className="font-semibold text-slate-900">
+        <div className="absolute top-3 left-3 z-[1000] bg-[#FAF9F5]/95 border border-[#DEDCD1] px-3 py-1.5 font-sans text-xs shadow-xs rounded-md pointer-events-none flex items-center gap-2">
+          <span className="text-[#87867F] text-[11px]">Selected:</span>
+          <span className="font-semibold text-[#141413]">
             {selectedCell.locationLabel || selectedCell.district || selectedCell.id.toUpperCase()}
           </span>
         </div>
       ) : null}
 
       {/* Clean Severity Legend on Bottom-Left */}
-      <div className="absolute bottom-3 left-3 z-[1000] bg-white/95 border border-slate-300 p-2 font-sans text-[11px] shadow-xs rounded-xs pointer-events-none">
-        <div className="font-semibold text-slate-700 text-[10px] uppercase tracking-wider mb-1">
+      <div className="absolute bottom-3 left-3 z-[1000] bg-[#FAF9F5]/95 border border-[#DEDCD1] p-2 font-sans text-[11px] shadow-xs rounded-md pointer-events-none">
+        <div className="font-semibold text-[#5E5D59] text-[10px] uppercase tracking-[0.08em] mb-1">
           Fire Radiative Power (MW)
         </div>
         <div className="flex items-center gap-1 font-mono text-[9px]">
-          <span className="px-1.5 py-0.5 bg-[#ffffb2] text-slate-900 font-bold border border-slate-200">
+          <span className="px-1.5 py-0.5 bg-[#ffffb2] text-[#141413] font-bold border border-[#E2DFD5]">
             0-10
           </span>
-          <span className="px-1.5 py-0.5 bg-[#feb24c] text-slate-900 font-bold border border-slate-200">
+          <span className="px-1.5 py-0.5 bg-[#feb24c] text-[#141413] font-bold border border-[#E2DFD5]">
             10-20
           </span>
           <span className="px-1.5 py-0.5 bg-[#fd8d3c] text-white font-bold">
