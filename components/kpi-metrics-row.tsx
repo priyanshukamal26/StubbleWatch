@@ -111,9 +111,6 @@ export default function KpiMetricsRow({
           <span className="font-semibold uppercase tracking-wider text-slate-700">
             {incidentsSummary ? "Incident Workflow" : "Affected Districts"}
           </span>
-          <span className="text-[10px] bg-amber-100 text-amber-800 px-1.5 py-0.2 rounded-xs font-mono font-bold">
-            {affectedDistrictsCount} ACTIVE DISTRICTS
-          </span>
         </div>
         {incidentsSummary ? (
           <>
