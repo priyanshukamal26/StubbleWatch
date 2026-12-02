@@ -1,4 +1,4 @@
-// Automated Unit & Integration Tests for Unified Reporting Reconciliation, Zod Schemas, Redux Slice & i18n
+// Automated Unit & Integration Tests for Unified Reporting Reconciliation, Zod Schemas & Redux Slice
 // Run: npx tsx tests/reports-and-schemas.test.ts
 
 import assert from "node:assert";
@@ -21,7 +21,6 @@ import incidentsReducer, {
   makeSelectIncidentsForDistrict,
   type ReduxIncidentItem,
 } from "../lib/incidents-slice";
-import { getMessages } from "../lib/i18n";
 
 let passed = 0;
 let failed = 0;
@@ -229,14 +228,6 @@ test("incidentsSlice & selectors compute accurate workflow counts per district",
 
   const selectSangrur = makeSelectIncidentsForDistrict("dist-sangrur");
   assert.strictEqual(selectSangrur({ incidents: updated }).length, 1);
-});
-
-console.log("\n=== Internationalization Dictionary Tests ===");
-
-test("i18n returns localized strings for English, Hindi, and Punjabi", () => {
-  assert.strictEqual(getMessages("en").navReports, "Reports");
-  assert.ok(getMessages("hi").navReports.length > 0);
-  assert.ok(getMessages("pa").navReports.length > 0);
 });
 
 console.log(`\n${"=".repeat(50)}`);

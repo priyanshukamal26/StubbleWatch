@@ -5,7 +5,6 @@
 // - Ephemeral UI & layout controls -> Zustand (this store)
 
 import { create } from "zustand";
-import type { SupportedLocale } from "./i18n";
 
 export type DashboardTab = "grid" | "verification" | "queue";
 
@@ -27,7 +26,6 @@ interface DashboardUiState {
   districtFilter: string; // "all" for Central Admin national overview, or districtId slug
   searchTarget: SearchTarget | null;
   searchNotice: SearchNotice | null;
-  locale: SupportedLocale;
 
   setActiveTab: (tab: DashboardTab) => void;
   setSelectedCellId: (cellId: string | null) => void;
@@ -35,7 +33,6 @@ interface DashboardUiState {
   setDistrictFilter: (districtId: string) => void;
   setSearchTarget: (target: SearchTarget | null) => void;
   setSearchNotice: (notice: SearchNotice | null) => void;
-  setLocale: (locale: SupportedLocale) => void;
 }
 
 export const useDashboardUiStore = create<DashboardUiState>((set) => ({
@@ -45,7 +42,6 @@ export const useDashboardUiStore = create<DashboardUiState>((set) => ({
   districtFilter: "all",
   searchTarget: null,
   searchNotice: null,
-  locale: "en",
 
   setActiveTab: (activeTab) => set({ activeTab }),
   setSelectedCellId: (selectedCellId) => set({ selectedCellId }),
@@ -53,5 +49,4 @@ export const useDashboardUiStore = create<DashboardUiState>((set) => ({
   setDistrictFilter: (districtFilter) => set({ districtFilter }),
   setSearchTarget: (searchTarget) => set({ searchTarget }),
   setSearchNotice: (searchNotice) => set({ searchNotice }),
-  setLocale: (locale) => set({ locale }),
 }));
