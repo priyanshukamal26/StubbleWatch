@@ -12,6 +12,7 @@ import { DEMO_USERS } from "@/lib/auth";
 import { useUser } from "@/lib/user-context";
 import { signInAction, type ActionState } from "@/app/actions/auth";
 import { LoginSchema, extractFieldErrors } from "@/lib/schemas";
+import GlobalLoadingView from "@/components/global-loading";
 
 const INITIAL_STATE: ActionState = { status: "idle" };
 
@@ -324,7 +325,7 @@ function LoginFormContent() {
 export default function LoginPage() {
   return (
     <div className="flex min-h-screen flex-col items-center justify-center bg-slate-100 px-4 py-12 sm:px-6 lg:px-8 font-sans">
-      <Suspense fallback={<div className="text-xs text-slate-500">Loading portal...</div>}>
+      <Suspense fallback={<GlobalLoadingView label="Loading Sign-In Portal..." />}>
         <LoginFormContent />
       </Suspense>
     </div>

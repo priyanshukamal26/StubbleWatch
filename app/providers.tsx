@@ -4,9 +4,10 @@
 // 1. TanStack React Query (Server State & Caching)
 // 2. React Context API (UserProvider / Session & RBAC)
 
-import { useState, type ReactNode } from "react";
+import { Suspense, useState, type ReactNode } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { UserProvider } from "@/lib/user-context";
+import GlobalNavigationLoader from "@/components/global-navigation-loader";
 
 export default function Providers({ children }: { children: ReactNode }) {
   // Stable per-session client instances avoiding SSR cross-request leakage
@@ -25,7 +26,12 @@ export default function Providers({ children }: { children: ReactNode }) {
 
   return (
     <QueryClientProvider client={queryClient}>
-      <UserProvider>{children}</UserProvider>
+      <UserProvider>
+        <Suspense fallback={null}>
+          <GlobalNavigationLoader />
+        </Suspense>
+        {children}
+      </UserProvider>
     </QueryClientProvider>
   );
 }

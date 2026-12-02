@@ -1,16 +1,11 @@
 // Primary Reconciled District & Central Command Reports Page (/reports)
 import { Suspense } from "react";
 import ReportsClient from "@/components/reports-client";
+import GlobalLoadingView from "@/components/global-loading";
 
 export default function ReportsPage() {
   return (
-    <Suspense
-      fallback={
-        <div className="p-6 bg-white border border-slate-300 text-xs text-slate-500 animate-pulse">
-          Loading District &amp; Central Reports...
-        </div>
-      }
-    >
+    <Suspense fallback={<GlobalLoadingView label="Loading District & Central Reports..." />}>
       <ReportsClient />
     </Suspense>
   );

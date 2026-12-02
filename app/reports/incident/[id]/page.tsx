@@ -4,6 +4,7 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
 import { IncidentDetailContent } from "@/components/incident-detail-card";
+import GlobalLoadingView from "@/components/global-loading";
 
 export async function generateMetadata({
   params,
@@ -36,13 +37,7 @@ export default function IncidentDetailPage({
   params: Promise<{ id: string }>;
 }) {
   return (
-    <Suspense
-      fallback={
-        <div className="bg-white border border-slate-300 p-6 text-xs text-slate-500 animate-pulse">
-          Loading incident audit dossier...
-        </div>
-      }
-    >
+    <Suspense fallback={<GlobalLoadingView label="Loading Incident Dossier..." />}>
       <IncidentPageInner params={params} />
     </Suspense>
   );
