@@ -5,6 +5,7 @@
 // Design reference: docs/FRONTEND_DESIGN.md §4
 
 import { useState } from "react";
+import { Search, X } from "lucide-react";
 import type { GeocodeResult } from "@/lib/geocode";
 
 interface SearchBarProps {
@@ -64,20 +65,21 @@ export default function SearchBar({ onLocationFound, className = "" }: SearchBar
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Search district, tehsil, or lat,lng (e.g. Ludhiana or 30.9, 75.85)..."
-            className="w-full rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] py-1.5 pl-8 pr-7 text-xs text-[var(--text-primary)] shadow-2xs placeholder:text-slate-400 focus:border-brand-500 focus:outline-hidden focus:ring-1 focus:ring-brand-500"
+            className="w-full rounded-xs border border-slate-300 bg-white py-1.5 pl-8 pr-7 text-xs text-slate-900 shadow-2xs placeholder:text-slate-400 focus:border-[#1F7A74] focus:outline-hidden"
           />
           {/* Search Icon */}
-          <span className="absolute inset-y-0 left-2.5 flex items-center pointer-events-none text-slate-400 text-xs">
-            🔍
+          <span className="absolute inset-y-0 left-2.5 flex items-center pointer-events-none text-slate-400">
+            <Search className="w-3.5 h-3.5" strokeWidth={1.75} />
           </span>
           {/* Clear button */}
           {query && (
             <button
               type="button"
               onClick={handleClear}
-              className="absolute inset-y-0 right-2 flex items-center text-slate-400 hover:text-slate-600 text-xs cursor-pointer"
+              aria-label="Clear search query"
+              className="absolute inset-y-0 right-2 flex items-center text-slate-400 hover:text-slate-700 cursor-pointer"
             >
-              ✕
+              <X className="w-3.5 h-3.5" strokeWidth={2} />
             </button>
           )}
         </div>
@@ -85,7 +87,7 @@ export default function SearchBar({ onLocationFound, className = "" }: SearchBar
         <button
           type="submit"
           disabled={loading || !query.trim()}
-          className="rounded-md bg-brand-600 px-3 py-1.5 text-xs font-medium text-white shadow-2xs hover:bg-brand-700 disabled:opacity-40 transition-colors cursor-pointer flex items-center gap-1"
+          className="rounded-xs bg-[#1F7A74] hover:bg-[#1A625D] px-3.5 py-1.5 text-xs font-semibold text-white shadow-2xs transition-colors cursor-pointer disabled:bg-slate-200 disabled:text-slate-400 disabled:cursor-not-allowed flex items-center gap-1"
         >
           {loading ? (
             <span className="h-3 w-3 rounded-full border-2 border-white border-t-transparent animate-spin inline-block" />
@@ -99,15 +101,16 @@ export default function SearchBar({ onLocationFound, className = "" }: SearchBar
       {error && (
         <div
           role="alert"
-          className="absolute top-full left-0 right-0 mt-1.5 rounded-md bg-red-50 dark:bg-red-950/80 border border-red-200 dark:border-red-900 p-2 text-[11px] text-red-700 dark:text-red-300 z-30 shadow-md flex items-center justify-between"
+          className="absolute top-full left-0 right-0 mt-1.5 rounded-xs bg-red-50 border border-red-200 p-2 text-[11px] text-red-800 z-30 shadow-md flex items-center justify-between"
         >
           <span>{error}</span>
           <button
             type="button"
             onClick={() => setError(null)}
-            className="ml-2 text-slate-400 hover:text-slate-600 text-xs cursor-pointer"
+            aria-label="Dismiss search error"
+            className="ml-2 text-slate-500 hover:text-slate-800 cursor-pointer"
           >
-            ✕
+            <X className="w-3.5 h-3.5" strokeWidth={2} />
           </button>
         </div>
       )}
