@@ -25,6 +25,7 @@ import {
   DEMO_INCIDENT_BLUEPRINTS,
   DEMO_INCIDENT_REFERENCE_EPOCH_MS,
   UNIFIED_BASELINE_SATELLITE_LABEL,
+  generateNextDistrictIncidentId,
   normalizeDistrictId,
 } from "./demo-baseline";
 import {
@@ -829,8 +830,12 @@ export async function createScopedIncidentRecord(
   const authority = getLocalDistrictAuthority(resolvedName, resolvedState);
   const assigneeId = input.assigneeId || authority.userId || session.id;
 
+  const store = getFallbackStore();
   const fallbackRecord: CanonicalIncidentRecord = {
-    id: `inc-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
+    id: generateNextDistrictIncidentId(
+      effectiveDistrictId,
+      store.incidents.map((i) => i.id)
+    ),
     gridCellId: input.gridCellId,
     detectionId: input.detectionId || null,
     assigneeId,
@@ -869,8 +874,19 @@ export async function createScopedIncidentRecord(
       assigneeRole: "officer",
     });
 
+    const slug = effectiveDistrictId.replace(/^dist-/, "") || "sector";
+    const existingPrefixRows = await prisma.incident.findMany({
+      where: { id: { startsWith: `inc-${slug}-` } },
+      select: { id: true },
+    });
+    const dbIncidentId = generateNextDistrictIncidentId(
+      effectiveDistrictId,
+      existingPrefixRows.map((r) => r.id)
+    );
+
     const created = await prisma.incident.create({
       data: {
+        id: dbIncidentId,
         gridCellId: fallbackRecord.gridCellId,
         detectionId: fallbackRecord.detectionId,
         assigneeId: fallbackRecord.assigneeId,

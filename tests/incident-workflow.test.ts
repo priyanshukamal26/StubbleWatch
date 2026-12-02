@@ -15,7 +15,7 @@ import {
   canViewAllDistricts,
   resolveActorRoleLabel,
 } from "../lib/auth";
-import { DEMO_INCIDENT_BLUEPRINTS } from "../lib/demo-baseline";
+import { DEMO_INCIDENT_BLUEPRINTS, generateNextDistrictIncidentId } from "../lib/demo-baseline";
 
 let passed = 0;
 let failed = 0;
@@ -267,6 +267,16 @@ for (const distId of ["dist-sangrur", "dist-ludhiana", "dist-karnal", "dist-bath
   const count = DEMO_INCIDENT_BLUEPRINTS.filter((b) => b.districtId === distId).length;
   assert(count >= 2, `Demo district ${distId} has >= 2 populated multi-stage cases (actual: ${count})`);
 }
+
+// 8. Standardized District Incident ID Generation
+assert(
+  generateNextDistrictIncidentId("dist-karnal", ["inc-karnal-01", "inc-karnal-02", "inc-karnal-03"]) === "inc-karnal-04",
+  "Standardized incident ID increments sequential district counter (inc-karnal-04)"
+);
+assert(
+  generateNextDistrictIncidentId("Hubli-Dharwad", []) === "inc-hubli-dharwad-01",
+  "Standardized incident ID normalizes district names for new districts (inc-hubli-dharwad-01)"
+);
 
 console.log(`\n${"=".repeat(50)}`);
 console.log(`Results: ${passed} passed, ${failed} failed, ${passed + failed} total`);

@@ -26,6 +26,27 @@ export function normalizeDistrictId(input: string | null | undefined): string {
   return cleaned ? `dist-${cleaned}` : "dist-unknown";
 }
 
+/** Generates the next standardized incident ID: "inc-<district-slug>-<NN>" */
+export function generateNextDistrictIncidentId(
+  districtIdOrName: string,
+  existingIds: string[]
+): string {
+  const slug = normalizeDistrictId(districtIdOrName).replace(/^dist-/, "") || "sector";
+  const prefix = `inc-${slug}-`;
+  let maxNum = 0;
+
+  for (const id of existingIds) {
+    if (!id.startsWith(prefix)) continue;
+    const suffix = id.slice(prefix.length);
+    if (/^\d+$/.test(suffix)) {
+      const parsed = Number.parseInt(suffix, 10);
+      if (parsed > maxNum) maxNum = parsed;
+    }
+  }
+
+  return `${prefix}${String(maxNum + 1).padStart(2, "0")}`;
+}
+
 export const CANONICAL_DISTRICTS: BaselineDistrictSpec[] = [
   { id: "dist-sangrur", name: "Sangrur", state: "Punjab", centroidLat: 30.2458, centroidLng: 75.8421 },
   { id: "dist-ludhiana", name: "Ludhiana", state: "Punjab", centroidLat: 30.9010, centroidLng: 75.8573 },
