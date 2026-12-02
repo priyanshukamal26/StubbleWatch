@@ -14,7 +14,6 @@ import TopHeader from "@/components/top-header";
 import KpiMetricsRow from "@/components/kpi-metrics-row";
 import IncidentDossier from "@/components/incident-dossier";
 import IncidentDrawer from "@/components/incident-drawer";
-import StatusFooter from "@/components/status-footer";
 import SearchBar from "@/components/search-bar";
 import type { GeocodeResult } from "@/lib/geocode";
 import { isCentralAdmin, isDistrictScopedOfficer, isReadOnlyUser } from "@/lib/auth";
@@ -513,8 +512,6 @@ export default function DashboardPage() {
         onIncidentCreated={() => invalidateIncidents()}
         onIncidentUpdated={() => invalidateIncidents()}
       />
-
-      <StatusFooter />
     </div>
   );
 }
