@@ -7,7 +7,6 @@
 // - Performance Hooks: explicit useCallback + useMemo derived state
 
 import dynamic from "next/dynamic";
-import Link from "next/link";
 import { useState, useEffect, useMemo, useCallback } from "react";
 import type { DashboardGridCell } from "@/components/grid-cell-layer";
 import TopHeader from "@/components/top-header";
@@ -184,7 +183,6 @@ export default function DashboardPage() {
             underReview: d.incidentsUnderReview,
             resolved: d.incidentsResolved,
           },
-          reconciled: report.reconciled,
         };
       }
 
@@ -203,7 +201,6 @@ export default function DashboardPage() {
           underReview: cs.incidentsUnderReview,
           resolved: cs.incidentsResolved,
         },
-        reconciled: cs.reconciled,
       };
     }
 
@@ -242,30 +239,13 @@ export default function DashboardPage() {
           ? `${currentUser.districtName} District`
           : "VIIRS + MODIS Unified",
       incidentsSummary: incidentCounts.total > 0 ? incidentCounts : undefined,
-      reconciled: true,
     };
   }, [reportsQuery.data, currentUser, cells, selectedCell, incidentCounts]);
 
   return (
     <div className="min-h-screen flex flex-col bg-[#F8FAFC] text-slate-900 font-sans selection:bg-slate-900 selection:text-white">
       {/* 1. Administrative Header */}
-      <TopHeader
-        currentUser={currentUser}
-        locationLabel={
-          selectedCell
-            ? `${
-                selectedCell.district
-                  ? `${selectedCell.district}, ${selectedCell.state || "India"}`
-                  : "National Map"
-              }`
-            : "National Monitoring Grid"
-        }
-        coordsLabel={
-          selectedCell
-            ? `${selectedCell.centerLat?.toFixed(4)}° N, ${selectedCell.centerLng?.toFixed(4)}° E`
-            : "India"
-        }
-      />
+      <TopHeader currentUser={currentUser} />
 
       <main className="flex-1 flex flex-col max-w-[1600px] w-full mx-auto p-3 sm:p-4 space-y-3">
           {/* 2. Top Reconciled KPI Metrics Row */}
@@ -278,62 +258,9 @@ export default function DashboardPage() {
             affectedDistrictsCount={kpiMetrics.affectedDistrictsCount}
             scopeLabel={kpiMetrics.scopeLabel}
             incidentsSummary={kpiMetrics.incidentsSummary}
-            reconciled={kpiMetrics.reconciled}
           />
 
-          {/* Visible RBAC Jurisdiction & Capability Banner */}
-          <div
-            className={`px-3.5 py-2 border rounded-xs text-[11px] font-sans flex flex-wrap items-center justify-between gap-2 ${
-              isCentralAdmin(currentUser)
-                ? "bg-blue-50 border-blue-200 text-blue-950"
-                : isReadOnlyUser(currentUser)
-                ? "bg-amber-50 border-amber-300 text-amber-950"
-                : "bg-emerald-50 border-emerald-200 text-emerald-950"
-            }`}
-          >
-            <div className="flex items-center gap-2 flex-wrap">
-              <span className="font-mono font-bold uppercase text-[10px] px-1.5 py-0.5 rounded-xs bg-white border border-current/20">
-                {currentUser.role === "central_admin"
-                  ? "CENTRAL COMMAND"
-                  : currentUser.role === "admin"
-                  ? "REGIONAL ADMIN"
-                  : currentUser.role === "observer"
-                  ? "PUBLIC OBSERVER • READ-ONLY"
-                  : isReadOnlyUser(currentUser)
-                  ? "UNASSIGNED OFFICER • READ-ONLY"
-                  : `DISTRICT LOCK: ${currentUser.districtName?.toUpperCase()}`}
-              </span>
-              <span>
-                {isCentralAdmin(currentUser)
-                  ? `${currentUser.name}: All-India oversight active — dispatch across any sector, transition statuses, and reopen Resolved audits.`
-                  : isReadOnlyUser(currentUser)
-                  ? `${currentUser.name}: National telemetry & audit history visible in strict Read-Only mode (dispatch, transitions & FIRMS sync return HTTP 403).`
-                  : `${currentUser.name}: Scoped strictly to ${currentUser.districtName}, ${currentUser.state}. Foreign sectors show on map for context but are read-only locked (SEC-1).`}
-              </span>
-            </div>
-            {isDistrictScopedOfficer(currentUser) && currentUser.districtName && (
-              <button
-                type="button"
-                onClick={() => {
-                  const ownCell =
-                    cells.find(
-                      (c) =>
-                        c.district?.toLowerCase() === currentUser.districtName?.toLowerCase() &&
-                        c.detectionCount > 0
-                    ) ||
-                    cells.find(
-                      (c) => c.district?.toLowerCase() === currentUser.districtName?.toLowerCase()
-                    );
-                  if (ownCell) setSelectedCellId(ownCell.id);
-                }}
-                className="font-semibold underline cursor-pointer hover:text-black"
-              >
-                Focus {currentUser.districtName} Sector &rarr;
-              </button>
-            )}
-          </div>
-
-          {/* 3. Search Bar + Reports Reconciliation Link */}
+          {/* 3. Search Bar */}
           <div className="flex flex-wrap items-center gap-3 bg-white border border-slate-300 p-2 text-xs shadow-2xs rounded-xs">
             <span className="text-xs text-slate-700 font-semibold uppercase tracking-wide whitespace-nowrap pl-1">
               Search Location:
@@ -341,17 +268,6 @@ export default function DashboardPage() {
             <div className="flex-1 min-w-[240px]">
               <SearchBar onLocationFound={handleLocationFound} className="w-full" />
             </div>
-
-            <Link
-              href={
-                !isCentralAdmin(currentUser) && currentUser.districtId
-                  ? `/reports?district=${encodeURIComponent(currentUser.districtId)}`
-                  : "/reports"
-              }
-              className="px-3 py-1.5 text-[11px] font-semibold bg-[#EEF9F8] text-[#1F7A74] border border-[#A9E1DD] hover:bg-[#D4F0EE] rounded-xs transition-colors whitespace-nowrap"
-            >
-              View Reconciled Report ({reportsQuery.data?.source || "sync"}) &rarr;
-            </Link>
           </div>
 
           {/* Search Result Feedback Banner */}
@@ -382,23 +298,14 @@ export default function DashboardPage() {
             <div className="lg:col-span-8 flex flex-col space-y-3">
               <div className="bg-white border border-slate-300 shadow-2xs flex flex-col rounded-xs overflow-hidden">
                 <div className="p-3 border-b border-slate-200 flex flex-wrap items-center justify-between gap-y-1 bg-white">
-                  <div>
-                    <h3 className="text-xs font-bold text-slate-900 uppercase tracking-wide font-sans">
-                      Interactive Satellite Hotspot Map &bull; All India Sovereign Grid
-                    </h3>
-                    <div className="text-[11px] text-slate-500 font-sans">
-                      {selectedCell?.subLabel ||
-                        "National observation baseline clipped to official Survey of India boundary"}
-                    </div>
-                  </div>
+                  <h3 className="text-xs font-bold text-slate-900 uppercase tracking-wide font-sans">
+                    Interactive Satellite Hotspot Map &bull; All India Sovereign Grid
+                  </h3>
 
                   <div className="flex items-center gap-2">
                     <span className="text-[11px] bg-[#EEF9F8] text-[#1F7A74] border border-[#A9E1DD] px-2 py-1 rounded-xs font-mono font-semibold">
-                      VIIRS + MODIS Unified
+                      VIIRS + MODIS Unified Data
                     </span>
-                    <div className="text-[11px] text-slate-600 bg-slate-50 border border-slate-200 px-2 py-1 rounded-xs font-mono">
-                      {cells.length} Sectors &bull; {gridQuery.data?.source || "loading"}
-                    </div>
                   </div>
                 </div>
 

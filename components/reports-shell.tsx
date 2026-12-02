@@ -10,14 +10,7 @@ export default function ReportsShell({ children }: { children: ReactNode }) {
 
   return (
     <div className="min-h-screen flex flex-col bg-[#F8FAFC] text-slate-900 font-sans">
-      <TopHeader
-        currentUser={user}
-        locationLabel={
-          user.districtName
-            ? `${user.districtName}, ${user.state || "India"} // Reports`
-            : "Central Command // All-India Reports"
-        }
-      />
+      <TopHeader currentUser={user} />
       <div className="flex-1 max-w-[1600px] w-full mx-auto p-3 sm:p-4 space-y-4">
         {children}
       </div>

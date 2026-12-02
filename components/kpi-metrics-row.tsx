@@ -18,7 +18,6 @@ interface KpiMetricsRowProps {
     underReview: number;
     resolved: number;
   };
-  reconciled?: boolean;
 }
 
 export default function KpiMetricsRow({
@@ -30,7 +29,6 @@ export default function KpiMetricsRow({
   affectedDistrictsCount = 0,
   scopeLabel = "National Ledger",
   incidentsSummary,
-  reconciled = true,
 }: KpiMetricsRowProps) {
   const formatCount = (num: number) => num.toLocaleString();
 
@@ -78,9 +76,7 @@ export default function KpiMetricsRow({
           </span>
         </div>
         <div className="text-[11px] text-slate-500 font-sans">
-          {reconciled
-            ? "Matches District & Central Reports 100%"
-            : "Current satellite observation window"}
+          Total fires detected
         </div>
       </div>
 

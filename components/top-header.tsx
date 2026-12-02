@@ -15,13 +15,10 @@ import { useFirmsSync } from "@/hooks/use-firms-sync";
 
 interface TopHeaderProps {
   currentUser?: UserSession;
-  locationLabel?: string;
-  coordsLabel?: string;
 }
 
 export default function TopHeader({
   currentUser: propUser,
-  locationLabel = "National Overview",
 }: TopHeaderProps) {
   const pathname = usePathname();
   const router = useRouter();
@@ -72,7 +69,7 @@ export default function TopHeader({
   return (
     <header className="w-full bg-white border-b border-slate-300 font-mono text-xs select-none">
       <div className="max-w-[1600px] mx-auto px-4 py-2.5 flex flex-wrap items-center justify-between gap-y-2 gap-x-3">
-        {/* Left: Branding & Location */}
+        {/* Left: Branding */}
         <div className="flex items-center gap-3 flex-wrap">
           <Link href="/" className="flex items-center gap-2 hover:opacity-80 transition-opacity">
             <span className="font-extrabold tracking-tight text-base text-black font-sans">
@@ -82,11 +79,6 @@ export default function TopHeader({
               GOV.IN
             </span>
           </Link>
-
-          <div className="text-[11px] text-slate-600 hidden lg:flex items-center gap-1.5 border-l border-slate-200 pl-3">
-            <span className="text-slate-400">Location:</span>
-            <span className="font-medium text-slate-900">{locationLabel}</span>
-          </div>
         </div>
 
         {/* Center: Clean Navigation Links */}
