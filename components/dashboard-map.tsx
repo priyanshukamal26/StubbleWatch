@@ -5,12 +5,13 @@
 // Architecture reference: docs/ARCHITECTURE.md §3, §8
 // Spec reference: docs/SPEC.md FR-3, FR-4
 
-import { useEffect, useId, useState, useSyncExternalStore } from "react";
-import { MapContainer, TileLayer, GeoJSON, useMap, CircleMarker, Popup } from "react-leaflet";
+import { useCallback, useEffect, useState, useSyncExternalStore, type ReactNode } from "react";
+import { TileLayer, GeoJSON, useMap, CircleMarker, Popup } from "react-leaflet";
+import { LeafletContext, createLeafletContext } from "@react-leaflet/core";
+import { Map as LeafletMap, type PathOptions } from "leaflet";
 import "leaflet/dist/leaflet.css";
 import GridCellLayer, { DashboardGridCell } from "./grid-cell-layer";
 import { FALLBACK_BBOX_GEOJSON } from "@/lib/fallback-boundary";
-import type { PathOptions } from "leaflet";
 import type { GeoJsonObject } from "geojson";
 
 // All-India default view center [lat, lng]
@@ -74,6 +75,72 @@ interface DashboardMapProps {
 
 const subscribeNoop = () => () => {};
 
+/**
+ * React 19 / Next.js 16 <Activity>-safe Leaflet container.
+ * Creates an isolated child DOM node on ref attach and tears it down completely
+ * on ref detach so route caching / <Activity> hide-show never triggers
+ * "Map container is being reused by another instance".
+ */
+function SafeMapContainer({
+  center,
+  zoom,
+  minZoom,
+  maxZoom,
+  className,
+  children,
+}: {
+  center: [number, number];
+  zoom: number;
+  minZoom: number;
+  maxZoom: number;
+  className?: string;
+  children: ReactNode;
+}) {
+  const [context, setContext] = useState<ReturnType<typeof createLeafletContext> | null>(null);
+
+  const hostRef = useCallback(
+    (host: HTMLDivElement | null) => {
+      if (!host) return;
+
+      const mapDiv = document.createElement("div");
+      mapDiv.className = "w-full h-full";
+      host.appendChild(mapDiv);
+
+      const map = new LeafletMap(mapDiv, {
+        center,
+        zoom,
+        minZoom,
+        maxZoom,
+        zoomControl: false,
+        attributionControl: false,
+      });
+      map.setView(center, zoom);
+      setContext(createLeafletContext(map));
+
+      return () => {
+        setContext(null);
+        try {
+          map.remove();
+        } catch {
+          // Ignore if already detached
+        }
+        mapDiv.remove();
+      };
+    },
+    // Center/zoom/bounds are static map initialization constants
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    []
+  );
+
+  return (
+    <div ref={hostRef} className={className}>
+      {context ? (
+        <LeafletContext.Provider value={context}>{children}</LeafletContext.Provider>
+      ) : null}
+    </div>
+  );
+}
+
 export default function DashboardMap({
   cells,
   selectedCellId,
@@ -90,7 +157,6 @@ export default function DashboardMap({
     () => true,
     () => false
   );
-  const mapInstanceId = useId();
   const [boundaryGeoJson, setBoundaryGeoJson] = useState<GeoJsonObject | null>(null);
   const [isBoundaryDegraded, setIsBoundaryDegraded] = useState(false);
 
@@ -139,15 +205,11 @@ export default function DashboardMap({
 
   return (
     <div className={`relative ${className} bg-[#f8fafc]`}>
-      <MapContainer
-        key={mapInstanceId}
-        id={mapInstanceId}
+      <SafeMapContainer
         center={INDIA_CENTER}
         zoom={DEFAULT_ZOOM}
         minZoom={4}
         maxZoom={12}
-        zoomControl={false}
-        attributionControl={false}
         className="w-full h-full z-0 overflow-hidden"
       >
         {/* Esri World Light Gray Base: 100% Free, NO API KEY required */}
@@ -230,7 +292,7 @@ export default function DashboardMap({
             </Popup>
           </CircleMarker>
         )}
-      </MapContainer>
+      </SafeMapContainer>
 
       {/* Clean Active Target Badge */}
       {telemetryMode ? (
