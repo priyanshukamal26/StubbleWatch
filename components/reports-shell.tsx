@@ -6,14 +6,12 @@ import TopHeader from "./top-header";
 import { useUser } from "@/lib/user-context";
 
 export default function ReportsShell({ children }: { children: ReactNode }) {
-  const { user, userKey, setUserKey } = useUser();
+  const { user } = useUser();
 
   return (
     <div className="min-h-screen flex flex-col bg-[#F8FAFC] text-slate-900 font-sans">
       <TopHeader
         currentUser={user}
-        currentUserKey={userKey}
-        onSelectUserKey={setUserKey}
         locationLabel={
           user.districtName
             ? `${user.districtName}, ${user.state || "India"} // Reports`

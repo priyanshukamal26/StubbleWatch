@@ -64,17 +64,6 @@ export default function DashboardPage() {
     message: string;
     isError: boolean;
   } | null>(null);
-  const [districtFilter, setDistrictFilter] = useState<string>("all");
-
-  const handleSelectUserKey = useCallback(
-    (key: string) => {
-      setSelectedCellId(null);
-      setDrawerIncidentId(null);
-      setDistrictFilter("all");
-      setUserKey(key);
-    },
-    [setUserKey]
-  );
 
   // 3. Server State via Custom Hooks & React Query
   const gridQuery = useGridData();
@@ -82,7 +71,7 @@ export default function DashboardPage() {
   const { invalidateIncidents } = incidentsQuery;
   const reportsQuery = useReports(
     currentUser.id,
-    isCentralAdmin(currentUser) ? districtFilter : currentUser.districtId
+    isCentralAdmin(currentUser) ? null : currentUser.districtId
   );
   const incidentCounts = useMemo(
     () => computeIncidentStatusCounts(incidentsQuery.data?.incidents || []),
@@ -199,30 +188,6 @@ export default function DashboardPage() {
         };
       }
 
-      if (isAdminOrObs && districtFilter !== "all") {
-        const matched = report.districts.find(
-          (d) => d.districtId === normalizeDistrictId(districtFilter)
-        );
-        if (matched) {
-          return {
-            activeCellCount: matched.activeSectors,
-            totalCellCount: matched.totalSectors,
-            totalDetections: matched.totalDetections,
-            maxFrp: matched.maxFrp,
-            peakDistrictName: `${matched.districtName}, ${matched.state}`,
-            affectedDistrictsCount: matched.activeSectors > 0 ? 1 : 0,
-            scopeLabel: `${matched.districtName} Filter`,
-            incidentsSummary: {
-              total: matched.incidentsTotal,
-              pending: matched.incidentsPending,
-              underReview: matched.incidentsUnderReview,
-              resolved: matched.incidentsResolved,
-            },
-            reconciled: report.reconciled,
-          };
-        }
-      }
-
       const cs = report.centralSummary;
       return {
         activeCellCount: cs.activeSectors,
@@ -247,10 +212,6 @@ export default function DashboardPage() {
       !isAdminOrObs && currentUser.districtId
         ? cells.filter(
             (c) => normalizeDistrictId(c.districtId || c.district) === normalizeDistrictId(currentUser.districtId)
-          )
-        : districtFilter !== "all"
-        ? cells.filter(
-            (c) => normalizeDistrictId(c.districtId || c.district) === normalizeDistrictId(districtFilter)
           )
         : cells;
 
@@ -283,15 +244,13 @@ export default function DashboardPage() {
       incidentsSummary: incidentCounts.total > 0 ? incidentCounts : undefined,
       reconciled: true,
     };
-  }, [reportsQuery.data, currentUser, districtFilter, cells, selectedCell, incidentCounts]);
+  }, [reportsQuery.data, currentUser, cells, selectedCell, incidentCounts]);
 
   return (
     <div className="min-h-screen flex flex-col bg-[#F8FAFC] text-slate-900 font-sans selection:bg-slate-900 selection:text-white">
       {/* 1. Administrative Header */}
       <TopHeader
         currentUser={currentUser}
-        currentUserKey={currentUserKey}
-        onSelectUserKey={handleSelectUserKey}
         locationLabel={
           selectedCell
             ? `${
@@ -374,7 +333,7 @@ export default function DashboardPage() {
             )}
           </div>
 
-          {/* 3. Search Bar + Central Admin District Filter + Reports Reconciliation Link */}
+          {/* 3. Search Bar + Reports Reconciliation Link */}
           <div className="flex flex-wrap items-center gap-3 bg-white border border-slate-300 p-2 text-xs shadow-2xs rounded-xs">
             <span className="text-xs text-slate-700 font-semibold uppercase tracking-wide whitespace-nowrap pl-1">
               Search Location:
@@ -382,29 +341,6 @@ export default function DashboardPage() {
             <div className="flex-1 min-w-[240px]">
               <SearchBar onLocationFound={handleLocationFound} className="w-full" />
             </div>
-
-            {isCentralAdmin(currentUser) && reportsQuery.data?.districts && (
-              <div className="flex items-center gap-2">
-                <label htmlFor="central-dist-filter" className="text-[11px] font-semibold text-slate-600">
-                  Scope:
-                </label>
-                <select
-                  id="central-dist-filter"
-                  value={districtFilter}
-                  onChange={(e) => setDistrictFilter(e.target.value)}
-                  className="border border-slate-300 rounded-xs px-2 py-1.5 text-xs bg-white text-slate-900 font-medium max-w-[260px]"
-                >
-                  <option value="all">
-                    All India ({reportsQuery.data.districts.length} districts)
-                  </option>
-                  {reportsQuery.data.districts.map((d) => (
-                    <option key={d.districtId} value={d.districtId}>
-                      {d.districtName} ({d.totalDetections} det &bull; {d.incidentsTotal} cases)
-                    </option>
-                  ))}
-                </select>
-              </div>
-            )}
 
             <Link
               href={

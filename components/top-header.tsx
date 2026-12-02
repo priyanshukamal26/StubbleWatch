@@ -2,50 +2,36 @@
 
 // Top Administrative Header Component
 // Integrates Navigation Tabs, District Reports link, Manual NASA FIRMS Sync (React Query mutation),
-// and RBAC Persona / Sign Out controls (Context API).
+// and Signed-In Account Details / Sign Out controls (Context API).
 
 import { useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useQueryClient } from "@tanstack/react-query";
 import { RefreshCw, BarChart3, LogOut } from "lucide-react";
-import { DEMO_USERS, canModifyIncidents, isReadOnlyUser, type UserSession } from "@/lib/auth";
+import { canModifyIncidents, isReadOnlyUser, type UserSession } from "@/lib/auth";
 import { useUser } from "@/lib/user-context";
 import { useFirmsSync } from "@/hooks/use-firms-sync";
 
 interface TopHeaderProps {
   currentUser?: UserSession;
-  currentUserKey?: string;
-  onSelectUserKey?: (key: string) => void;
   locationLabel?: string;
   coordsLabel?: string;
 }
 
 export default function TopHeader({
   currentUser: propUser,
-  currentUserKey: propUserKey,
-  onSelectUserKey,
   locationLabel = "National Overview",
 }: TopHeaderProps) {
   const pathname = usePathname();
   const router = useRouter();
   const queryClient = useQueryClient();
-  const [isPersonaOpen, setIsPersonaOpen] = useState(false);
+  const [isAccountOpen, setIsAccountOpen] = useState(false);
   const [syncNotice, setSyncNotice] = useState<{ text: string; isError: boolean } | null>(null);
 
-  // Consume UserContext cleanly while honoring optional prop overrides
+  // Consume UserContext cleanly while honoring optional prop override
   const userCtx = useUser();
   const currentUser = propUser || userCtx.user;
-  const currentUserKey = propUserKey || userCtx.userKey;
-  const selectUserKey = onSelectUserKey || userCtx.setUserKey;
-
-  const handleSelectPersona = (key: string) => {
-    selectUserKey(key);
-    queryClient.invalidateQueries();
-    if (pathname?.startsWith("/reports")) {
-      router.refresh();
-    }
-  };
 
   // React Query mutation for Manual NASA FIRMS Sync
   const syncMutation = useFirmsSync(currentUser.id);
@@ -128,7 +114,7 @@ export default function TopHeader({
           </Link>
         </nav>
 
-        {/* Right: Manual FIRMS Sync, Officer Profile & Account Switcher */}
+        {/* Right: Manual FIRMS Sync, Officer Profile & Account Menu */}
         <div className="flex items-center gap-2 sm:gap-2.5 flex-wrap">
           {/* Manual FIRMS Sync Button */}
           <button
@@ -174,12 +160,12 @@ export default function TopHeader({
             </div>
           </div>
 
-          {/* Role Pill Switcher */}
+          {/* Account Details & Sign Out Menu */}
           <div className="relative">
             <button
               type="button"
-              onClick={() => setIsPersonaOpen(!isPersonaOpen)}
-              title="Switch Account Role (RBAC)"
+              onClick={() => setIsAccountOpen(!isAccountOpen)}
+              title="Account Details & Sign Out"
               className="px-2.5 py-1.5 border border-slate-300 hover:border-black rounded-xs flex items-center gap-1.5 text-xs font-medium bg-white hover:bg-slate-50 transition-colors cursor-pointer"
             >
               <span>👤</span>
@@ -193,87 +179,59 @@ export default function TopHeader({
               <span className="text-[9px] text-slate-500">▼</span>
             </button>
 
-            {isPersonaOpen && (
-              <div className="absolute right-0 top-9 z-50 w-80 bg-white border border-slate-300 rounded-sm shadow-xl p-2.5 space-y-1.5 text-xs font-sans">
-                <div className="font-bold border-b border-slate-200 pb-1.5 mb-1.5 text-[11px] text-slate-500 uppercase tracking-wider flex items-center justify-between">
-                  <span>Switch Role Account (RBAC)</span>
-                  <span className="text-[9px] lowercase text-slate-400 font-mono">FR-7 compliant</span>
-                </div>
-                <div className="max-h-72 overflow-y-auto space-y-1">
-                  {Object.entries(DEMO_USERS).map(([key, user]) => {
-                    const isCurrent = currentUserKey === key;
-                    const isCentral = user.role === "central_admin";
-                    const isRegional = user.role === "admin";
-                    const isObs = user.role === "observer";
-                    const isUnassigned = !isCentral && !isRegional && !isObs && !user.districtId;
-
-                    return (
-                      <button
-                        key={key}
-                        type="button"
-                        onClick={() => {
-                          handleSelectPersona(key);
-                          setIsPersonaOpen(false);
-                        }}
-                        className={`w-full text-left p-2 rounded-xs border transition-colors cursor-pointer ${isCurrent
-                            ? "bg-slate-900 text-white border-slate-900"
-                            : "border-slate-100 hover:border-slate-300 hover:bg-slate-50 text-slate-900"
-                          }`}
-                      >
-                        <div className="flex items-center justify-between">
-                          <span className="font-semibold text-xs">{user.name}</span>
-                          <span
-                            className={`text-[9px] font-mono px-1.5 py-0.2 rounded-xs font-bold ${isCurrent
-                                ? "bg-white text-slate-900"
-                                : isCentral
-                                  ? "bg-blue-100 text-blue-800"
-                                  : isRegional
-                                    ? "bg-indigo-100 text-indigo-800"
-                                    : isObs
-                                      ? "bg-slate-200 text-slate-700"
-                                      : isUnassigned
-                                        ? "bg-amber-100 text-amber-800"
-                                        : "bg-emerald-100 text-emerald-800"
-                              }`}
-                          >
-                            {isCentral
-                              ? "CENTRAL"
-                              : isRegional
-                                ? "REGIONAL"
-                                : isObs
-                                  ? "OBSERVER"
-                                  : isUnassigned
-                                    ? "UNASSIGNED"
-                                    : user.districtName?.toUpperCase()}
-                          </span>
-                        </div>
-                        <div
-                          className={`text-[10px] mt-0.5 ${isCurrent ? "text-slate-300" : "text-slate-500"
-                            }`}
-                        >
-                          {user.designation}
-                        </div>
-                      </button>
-                    );
-                  })}
-                </div>
-                <div className="pt-2 border-t border-slate-200 flex items-center justify-between gap-2">
-                  <Link
-                    href="/login"
-                    onClick={() => setIsPersonaOpen(false)}
-                    className="text-[11px] text-slate-600 hover:text-black font-semibold"
+            {isAccountOpen && (
+              <div className="absolute right-0 top-9 z-50 w-72 bg-white border border-slate-300 rounded-sm shadow-xl p-3 space-y-2.5 text-xs font-sans">
+                <div className="font-bold border-b border-slate-200 pb-1.5 text-[11px] text-slate-500 uppercase tracking-wider flex items-center justify-between">
+                  <span>Account Details</span>
+                  <span
+                    className={`text-[9px] font-mono px-1.5 py-0.5 rounded-xs font-bold ${
+                      currentUser.role === "central_admin"
+                        ? "bg-blue-100 text-blue-800"
+                        : currentUser.role === "admin"
+                          ? "bg-indigo-100 text-indigo-800"
+                          : currentUser.role === "observer"
+                            ? "bg-slate-200 text-slate-700"
+                            : isReadOnlyUser(currentUser)
+                              ? "bg-amber-100 text-amber-800"
+                              : "bg-emerald-100 text-emerald-800"
+                    }`}
                   >
-                    Sign-In Portal &rarr;
-                  </Link>
+                    {currentUser.role === "central_admin"
+                      ? "CENTRAL"
+                      : currentUser.role === "admin"
+                        ? "REGIONAL"
+                        : currentUser.role === "observer"
+                          ? "OBSERVER"
+                          : isReadOnlyUser(currentUser)
+                            ? "UNASSIGNED"
+                            : currentUser.districtName?.toUpperCase()}
+                  </span>
+                </div>
+
+                <div className="space-y-1">
+                  <div className="font-bold text-slate-900 text-sm">{currentUser.name}</div>
+                  <div className="text-[11px] text-slate-600">{currentUser.designation}</div>
+                  <div className="text-[11px] font-mono text-slate-500">{currentUser.email}</div>
+                  <div className="text-[11px] text-slate-700 pt-1">
+                    <span className="text-slate-500">Jurisdiction: </span>
+                    <span className="font-semibold">
+                      {currentUser.districtName
+                        ? `${currentUser.districtName}${currentUser.state ? `, ${currentUser.state}` : ""}`
+                        : currentUser.roleLabel}
+                    </span>
+                  </div>
+                </div>
+
+                <div className="pt-2 border-t border-slate-200">
                   <button
                     type="button"
                     onClick={() => {
-                      setIsPersonaOpen(false);
+                      setIsAccountOpen(false);
                       handleSignOut();
                     }}
-                    className="inline-flex items-center gap-1 text-[11px] text-red-700 hover:text-red-900 font-semibold cursor-pointer"
+                    className="w-full py-1.5 px-2.5 border border-red-200 bg-red-50 hover:bg-red-100 rounded-xs inline-flex items-center justify-center gap-1.5 text-[11px] text-red-700 hover:text-red-900 font-semibold cursor-pointer transition-colors"
                   >
-                    <LogOut className="w-3 h-3" strokeWidth={1.75} />
+                    <LogOut className="w-3.5 h-3.5" strokeWidth={1.75} />
                     <span>Sign Out</span>
                   </button>
                 </div>
