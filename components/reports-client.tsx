@@ -2,11 +2,12 @@
 
 // Reconciled District & Central Command Reports Client Workbench
 // Displays live React Query + Redux-synchronized report tables where District rows
-// sum identically to Central Command totals. Clicking any district drills into /reports/[districtId],
-// and clicking Inspect Incident opens an Intercepting Route Modal (/reports/incident/[id]).
+// sum identically to Central Command totals, with district filtering and permanent
+// Case Dossier links (/reports/incident/[id]).
 
 import { useMemo, useState } from "react";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { CheckCircle2, ArrowRight, ShieldAlert, ExternalLink, History, Lock } from "lucide-react";
 import {
   isCentralAdmin,
@@ -29,8 +30,10 @@ import IncidentAuditTimeline from "./incident-audit-timeline";
 export default function ReportsClient() {
   const { user: currentUser } = useUser();
   const dispatch = useAppDispatch();
+  const searchParams = useSearchParams();
+  const initialDistrictParam = searchParams.get("district") || "all";
 
-  const [selectedDistrictFilter, setSelectedDistrictFilter] = useState<string>("all");
+  const [selectedDistrictFilter, setSelectedDistrictFilter] = useState<string>(initialDistrictParam);
   const [statusFilter, setStatusFilter] = useState<"All" | "Pending" | "Under Review" | "Resolved">("All");
   const [onlyMyActions, setOnlyMyActions] = useState(false);
   const [expandedIncidentIds, setExpandedIncidentIds] = useState<Record<string, boolean>>({});
@@ -345,7 +348,9 @@ export default function ReportsClient() {
               Per-District Enforcement &amp; Fire Reconciliation Table
             </h2>
             <p className="text-[11px] text-slate-500">
-              Click any district name to open its dedicated route (<code>/reports/[districtId]</code>)
+              {isAdminOrObs
+                ? "Click any district to filter the reconciled ledger and audit queue"
+                : "Scoped to your authorized district jurisdiction"}
             </p>
           </div>
           <span className="text-[11px] font-mono text-slate-600">
@@ -373,12 +378,19 @@ export default function ReportsClient() {
               {data.districts.map((row) => (
                 <tr key={row.districtId} className="hover:bg-slate-50 transition-colors">
                   <td className="py-2.5 px-3">
-                    <Link
-                      href={`/reports/${row.districtId}`}
-                      className="font-bold text-slate-900 hover:text-[#1F7A74] hover:underline"
-                    >
-                      {row.districtName}, {row.state}
-                    </Link>
+                    {isAdminOrObs ? (
+                      <button
+                        type="button"
+                        onClick={() => setSelectedDistrictFilter(row.districtId)}
+                        className="font-bold text-slate-900 hover:text-[#1F7A74] hover:underline cursor-pointer text-left"
+                      >
+                        {row.districtName}, {row.state}
+                      </button>
+                    ) : (
+                      <span className="font-bold text-slate-900">
+                        {row.districtName}, {row.state}
+                      </span>
+                    )}
                     <div className="text-[11px] text-slate-500">{row.assignedOfficer}</div>
                   </td>
                   <td className="py-2.5 px-3 text-right font-mono tabular-nums">
@@ -406,13 +418,22 @@ export default function ReportsClient() {
                     {row.resolutionRatePct}%
                   </td>
                   <td className="py-2.5 px-3 text-right">
-                    <Link
-                      href={`/reports/${row.districtId}`}
-                      className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#1F7A74] hover:underline"
-                    >
-                      <span>Open</span>
-                      <ArrowRight className="w-3 h-3" />
-                    </Link>
+                    {isAdminOrObs ? (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setSelectedDistrictFilter(
+                            selectedDistrictFilter === row.districtId ? "all" : row.districtId
+                          )
+                        }
+                        className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#1F7A74] hover:underline cursor-pointer"
+                      >
+                        <span>{selectedDistrictFilter === row.districtId ? "Show All" : "Filter"}</span>
+                        <ArrowRight className="w-3 h-3" />
+                      </button>
+                    ) : (
+                      <span className="text-[11px] font-mono text-slate-400">Scoped</span>
+                    )}
                   </td>
                 </tr>
               ))}
@@ -467,7 +488,7 @@ export default function ReportsClient() {
               Synchronized Incident Audit Queue ({filteredIncidents.length} of {data.incidents.length})
             </h2>
             <p className="text-[11px] text-slate-500">
-              Respond inline, expand inline history, or select &ldquo;Inspect&rdquo; for intercepted dossier modal (<code>/reports/incident/[id]</code>)
+              Respond inline, expand history, or open the permanent Case Dossier (<code>/reports/incident/[id]</code>)
             </p>
           </div>
 

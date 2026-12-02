@@ -400,7 +400,7 @@ export default function DashboardPage() {
             <Link
               href={
                 !isCentralAdmin(currentUser) && currentUser.districtId
-                  ? `/reports/${currentUser.districtId}`
+                  ? `/reports?district=${encodeURIComponent(currentUser.districtId)}`
                   : "/reports"
               }
               className="px-3 py-1.5 text-[11px] font-semibold bg-[#EEF9F8] text-[#1F7A74] border border-[#A9E1DD] hover:bg-[#D4F0EE] rounded-xs transition-colors whitespace-nowrap"

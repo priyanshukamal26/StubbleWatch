@@ -25,7 +25,7 @@ async function IncidentPageInner({
   const { id } = await params;
   return (
     <div className="bg-white border border-slate-300 p-5 rounded-xs shadow-2xs">
-      <IncidentDetailContent incidentId={id} isModal={false} />
+      <IncidentDetailContent incidentId={id} />
     </div>
   );
 }

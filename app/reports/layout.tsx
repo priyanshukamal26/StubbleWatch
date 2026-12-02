@@ -1,4 +1,4 @@
-// SYLLABUS: Nested Layouts, Metadata API, & Parallel Routes (Next.js Unit I, V, VI)
+// Nested Reports Layout & Metadata API
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import ReportsShell from "@/components/reports-shell";
@@ -11,21 +11,8 @@ export const metadata: Metadata = {
 
 export default function ReportsLayout({
   children,
-  summary,
-  modal,
 }: {
   children: ReactNode;
-  summary: ReactNode;
-  modal: ReactNode;
 }) {
-  return (
-    <ReportsShell>
-      {/* Parallel Route @summary slot (ISR cached ledger checksum header) */}
-      {summary}
-      {/* Main Route children */}
-      {children}
-      {/* Parallel + Intercepting Route @modal overlay slot */}
-      {modal}
-    </ReportsShell>
-  );
+  return <ReportsShell>{children}</ReportsShell>;
 }

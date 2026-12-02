@@ -1,6 +1,4 @@
-// Shared Server-Rendered Incident Detail & Audit Log Card
-// Rendered inside both /reports/incident/[id] (full page) and
-// /reports/@modal/(.)incident/[id] (Intercepting Route modal overlay).
+// Server-Rendered Incident Detail & Audit Log Dossier (/reports/incident/[id])
 
 import Link from "next/link";
 import { getIncidentById } from "@/lib/monitoring-data";
@@ -12,10 +10,8 @@ import IncidentStatusControls from "./incident-status-controls";
 
 export async function IncidentDetailContent({
   incidentId,
-  isModal = false,
 }: {
   incidentId: string;
-  isModal?: boolean;
 }) {
   const [session, result] = await Promise.all([
     getServerSession(),
@@ -124,19 +120,17 @@ export async function IncidentDetailContent({
 
       <div className="flex items-center justify-between pt-2 border-t border-slate-200">
         <Link
-          href={`/reports/${inc.districtId}`}
+          href={`/reports?district=${encodeURIComponent(inc.districtId)}`}
           className="text-xs font-semibold text-[#1F7A74] hover:underline"
         >
-          View Full {inc.districtName} Report &rarr;
+          View {inc.districtName} in Reports &rarr;
         </Link>
-        {!isModal && (
-          <Link
-            href="/reports"
-            className="text-xs font-semibold text-slate-700 hover:text-black"
-          >
-            &larr; Back to Reports Ledger
-          </Link>
-        )}
+        <Link
+          href="/reports"
+          className="text-xs font-semibold text-slate-700 hover:text-black"
+        >
+          &larr; Back to Reports Ledger
+        </Link>
       </div>
     </div>
   );

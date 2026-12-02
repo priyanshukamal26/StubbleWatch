@@ -297,8 +297,8 @@ export default function IncidentDossier({
           <Link
             href={
               !isCentralAdmin(currentUser) && currentUser.districtId && !hasDistrictJurisdiction
-                ? `/reports/${currentUser.districtId}`
-                : `/reports/${targetDistrictId}`
+                ? `/reports?district=${encodeURIComponent(currentUser.districtId)}`
+                : `/reports?district=${encodeURIComponent(targetDistrictId)}`
             }
             className="block w-full text-center py-1.5 text-[11px] font-semibold text-slate-600 hover:text-[#1F7A74] border border-slate-200 rounded-xs bg-slate-50 hover:bg-white transition-colors"
           >
