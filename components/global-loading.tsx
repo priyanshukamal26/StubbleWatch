@@ -15,33 +15,33 @@ export default function GlobalLoadingView({
       aria-label={label}
       className={
         overlay
-          ? "fixed inset-0 z-[9999] flex min-h-screen w-full flex-col items-center justify-center bg-[#F8FAFA] text-slate-900 font-sans"
-          : "flex min-h-screen w-full flex-col items-center justify-center bg-[#F8FAFA] text-slate-900 font-sans"
+          ? "fixed inset-0 z-[9999] flex min-h-screen w-full flex-col items-center justify-center bg-[#FAF9F5]/95 backdrop-blur-xs text-[#141413] font-sans"
+          : "flex min-h-screen w-full flex-col items-center justify-center bg-[#FAF9F5] text-[#141413] font-sans"
       }
     >
-      <div className="flex flex-col items-center gap-4 px-8 py-7 bg-white border border-slate-300 rounded-xs shadow-sm max-w-xs w-full mx-4 text-center">
+      <div className="flex flex-col items-center gap-4 px-8 py-7 bg-white border border-[#DEDCD1] rounded-md shadow-xs max-w-xs w-full mx-4 text-center">
         <div className="flex items-center gap-2">
-          <div className="w-6 h-6 bg-[#1F7A74] text-white rounded-xs flex items-center justify-center font-bold text-[10px]">
+          <div className="w-6 h-6 bg-[#141413] text-[#FAF9F5] rounded-xs flex items-center justify-center font-bold text-[10px]">
             SW
           </div>
-          <span className="font-bold tracking-tight text-base text-slate-900">
+          <span className="font-bold tracking-tight text-base text-[#141413]">
             STUBBLEWATCH
           </span>
-          <span className="bg-slate-900 text-white px-1.5 py-0.5 text-[9px] font-semibold tracking-wide rounded-xs">
+          <span className="bg-[#141413] text-[#FAF9F5] px-1.5 py-0.5 text-[9px] font-semibold tracking-wide rounded-xs">
             GOV.IN
           </span>
         </div>
 
         <div
-          className="h-8 w-8 border-2 border-[#1F7A74] border-t-transparent animate-spin rounded-full"
+          className="h-8 w-8 border-2 border-[#D97757] border-t-transparent animate-spin rounded-full"
           aria-hidden="true"
         />
 
         <div className="space-y-1">
-          <p className="text-xs font-bold text-slate-900 uppercase tracking-wider">
+          <p className="text-xs font-bold text-[#141413] uppercase tracking-[0.12em]">
             {label}
           </p>
-          <p className="text-[11px] text-slate-500">
+          <p className="text-[11px] text-[#5E5D59]">
             Satellite Fire Surveillance &amp; District Workflow
           </p>
         </div>

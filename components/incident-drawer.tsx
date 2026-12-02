@@ -216,23 +216,23 @@ export default function IncidentDrawer({
       <div
         aria-hidden="true"
         onClick={onClose}
-        className="absolute inset-0 bg-slate-900/40 backdrop-blur-xs transition-opacity"
+        className="absolute inset-0 bg-[#141413]/45 backdrop-blur-xs transition-opacity"
       />
 
       <div className="absolute inset-y-0 right-0 max-w-full flex pl-8">
-        <div className="w-screen max-w-md bg-white border-l border-slate-300 shadow-2xl flex flex-col justify-between">
+        <div className="w-screen max-w-md bg-[#FAF9F5] border-l border-[#DEDCD1] shadow-2xl flex flex-col justify-between">
           {/* Header */}
-          <div className="p-4 border-b border-slate-200 flex items-center justify-between bg-slate-50">
+          <div className="p-4 border-b border-[#E2DFD5] flex items-center justify-between bg-[#F0EEE6]">
             <div>
               <div className="flex items-center gap-2">
-                <span className="text-[11px] font-bold uppercase tracking-wider text-[#1F7A74]">
+                <span className="text-[11px] font-bold uppercase tracking-[0.1em] text-[#B85A3A]">
                   Sector Dossier &amp; Dispatch
                 </span>
-                <span className="text-[10px] rounded-xs bg-slate-900 text-white px-1.5 py-0.5 font-mono">
+                <span className="text-[10px] rounded-xs bg-[#141413] text-[#FAF9F5] px-1.5 py-0.5 font-mono">
                   {selectedCell.id.toUpperCase()}
                 </span>
               </div>
-              <h2 className="text-base font-bold text-slate-900 mt-0.5">
+              <h2 className="text-base font-bold text-[#141413] mt-0.5">
                 {districtName}, {stateName}
               </h2>
             </div>
@@ -240,7 +240,7 @@ export default function IncidentDrawer({
               type="button"
               onClick={onClose}
               aria-label="Close incident drawer"
-              className="rounded-xs p-1.5 text-slate-500 hover:text-slate-900 hover:bg-slate-200 transition-colors cursor-pointer"
+              className="rounded-md p-1.5 text-[#5E5D59] hover:text-[#141413] hover:bg-[#E2DFD5]/60 transition-colors cursor-pointer"
             >
               ✕
             </button>
@@ -252,7 +252,7 @@ export default function IncidentDrawer({
             {submitState.status === "error" && (
               <div
                 role="alert"
-                className="rounded-xs bg-red-50 border border-red-200 p-3 text-red-800"
+                className="rounded-md bg-red-50 border border-red-200 p-3 text-red-800"
               >
                 <div className="font-bold mb-0.5">Action Denied / Validation Error</div>
                 {submitState.message}
@@ -262,33 +262,33 @@ export default function IncidentDrawer({
             {submitState.status === "success" && (
               <div
                 role="status"
-                className="rounded-xs bg-emerald-50 border border-emerald-200 p-3 text-emerald-900"
+                className="rounded-md bg-emerald-50 border border-emerald-200 p-3 text-emerald-900"
               >
                 {submitState.message}
               </div>
             )}
 
             {/* Telemetry Summary */}
-            <div className="border border-slate-200 bg-slate-50 p-3 rounded-xs space-y-2">
-              <div className="text-[10px] font-bold uppercase tracking-wider text-slate-600">
+            <div className="border border-[#DEDCD1] bg-[#F0EEE6]/70 p-3 rounded-md space-y-2">
+              <div className="text-[10px] font-bold uppercase tracking-[0.1em] text-[#5E5D59]">
                 Cell Satellite Telemetry
               </div>
               <div className="grid grid-cols-3 gap-2 text-center">
-                <div className="bg-white p-2 border border-slate-200 rounded-xs">
-                  <span className="text-[10px] text-slate-500 block">Fire Count</span>
-                  <span className="font-mono text-sm font-bold text-slate-900">
+                <div className="bg-white p-2 border border-[#E2DFD5] rounded-md">
+                  <span className="text-[10px] text-[#87867F] block">Fire Count</span>
+                  <span className="font-mono text-sm font-bold text-[#141413]">
                     {selectedCell.realFireCount ?? selectedCell.detectionCount}
                   </span>
                 </div>
-                <div className="bg-white p-2 border border-slate-200 rounded-xs">
-                  <span className="text-[10px] text-slate-500 block">Peak FRP</span>
-                  <span className="font-mono text-sm font-bold text-red-700">
+                <div className="bg-white p-2 border border-[#E2DFD5] rounded-md">
+                  <span className="text-[10px] text-[#87867F] block">Peak FRP</span>
+                  <span className="font-mono text-sm font-bold text-[#B85A3A]">
                     {selectedCell.maxFrp.toFixed(1)} MW
                   </span>
                 </div>
-                <div className="bg-white p-2 border border-slate-200 rounded-xs">
-                  <span className="text-[10px] text-slate-500 block">Severity</span>
-                  <span className="font-mono text-sm font-bold text-[#1F7A74]">
+                <div className="bg-white p-2 border border-[#E2DFD5] rounded-md">
+                  <span className="text-[10px] text-[#87867F] block">Severity</span>
+                  <span className="font-mono text-sm font-bold text-[#141413]">
                     {(selectedCell.severityScore * 100).toFixed(0)}%
                   </span>
                 </div>
@@ -296,36 +296,36 @@ export default function IncidentDrawer({
             </div>
 
             {/* Individual Detections List (SPEC FR-4) */}
-            <div className="border border-slate-200 rounded-xs p-3 space-y-2 bg-white">
+            <div className="border border-[#DEDCD1] rounded-md p-3 space-y-2 bg-white">
               <div className="flex items-center justify-between">
-                <span className="text-[11px] font-bold uppercase tracking-wider text-slate-700">
+                <span className="text-[11px] font-bold uppercase tracking-[0.08em] text-[#141413]">
                   Individual Detections ({detections.length})
                 </span>
-                <span className="text-[10px] font-mono text-slate-400">
+                <span className="text-[10px] font-mono text-[#87867F]">
                   {detectionsQuery.data?.source || "loading"}
                 </span>
               </div>
               {detectionsQuery.isLoading ? (
-                <p className="text-[11px] text-slate-500 animate-pulse">
+                <p className="text-[11px] text-[#5E5D59] animate-pulse">
                   Loading detection rows from telemetry store...
                 </p>
               ) : detections.length === 0 ? (
-                <p className="text-[11px] text-slate-500">
+                <p className="text-[11px] text-[#5E5D59]">
                   Baseline sector — zero confirmed fire detections in current pass.
                 </p>
               ) : (
-                <div className="max-h-32 overflow-y-auto divide-y divide-slate-100 border-t border-slate-100">
+                <div className="max-h-32 overflow-y-auto divide-y divide-[#E2DFD5] border-t border-[#E2DFD5]">
                   {detections.map((det) => (
                     <div key={det.id} className="py-1.5 flex items-center justify-between font-mono text-[10px]">
                       <div>
-                        <span className="font-semibold text-slate-900">
+                        <span className="font-semibold text-[#141413]">
                           {det.latitude.toFixed(3)}°N, {det.longitude.toFixed(3)}°E
                         </span>
-                        <span className="block text-slate-500">
+                        <span className="block text-[#87867F]">
                           {det.satellite} &bull; conf: {det.confidenceNormalized}
                         </span>
                       </div>
-                      <span className="font-bold text-red-700">{det.frp.toFixed(1)} MW</span>
+                      <span className="font-bold text-[#B85A3A]">{det.frp.toFixed(1)} MW</span>
                     </div>
                   ))}
                 </div>
@@ -334,22 +334,22 @@ export default function IncidentDrawer({
 
             {/* Scalable Multi-Incident Sector Selector + Sector History Toggle */}
             {sectorIncidents.length > 0 && (
-              <div className="border border-slate-200 rounded-xs bg-white overflow-hidden">
-                <div className="px-3 py-2 bg-slate-50 border-b border-slate-200 flex items-center justify-between gap-2 flex-wrap">
-                  <span className="text-[11px] font-bold uppercase tracking-wider text-slate-800">
+              <div className="border border-[#DEDCD1] rounded-md bg-white overflow-hidden">
+                <div className="px-3 py-2 bg-[#F0EEE6]/70 border-b border-[#E2DFD5] flex items-center justify-between gap-2 flex-wrap">
+                  <span className="text-[11px] font-bold uppercase tracking-[0.08em] text-[#141413]">
                     Sector Incidents ({sectorIncidents.length})
                   </span>
                   <div className="flex items-center gap-1.5 flex-wrap">
-                    <div className="flex items-center border border-slate-300 rounded-xs bg-white p-0.5">
+                    <div className="flex items-center border border-[#DEDCD1] rounded-md bg-white p-0.5">
                       {(["All", "Open", "Resolved"] as const).map((f) => (
                         <button
                           key={f}
                           type="button"
                           onClick={() => setSectorCaseFilter(f)}
-                          className={`px-1.5 py-0.5 text-[10px] font-semibold rounded-xs cursor-pointer ${
+                          className={`px-1.5 py-0.5 text-[10px] font-semibold rounded-xs cursor-pointer transition-colors ${
                             sectorCaseFilter === f
-                              ? "bg-slate-900 text-white"
-                              : "text-slate-600 hover:text-black"
+                              ? "bg-[#141413] text-[#FAF9F5]"
+                              : "text-[#5E5D59] hover:text-[#141413]"
                           }`}
                         >
                           {f}
@@ -367,7 +367,7 @@ export default function IncidentDrawer({
                             createMode: !createMode,
                           });
                         }}
-                        className="px-2 py-1 rounded-xs text-[10px] font-semibold border border-[#1F7A74] text-[#1F7A74] hover:bg-[#EEF9F8] cursor-pointer"
+                        className="px-2 py-1 rounded-md text-[10px] font-semibold border border-[#D97757] text-[#B85A3A] hover:bg-[#FDF2EE] cursor-pointer transition-colors"
                       >
                         {createMode ? "← View Tracked Case" : "+ Report New Incident"}
                       </button>
@@ -376,11 +376,11 @@ export default function IncidentDrawer({
                 </div>
 
                 {filteredSectorIncidents.length === 0 ? (
-                  <div className="p-3 text-[11px] text-slate-500">
+                  <div className="p-3 text-[11px] text-[#87867F]">
                     No {sectorCaseFilter.toLowerCase()} cases on this sector.
                   </div>
                 ) : (
-                  <ul className="max-h-40 overflow-y-auto divide-y divide-slate-100">
+                  <ul className="max-h-40 overflow-y-auto divide-y divide-[#E2DFD5]">
                     {filteredSectorIncidents.map((item) => {
                       const active = !createMode && drawerTab === "case" && cellIncident?.id === item.id;
                       const updatedLabel = new Date(item.updatedAt || item.createdAt).toLocaleDateString(
@@ -401,22 +401,22 @@ export default function IncidentDrawer({
                               });
                             }}
                             className={`w-full text-left px-3 py-2 transition-colors cursor-pointer space-y-0.5 ${
-                              active ? "bg-[#EEF9F8]" : "hover:bg-slate-50"
+                              active ? "bg-[#FDF2EE]" : "hover:bg-[#FAF9F5]"
                             }`}
                           >
                             <div className="flex items-center justify-between gap-2">
                               <div className="flex items-center gap-1.5 min-w-0">
-                                <span className="font-mono font-bold text-[11px] text-slate-900">
+                                <span className="font-mono font-bold text-[11px] text-[#141413]">
                                   {item.id}
                                 </span>
                                 <IncidentStatusBadge status={item.status} compact />
                               </div>
-                              <span className="font-mono text-[10px] text-slate-500 shrink-0">
+                              <span className="font-mono text-[10px] text-[#87867F] shrink-0">
                                 {updatedLabel} &bull; {item.statusLogs?.length || 0} log
                                 {(item.statusLogs?.length || 0) === 1 ? "" : "s"}
                               </span>
                             </div>
-                            <p className="text-[11px] text-slate-600 line-clamp-1">{lastNote}</p>
+                            <p className="text-[11px] text-[#5E5D59] line-clamp-1">{lastNote}</p>
                           </button>
                         </li>
                       );
@@ -425,14 +425,14 @@ export default function IncidentDrawer({
                 )}
 
                 {!showCreateForm && (
-                  <div className="px-3 py-1.5 bg-slate-50 border-t border-slate-200 flex items-center gap-1.5">
+                  <div className="px-3 py-1.5 bg-[#F0EEE6]/70 border-t border-[#E2DFD5] flex items-center gap-1.5">
                     <button
                       type="button"
                       onClick={() => setDrawerTab("case")}
-                      className={`px-2 py-1 text-[10px] font-semibold rounded-xs cursor-pointer ${
+                      className={`px-2 py-1 text-[10px] font-semibold rounded-md cursor-pointer transition-colors ${
                         drawerTab === "case"
-                          ? "bg-slate-900 text-white"
-                          : "text-slate-600 hover:text-black bg-white border border-slate-200"
+                          ? "bg-[#141413] text-[#FAF9F5]"
+                          : "text-[#5E5D59] hover:text-[#141413] bg-white border border-[#DEDCD1]"
                       }`}
                     >
                       Selected Case &amp; Actions
@@ -440,10 +440,10 @@ export default function IncidentDrawer({
                     <button
                       type="button"
                       onClick={() => setDrawerTab("sector_history")}
-                      className={`px-2 py-1 text-[10px] font-semibold rounded-xs cursor-pointer ${
+                      className={`px-2 py-1 text-[10px] font-semibold rounded-md cursor-pointer transition-colors ${
                         drawerTab === "sector_history"
-                          ? "bg-slate-900 text-white"
-                          : "text-slate-600 hover:text-black bg-white border border-slate-200"
+                          ? "bg-[#141413] text-[#FAF9F5]"
+                          : "text-[#5E5D59] hover:text-[#141413] bg-white border border-[#DEDCD1]"
                       }`}
                     >
                       All Sector History ({sectorHistoryFeed.length})
@@ -455,12 +455,12 @@ export default function IncidentDrawer({
 
             {/* Unified Sector-Wide Chronological History Rollup */}
             {!showCreateForm && sectorIncidents.length > 0 && drawerTab === "sector_history" ? (
-              <div className="rounded-xs border border-slate-300 bg-white p-3.5 space-y-2.5">
-                <div className="flex items-center justify-between border-b border-slate-200 pb-2">
-                  <span className="text-[11px] font-bold uppercase tracking-wider text-slate-800">
+              <div className="rounded-md border border-[#DEDCD1] bg-white p-3.5 space-y-2.5">
+                <div className="flex items-center justify-between border-b border-[#E2DFD5] pb-2">
+                  <span className="text-[11px] font-bold uppercase tracking-[0.08em] text-[#141413]">
                     Chronological Sector Audit History ({sectorHistoryFeed.length} events)
                   </span>
-                  <span className="text-[10px] font-mono text-slate-500">
+                  <span className="text-[10px] font-mono text-[#87867F]">
                     Across {sectorIncidents.length} case{sectorIncidents.length > 1 ? "s" : ""}
                   </span>
                 </div>
@@ -478,7 +478,7 @@ export default function IncidentDrawer({
                     return (
                       <li
                         key={entry.id}
-                        className="p-2.5 border border-slate-200 rounded-xs bg-slate-50 space-y-1"
+                        className="p-2.5 border border-[#E2DFD5] rounded-md bg-[#FAF9F5] space-y-1"
                       >
                         <div className="flex items-center justify-between gap-2 flex-wrap font-mono text-[10px]">
                           <div className="flex items-center gap-1.5">
@@ -492,27 +492,27 @@ export default function IncidentDrawer({
                                   createMode: false,
                                 });
                               }}
-                              className="font-bold text-[#1F7A74] hover:underline cursor-pointer"
+                              className="font-bold text-[#B85A3A] hover:underline cursor-pointer"
                             >
                               {entry.incidentId}
                             </button>
-                            <span className="text-slate-700 font-semibold">
+                            <span className="text-[#141413] font-semibold">
                               {entry.fromStatus} &rarr; {entry.toStatus}
                             </span>
                           </div>
-                          <span className="text-slate-500">{ts}</span>
+                          <span className="text-[#87867F]">{ts}</span>
                         </div>
                         {entry.note && (
-                          <p className="text-[11px] text-slate-700 leading-snug">{entry.note}</p>
+                          <p className="text-[11px] text-[#5E5D59] leading-snug">{entry.note}</p>
                         )}
                         <div className="flex items-center justify-between gap-2 text-[10px]">
-                          <span className="text-slate-600">
-                            Responder: <strong className="text-slate-900">{actorName}</strong> ({roleLabel})
+                          <span className="text-[#5E5D59]">
+                            Responder: <strong className="text-[#141413]">{actorName}</strong> ({roleLabel})
                           </span>
                           <Link
                             href={`/reports/incident/${entry.incidentId}`}
                             onClick={onClose}
-                            className="font-semibold text-[#1F7A74] hover:underline"
+                            className="font-semibold text-[#B85A3A] hover:underline"
                           >
                             Dossier &rarr;
                           </Link>
@@ -523,26 +523,26 @@ export default function IncidentDrawer({
                 </ul>
               </div>
             ) : cellIncident && !showCreateForm ? (
-              <div className="rounded-xs border border-slate-300 bg-slate-50 p-3.5 space-y-3">
+              <div className="rounded-md border border-[#DEDCD1] bg-white p-3.5 space-y-3">
                 <div className="flex items-center justify-between">
                   <div className="space-y-0.5">
-                    <span className="font-mono font-bold text-slate-900 block">
+                    <span className="font-mono font-bold text-[#141413] block">
                       {cellIncident.id}
                     </span>
-                    <span className="text-[10px] text-slate-500 block">
+                    <span className="text-[10px] text-[#87867F] block">
                       Assignee: {cellIncident.assigneeName || localAuthority.name}
                     </span>
                   </div>
                   <IncidentStatusBadge status={optimisticStatus} />
                 </div>
 
-                <p className="text-slate-700 leading-relaxed bg-white p-2.5 border border-slate-200 rounded-xs">
-                  <span className="font-semibold text-slate-900">Current Directive: </span>
+                <p className="text-[#5E5D59] leading-relaxed bg-[#FAF9F5] p-2.5 border border-[#E2DFD5] rounded-md">
+                  <span className="font-semibold text-[#141413]">Current Directive: </span>
                   {cellIncident.note}
                 </p>
 
                 {cellIncident.evidenceName && (
-                  <p className="text-[11px] font-mono text-[#1F7A74]">
+                  <p className="text-[11px] font-mono text-[#B85A3A]">
                     Attachment: {cellIncident.evidenceName}
                   </p>
                 )}
@@ -559,15 +559,15 @@ export default function IncidentDrawer({
                 />
 
                 {/* Full Audit Trail inside Drawer */}
-                <div className="pt-2 border-t border-slate-200 space-y-1.5">
+                <div className="pt-2 border-t border-[#E2DFD5] space-y-1.5">
                   <div className="flex items-center justify-between">
-                    <span className="text-[11px] font-bold uppercase tracking-wider text-slate-700">
+                    <span className="text-[11px] font-bold uppercase tracking-[0.08em] text-[#141413]">
                       Status Audit Trail ({cellIncident.statusLogs?.length || 0})
                     </span>
                     <Link
                       href={`/reports/incident/${cellIncident.id}`}
                       onClick={onClose}
-                      className="text-[10px] font-semibold text-[#1F7A74] hover:underline"
+                      className="text-[10px] font-semibold text-[#B85A3A] hover:underline"
                     >
                       Open Case Dossier &rarr;
                     </Link>
@@ -582,7 +582,7 @@ export default function IncidentDrawer({
                 </div>
               </div>
             ) : readOnly ? (
-              <div className="rounded-xs border border-amber-300 bg-amber-50 p-3 text-amber-950 space-y-1">
+              <div className="rounded-md border border-amber-300 bg-amber-50 p-3 text-amber-950 space-y-1">
                 <span className="font-bold block">
                   {currentUser.role === "observer"
                     ? "Public Observer Mode (Read-Only)"
@@ -593,7 +593,7 @@ export default function IncidentDrawer({
                 </p>
               </div>
             ) : isCrossDistrict ? (
-              <div className="rounded-xs border border-red-300 bg-red-50 p-3 text-red-900 space-y-1">
+              <div className="rounded-md border border-red-300 bg-red-50 p-3 text-red-900 space-y-1">
                 <span className="font-bold block">Jurisdiction Restricted (SEC-1)</span>
                 <p className="text-[11px]">
                   This sector belongs to <strong>{districtName}</strong>. Your active officer scope is{" "}
@@ -604,16 +604,16 @@ export default function IncidentDrawer({
               /* Dispatch Form via unified /api/incidents endpoint */
               <form
                 onSubmit={handleCreateSubmit}
-                className="space-y-3 border border-slate-200 p-3.5 rounded-xs bg-white"
+                className="space-y-3 border border-[#DEDCD1] p-3.5 rounded-md bg-white"
               >
-                <div className="text-[11px] font-bold uppercase tracking-wider text-slate-700">
+                <div className="text-[11px] font-bold uppercase tracking-[0.08em] text-[#141413]">
                   Dispatch Field Inspection Incident
                 </div>
 
                 <div>
                   <label
                     htmlFor="drawer-note"
-                    className="block text-[11px] font-semibold text-slate-700 mb-1"
+                    className="block text-[11px] font-semibold text-[#5E5D59] mb-1"
                   >
                     Inspection Order Directives
                   </label>
@@ -628,7 +628,7 @@ export default function IncidentDrawer({
                     }}
                     aria-invalid={Boolean(clientNoteError)}
                     placeholder="Enter field instructions (min 5 characters)..."
-                    className="w-full rounded-xs border border-slate-300 p-2 text-xs text-slate-900 focus:border-[#1F7A74] focus:outline-hidden"
+                    className="w-full rounded-md border border-[#DEDCD1] bg-[#FAF9F5] p-2 text-xs text-[#141413] focus:bg-white focus:border-[#141413] focus:outline-hidden"
                   />
                   {clientNoteError && (
                     <p role="alert" className="text-[11px] text-red-600 mt-1">
@@ -640,7 +640,7 @@ export default function IncidentDrawer({
                 <div>
                   <label
                     htmlFor="drawer-evidence"
-                    className="block text-[11px] font-semibold text-slate-700 mb-1"
+                    className="block text-[11px] font-semibold text-[#5E5D59] mb-1"
                   >
                     Optional Field Evidence Log / Photo (Max 2 MB)
                   </label>
@@ -658,10 +658,10 @@ export default function IncidentDrawer({
                           : null
                       );
                     }}
-                    className="block w-full text-[11px] text-slate-600 file:mr-2 file:py-1 file:px-2.5 file:border file:border-slate-300 file:rounded-xs file:text-[11px] file:font-semibold file:bg-slate-50 hover:file:bg-slate-100"
+                    className="block w-full text-[11px] text-[#5E5D59] file:mr-2 file:py-1 file:px-2.5 file:border file:border-[#DEDCD1] file:rounded-md file:text-[11px] file:font-semibold file:bg-[#F0EEE6] file:text-[#141413] hover:file:bg-[#E2DFD5]"
                   />
                   {evidenceFile && (
-                    <span className="text-[10px] font-mono text-[#1F7A74] mt-1 block">
+                    <span className="text-[10px] font-mono text-[#B85A3A] mt-1 block">
                       Selected: {evidenceFile.name}
                     </span>
                   )}
@@ -675,7 +675,7 @@ export default function IncidentDrawer({
                 <button
                   type="submit"
                   disabled={createIncidentMutation.isPending}
-                  className="w-full rounded-xs bg-[#1F7A74] hover:bg-[#1A625D] px-4 py-2 text-xs font-semibold text-white transition-colors cursor-pointer disabled:opacity-50"
+                  className="w-full rounded-md bg-[#141413] hover:bg-[#2A2A27] px-4 py-2 text-xs font-semibold text-[#FAF9F5] transition-colors cursor-pointer disabled:opacity-50"
                 >
                   {createIncidentMutation.isPending ? "Creating & Syncing Ledger..." : "Create & Dispatch Incident"}
                 </button>
@@ -684,11 +684,11 @@ export default function IncidentDrawer({
           </div>
 
           {/* Footer */}
-          <div className="p-3.5 border-t border-slate-200 bg-slate-50 flex justify-end">
+          <div className="p-3.5 border-t border-[#E2DFD5] bg-[#F0EEE6] flex justify-end">
             <button
               type="button"
               onClick={onClose}
-              className="rounded-xs px-4 py-1.5 text-xs font-semibold border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 cursor-pointer"
+              className="rounded-md px-4 py-1.5 text-xs font-semibold border border-[#DEDCD1] bg-white hover:bg-[#FAF9F5] text-[#141413] cursor-pointer"
             >
               Close Drawer
             </button>

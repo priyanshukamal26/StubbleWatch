@@ -8,13 +8,13 @@ export default function ReportsError({
   reset: () => void;
 }) {
   return (
-    <div className="p-6 bg-red-50 border border-red-300 rounded-xs space-y-3 text-xs text-red-900">
-      <h2 className="font-bold text-sm">Failed to Render Reports View</h2>
-      <p>{error.message || "Unexpected report aggregation error."}</p>
+    <div className="p-6 bg-[#FDF2EE] border border-[#EAC3B5] rounded-md space-y-3 text-xs text-[#141413]">
+      <h2 className="font-bold text-sm text-[#B85A3A]">Failed to Render Reports View</h2>
+      <p className="text-[#5E5D59]">{error.message || "Unexpected report aggregation error."}</p>
       <button
         type="button"
         onClick={() => reset()}
-        className="px-3 py-1.5 bg-slate-900 text-white font-semibold rounded-xs cursor-pointer"
+        className="px-3.5 py-1.5 bg-[#141413] text-[#FAF9F5] hover:bg-[#2A2A27] font-semibold rounded-md cursor-pointer transition-colors"
       >
         Retry
       </button>

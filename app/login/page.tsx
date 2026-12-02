@@ -94,14 +94,14 @@ function LoginFormContent() {
       <div className="text-center">
         <Link
           href="/"
-          className="mx-auto flex h-12 w-12 items-center justify-center rounded-sm bg-[#1F7A74] text-white font-bold text-lg shadow-sm"
+          className="mx-auto flex h-12 w-12 items-center justify-center rounded-md bg-[#141413] text-[#FAF9F5] font-bold text-lg shadow-xs hover:bg-[#2A2A27] transition-colors"
         >
           SW
         </Link>
-        <h1 className="mt-4 text-2xl font-bold tracking-tight text-slate-900">
+        <h1 className="mt-4 text-2xl font-bold tracking-[-0.02em] text-[#141413]">
           StubbleWatch Administrative Portal
         </h1>
-        <p className="mt-1 text-xs text-slate-600">
+        <p className="mt-1 text-xs text-[#5E5D59]">
           National Satellite Stubble Burning Monitoring &amp; District Enforcement Dashboard
         </p>
       </div>
@@ -109,13 +109,13 @@ function LoginFormContent() {
       {redirectFrom && (
         <div
           role="status"
-          className="rounded-xs border border-amber-300 bg-amber-50 px-4 py-2.5 text-xs text-amber-950"
+          className="rounded-md border border-amber-300 bg-amber-50 px-4 py-2.5 text-xs text-amber-950"
         >
           Authentication required to access <code>{redirectFrom}</code>. Sign in below to continue.
         </div>
       )}
 
-      <div className="rounded-sm border border-slate-300 bg-white p-6 sm:p-8 shadow-xs space-y-5">
+      <div className="rounded-md border border-[#DEDCD1] bg-white p-6 sm:p-8 shadow-2xs space-y-5">
         <form
           action={dispatchLogin}
           onSubmit={handleSubmitValidation}
@@ -127,14 +127,14 @@ function LoginFormContent() {
           {formState.status === "error" && formState.message && (
             <div
               role="alert"
-              className="rounded-xs bg-red-50 border border-red-200 p-3 text-xs text-red-800"
+              className="rounded-md bg-red-50 border border-red-200 p-3 text-xs text-red-800"
             >
               {formState.message}
             </div>
           )}
 
           <div>
-            <label htmlFor="email" className="block text-xs font-semibold text-slate-700">
+            <label htmlFor="email" className="block text-xs font-semibold text-[#5E5D59]">
               Government Email Address
             </label>
             <input
@@ -149,7 +149,7 @@ function LoginFormContent() {
               }}
               aria-invalid={Boolean(emailError)}
               placeholder="officer@stubblewatch.gov.in"
-              className="mt-1 block w-full rounded-xs border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 shadow-2xs focus:border-[#1F7A74] focus:outline-hidden font-mono"
+              className="mt-1 block w-full rounded-md border border-[#DEDCD1] bg-[#FAF9F5] px-3 py-2 text-xs text-[#141413] focus:bg-white focus:border-[#141413] focus:outline-hidden font-mono transition-colors"
             />
             {emailError && (
               <p role="alert" className="mt-1 text-[11px] text-red-600">
@@ -159,7 +159,7 @@ function LoginFormContent() {
           </div>
 
           <div>
-            <label htmlFor="password" className="block text-xs font-semibold text-slate-700">
+            <label htmlFor="password" className="block text-xs font-semibold text-[#5E5D59]">
               Password
             </label>
             <input
@@ -174,7 +174,7 @@ function LoginFormContent() {
               }}
               aria-invalid={Boolean(passwordError)}
               placeholder="Enter password"
-              className="mt-1 block w-full rounded-xs border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 shadow-2xs focus:border-[#1F7A74] focus:outline-hidden font-mono"
+              className="mt-1 block w-full rounded-md border border-[#DEDCD1] bg-[#FAF9F5] px-3 py-2 text-xs text-[#141413] focus:bg-white focus:border-[#141413] focus:outline-hidden font-mono transition-colors"
             />
             {passwordError && (
               <p role="alert" className="mt-1 text-[11px] text-red-600">
@@ -186,43 +186,43 @@ function LoginFormContent() {
           <button
             type="submit"
             disabled={isPending}
-            className="w-full rounded-xs bg-slate-900 px-4 py-2.5 text-xs font-semibold text-white shadow-xs hover:bg-black focus:outline-hidden disabled:opacity-50 transition-colors cursor-pointer"
+            className="w-full rounded-md bg-[#141413] px-4 py-2.5 text-xs font-semibold text-[#FAF9F5] shadow-2xs hover:bg-[#2A2A27] focus:outline-hidden disabled:opacity-50 transition-colors cursor-pointer"
           >
             {isPending ? "Signing in..." : "Sign in to Dashboard"}
           </button>
         </form>
 
         {/* Quick RBAC Persona Switcher */}
-        <div className="border-t border-slate-200 pt-5 space-y-3">
+        <div className="border-t border-[#E2DFD5] pt-5 space-y-3">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-bold uppercase tracking-wider text-slate-700">
+            <span className="text-[11px] font-bold uppercase tracking-[0.08em] text-[#141413]">
               Evaluation Accounts &bull; Role-Based Access Control
             </span>
-            <span className="text-[10px] text-slate-500 font-mono">Select to Autofill Email</span>
+            <span className="text-[10px] text-[#87867F] font-mono">Select to Autofill Email</span>
           </div>
 
           {/* Central & Regional Admins */}
           <div className="space-y-1.5">
-            <span className="text-[10px] font-bold text-blue-800 uppercase tracking-wide">
+            <span className="text-[10px] font-bold text-[#B85A3A] uppercase tracking-[0.08em]">
               Central &amp; Regional Command (All-India Oversight &amp; Audit Reopen)
             </span>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
               <button
                 type="button"
                 onClick={() => handleSelectPresetAccount("central-admin")}
-                className={`flex flex-col justify-between p-3 rounded-xs border text-left transition-colors cursor-pointer ${
+                className={`flex flex-col justify-between p-3 rounded-md border text-left transition-colors cursor-pointer ${
                   selectedAccountKey === "central-admin"
-                    ? "border-slate-900 ring-1 ring-slate-900 bg-blue-50"
-                    : "border-blue-200 bg-blue-50/50 hover:bg-blue-50"
+                    ? "border-[#141413] ring-1 ring-[#141413] bg-[#FDF2EE]"
+                    : "border-[#EAC3B5] bg-[#FDF2EE]/60 hover:bg-[#FDF2EE]"
                 }`}
               >
                 <div className="flex items-center justify-between gap-2 w-full">
-                  <span className="text-xs font-bold text-blue-950">Dr. Rajesh Sharma</span>
-                  <span className="text-[9px] font-mono font-bold text-blue-700 bg-white border border-blue-200 px-1.5 py-0.5 rounded-xs">
+                  <span className="text-xs font-bold text-[#141413]">Dr. Rajesh Sharma</span>
+                  <span className="text-[9px] font-mono font-bold text-[#B85A3A] bg-white border border-[#EAC3B5] px-1.5 py-0.5 rounded-xs">
                     CENTRAL
                   </span>
                 </div>
-                <div className="text-[10px] text-slate-600 mt-1">
+                <div className="text-[10px] text-[#5E5D59] mt-1">
                   Director General • All India Access &amp; Audit Reopen
                 </div>
               </button>
@@ -230,19 +230,19 @@ function LoginFormContent() {
               <button
                 type="button"
                 onClick={() => handleSelectPresetAccount("regional-admin")}
-                className={`flex flex-col justify-between p-3 rounded-xs border text-left transition-colors cursor-pointer ${
+                className={`flex flex-col justify-between p-3 rounded-md border text-left transition-colors cursor-pointer ${
                   selectedAccountKey === "regional-admin"
-                    ? "border-slate-900 ring-1 ring-slate-900 bg-indigo-50"
-                    : "border-indigo-200 bg-indigo-50/50 hover:bg-indigo-50"
+                    ? "border-[#141413] ring-1 ring-[#141413] bg-[#F0EEE6]"
+                    : "border-[#DEDCD1] bg-[#FAF9F5] hover:bg-[#F0EEE6]"
                 }`}
               >
                 <div className="flex items-center justify-between gap-2 w-full">
-                  <span className="text-xs font-bold text-indigo-950">Dr. Meera Nair</span>
-                  <span className="text-[9px] font-mono font-bold text-indigo-700 bg-white border border-indigo-200 px-1.5 py-0.5 rounded-xs">
+                  <span className="text-xs font-bold text-[#141413]">Dr. Meera Nair</span>
+                  <span className="text-[9px] font-mono font-bold text-[#5E5D59] bg-white border border-[#DEDCD1] px-1.5 py-0.5 rounded-xs">
                     REGIONAL
                   </span>
                 </div>
-                <div className="text-[10px] text-slate-600 mt-1">
+                <div className="text-[10px] text-[#5E5D59] mt-1">
                   Joint Director • Multi-State Oversight &amp; Escalations
                 </div>
               </button>
@@ -251,7 +251,7 @@ function LoginFormContent() {
 
           {/* 5 District Officers */}
           <div className="space-y-1.5 pt-2">
-            <span className="text-[10px] font-bold text-emerald-800 uppercase tracking-wide">
+            <span className="text-[10px] font-bold text-emerald-800 uppercase tracking-[0.08em]">
               District Authorities (District-Scoped Enforcement)
             </span>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
@@ -269,19 +269,19 @@ function LoginFormContent() {
                     key={item.key}
                     type="button"
                     onClick={() => handleSelectPresetAccount(item.key)}
-                    className={`p-2.5 rounded-xs border text-left transition-colors cursor-pointer ${
+                    className={`p-2.5 rounded-md border text-left transition-colors cursor-pointer ${
                       isSelected
-                        ? "border-slate-900 ring-1 ring-slate-900 bg-emerald-50/60"
-                        : "border-slate-200 hover:border-slate-400 bg-white hover:bg-slate-50"
+                        ? "border-[#141413] ring-1 ring-[#141413] bg-emerald-50/70"
+                        : "border-[#DEDCD1] hover:border-[#141413]/40 bg-[#FAF9F5] hover:bg-white"
                     } ${idx === 4 ? "sm:col-span-2" : ""}`}
                   >
                     <div className="flex items-center justify-between">
-                      <span className="text-xs font-bold text-slate-900">{u.name}</span>
+                      <span className="text-xs font-bold text-[#141413]">{u.name}</span>
                       <span className="text-[9px] font-mono font-semibold bg-emerald-100 text-emerald-800 px-1.5 py-0.2 rounded-xs">
                         {item.badge}
                       </span>
                     </div>
-                    <div className="text-[10px] text-slate-500 mt-0.5">{u.roleLabel}</div>
+                    <div className="text-[10px] text-[#5E5D59] mt-0.5">{u.roleLabel}</div>
                   </button>
                 );
               })}
@@ -290,26 +290,26 @@ function LoginFormContent() {
 
           {/* Read-Only Evaluation Accounts */}
           <div className="space-y-1.5 pt-2">
-            <span className="text-[10px] font-bold text-slate-600 uppercase tracking-wide">
+            <span className="text-[10px] font-bold text-[#5E5D59] uppercase tracking-[0.08em]">
               Read-Only Accounts (Audit Inspection Only • Writes Return HTTP 403)
             </span>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
               <button
                 type="button"
                 onClick={() => handleSelectPresetAccount("observer")}
-                className={`flex flex-col justify-between p-2.5 rounded-xs border text-left transition-colors cursor-pointer ${
+                className={`flex flex-col justify-between p-2.5 rounded-md border text-left transition-colors cursor-pointer ${
                   selectedAccountKey === "observer"
-                    ? "border-slate-900 ring-1 ring-slate-900 bg-slate-100"
-                    : "border-slate-200 bg-slate-50 hover:bg-slate-100"
+                    ? "border-[#141413] ring-1 ring-[#141413] bg-[#F0EEE6]"
+                    : "border-[#DEDCD1] bg-[#FAF9F5] hover:bg-[#F0EEE6]"
                 }`}
               >
                 <div className="flex items-center justify-between w-full gap-2">
-                  <span className="text-xs font-bold text-slate-800">Sunil Verma</span>
-                  <span className="text-[9px] font-mono font-bold text-slate-600 bg-white border border-slate-200 px-1.5 py-0.5 rounded-xs">
+                  <span className="text-xs font-bold text-[#141413]">Sunil Verma</span>
+                  <span className="text-[9px] font-mono font-bold text-[#5E5D59] bg-white border border-[#DEDCD1] px-1.5 py-0.5 rounded-xs">
                     OBSERVER
                   </span>
                 </div>
-                <div className="text-[10px] text-slate-500 mt-1">
+                <div className="text-[10px] text-[#5E5D59] mt-1">
                   Public environmental monitor • National read-only view
                 </div>
               </button>
@@ -317,9 +317,9 @@ function LoginFormContent() {
               <button
                 type="button"
                 onClick={() => handleSelectPresetAccount("unassigned-officer")}
-                className={`flex flex-col justify-between p-2.5 rounded-xs border text-left transition-colors cursor-pointer ${
+                className={`flex flex-col justify-between p-2.5 rounded-md border text-left transition-colors cursor-pointer ${
                   selectedAccountKey === "unassigned-officer"
-                    ? "border-slate-900 ring-1 ring-slate-900 bg-amber-50"
+                    ? "border-[#141413] ring-1 ring-[#141413] bg-amber-50"
                     : "border-amber-200 bg-amber-50/50 hover:bg-amber-50"
                 }`}
               >
@@ -338,7 +338,7 @@ function LoginFormContent() {
         </div>
       </div>
 
-      <p className="text-center text-xs text-slate-500">
+      <p className="text-center text-xs text-[#87867F]">
         StubbleWatch &bull; Official National Crop Residue Fire Surveillance System
       </p>
     </div>
@@ -347,7 +347,7 @@ function LoginFormContent() {
 
 export default function LoginPage() {
   return (
-    <div className="flex min-h-screen flex-col items-center justify-center bg-slate-100 px-4 py-12 sm:px-6 lg:px-8 font-sans">
+    <div className="flex min-h-screen flex-col items-center justify-center bg-[#FAF9F5] text-[#141413] px-4 py-12 sm:px-6 lg:px-8 font-sans">
       <Suspense fallback={<GlobalLoadingView label="Loading Sign-In Portal..." />}>
         <LoginFormContent />
       </Suspense>

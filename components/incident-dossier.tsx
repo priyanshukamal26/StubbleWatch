@@ -109,7 +109,7 @@ export default function IncidentDossier({
     const activeList = scopedPool.filter(
       (c) => (c.realFireCount && c.realFireCount > 0) || c.detectionCount > 0
     );
-    const sorted = [...activeList].sort((a, b) => b.maxFrp - a.maxFrp).slice(0, 6);
+    const sorted = [...activeList].sort((a, b) => b.maxFrp - a.maxFrp).slice(0, 5);
 
     if (sorted.length === 0) {
       if (districtScoped) return [];
@@ -168,25 +168,25 @@ export default function IncidentDossier({
   };
 
   return (
-    <div className="flex flex-col gap-3 font-mono text-xs">
+    <div className="flex flex-col gap-3.5 font-mono text-xs">
       {/* CARD 1: INCIDENT OVERVIEW & ACTION */}
-      <div className="bg-white border border-slate-300 p-4 space-y-3.5 shadow-2xs">
-        <div className="flex items-center justify-between border-b border-slate-200 pb-2">
-          <span className="text-[11px] font-bold text-slate-700 uppercase tracking-wider font-sans">
+      <div className="bg-white border border-[#DEDCD1] rounded-md p-4 space-y-3.5 shadow-2xs">
+        <div className="flex items-center justify-between border-b border-[#E2DFD5] pb-2.5">
+          <span className="text-[11px] font-bold text-[#5E5D59] uppercase tracking-[0.1em] font-sans">
             Sector Incident Dossier
           </span>
-          <span className="text-[10px] font-mono bg-slate-900 text-white px-2 py-0.5 rounded-xs font-semibold">
+          <span className="text-[10px] font-mono bg-[#141413] text-[#FAF9F5] px-2 py-0.5 rounded-xs font-semibold">
             {cellId.toUpperCase()}
           </span>
         </div>
 
         <div className="flex items-start justify-between gap-2">
           <div>
-            <h2 className="text-lg font-bold text-slate-900 font-sans">
+            <h2 className="text-lg font-bold text-[#141413] font-sans">
               {cityName} Sector, {districtName}
             </h2>
-            <div className="text-[11px] text-slate-500 font-sans">
-              State: <span className="font-semibold text-slate-700">{stateName}</span> &bull; {lat}° N, {lng}° E
+            <div className="text-[11px] text-[#5E5D59] font-sans">
+              State: <span className="font-semibold text-[#141413]">{stateName}</span> &bull; {lat}° N, {lng}° E
             </div>
           </div>
           {existingIncident && <IncidentStatusBadge status={existingIncident.status} compact />}
@@ -194,35 +194,35 @@ export default function IncidentDossier({
 
         {/* Data Matrix */}
         <div className="grid grid-cols-2 gap-2 text-[11px] font-sans">
-          <div className="p-2.5 bg-slate-50 border border-slate-200 rounded-xs">
-            <span className="text-slate-500 text-[10px] block uppercase font-medium">Thermal Intensity</span>
-            <span className="text-base font-bold text-slate-900 font-mono">
-              {frp.toFixed(1)} <span className="text-xs font-normal">MW</span>
+          <div className="p-2.5 bg-[#FAF9F5] border border-[#E2DFD5] rounded-md">
+            <span className="text-[#87867F] text-[10px] block uppercase font-medium tracking-wide">Thermal Intensity</span>
+            <span className="text-base font-bold text-[#141413] font-mono">
+              {frp.toFixed(1)} <span className="text-xs font-normal text-[#5E5D59]">MW</span>
             </span>
           </div>
 
-          <div className="p-2.5 bg-slate-50 border border-slate-200 rounded-xs">
-            <span className="text-slate-500 text-[10px] block uppercase font-medium">Detected Clusters</span>
-            <span className="text-base font-bold text-slate-900 font-mono">
+          <div className="p-2.5 bg-[#FAF9F5] border border-[#E2DFD5] rounded-md">
+            <span className="text-[#87867F] text-[10px] block uppercase font-medium tracking-wide">Detected Clusters</span>
+            <span className="text-base font-bold text-[#141413] font-mono">
               {fireCount > 0 ? `${fireCount} active` : "Baseline clear"}
             </span>
           </div>
 
-          <div className="p-2.5 bg-slate-50 border border-slate-200 rounded-xs">
-            <span className="text-slate-500 text-[10px] block uppercase font-medium">Local Authority</span>
+          <div className="p-2.5 bg-[#FAF9F5] border border-[#E2DFD5] rounded-md">
+            <span className="text-[#87867F] text-[10px] block uppercase font-medium tracking-wide">Local Authority</span>
             <span
-              className="font-semibold text-slate-800 text-xs block truncate"
+              className="font-semibold text-[#141413] text-xs block truncate"
               title={`${localAuthority.name} (${localAuthority.designation})`}
             >
               {localAuthority.name}
             </span>
           </div>
 
-          <div className="p-2.5 bg-slate-50 border border-slate-200 rounded-xs">
-            <span className="text-slate-500 text-[10px] block uppercase font-medium">Access Status</span>
+          <div className="p-2.5 bg-[#FAF9F5] border border-[#E2DFD5] rounded-md">
+            <span className="text-[#87867F] text-[10px] block uppercase font-medium tracking-wide">Access Status</span>
             <span
               className={`text-xs font-semibold ${
-                hasDistrictJurisdiction ? "text-emerald-700" : "text-amber-700"
+                hasDistrictJurisdiction ? "text-emerald-700" : "text-[#B85A3A]"
               }`}
             >
               {isCentralAdmin(currentUser)
@@ -238,25 +238,25 @@ export default function IncidentDossier({
 
         {/* Sector Cases List (scales cleanly for 5+ incidents in a sector) */}
         {sectorIncidents.length > 0 ? (
-          <div className="bg-[#F8FAFC] border border-slate-200 rounded-xs font-sans overflow-hidden">
-            <div className="px-2.5 py-2 border-b border-slate-200 flex items-center justify-between gap-2 flex-wrap bg-slate-50">
-              <div className="text-[10px] font-mono font-bold text-slate-800">
+          <div className="bg-[#FAF9F5] border border-[#DEDCD1] rounded-md font-sans overflow-hidden">
+            <div className="px-2.5 py-2 border-b border-[#E2DFD5] flex items-center justify-between gap-2 flex-wrap bg-[#F0EEE6]/70">
+              <div className="text-[10px] font-mono font-bold text-[#141413]">
                 {sectorIncidents.length} Case{sectorIncidents.length > 1 ? "s" : ""} on Sector
-                <span className="font-normal text-slate-500">
+                <span className="font-normal text-[#5E5D59]">
                   {" "}({openCount} open, {sectorIncidents.length - openCount} resolved)
                 </span>
               </div>
               {sectorIncidents.length > 1 && (
-                <div className="flex items-center gap-0.5 border border-slate-200 bg-white rounded-xs p-0.5">
+                <div className="flex items-center gap-0.5 border border-[#DEDCD1] bg-white rounded-md p-0.5">
                   {(["All", "Open", "Resolved"] as const).map((f) => (
                     <button
                       key={f}
                       type="button"
                       onClick={() => setCaseFilter(f)}
-                      className={`px-1.5 py-0.5 text-[9px] font-semibold rounded-xs cursor-pointer ${
+                      className={`px-1.5 py-0.5 text-[9px] font-semibold rounded-xs cursor-pointer transition-colors ${
                         caseFilter === f
-                          ? "bg-slate-900 text-white"
-                          : "text-slate-600 hover:text-slate-900"
+                          ? "bg-[#141413] text-[#FAF9F5]"
+                          : "text-[#5E5D59] hover:text-[#141413]"
                       }`}
                     >
                       {f}
@@ -267,11 +267,11 @@ export default function IncidentDossier({
             </div>
 
             {filteredSectorIncidents.length === 0 ? (
-              <div className="p-2.5 text-[11px] text-slate-500">
+              <div className="p-2.5 text-[11px] text-[#87867F]">
                 No {caseFilter.toLowerCase()} cases on this sector.
               </div>
             ) : (
-              <ul className="max-h-52 overflow-y-auto divide-y divide-slate-200">
+              <ul className="max-h-52 overflow-y-auto divide-y divide-[#E2DFD5]">
                 {filteredSectorIncidents.map((inc) => {
                   const lastLog = inc.statusLogs?.[0];
                   const snippet = lastLog?.note || inc.note || "No notes logged.";
@@ -288,17 +288,17 @@ export default function IncidentDossier({
                       >
                         <div className="flex items-center justify-between gap-2">
                           <div className="flex items-center gap-1.5 min-w-0">
-                            <span className="font-mono font-bold text-[11px] text-slate-900 truncate">
+                            <span className="font-mono font-bold text-[11px] text-[#141413] truncate">
                               {inc.id}
                             </span>
                             <IncidentStatusBadge status={inc.status} compact />
                           </div>
-                          <span className="font-mono text-[10px] text-slate-500 shrink-0">
+                          <span className="font-mono text-[10px] text-[#87867F] shrink-0">
                             {dateStr} &bull; {inc.statusLogs?.length || 0} log
                             {(inc.statusLogs?.length || 0) === 1 ? "" : "s"}
                           </span>
                         </div>
-                        <p className="text-[11px] text-slate-600 line-clamp-1">{snippet}</p>
+                        <p className="text-[11px] text-[#5E5D59] line-clamp-1">{snippet}</p>
                       </button>
                     </li>
                   );
@@ -307,15 +307,15 @@ export default function IncidentDossier({
             )}
           </div>
         ) : (
-          <div className="p-2 bg-slate-50 border border-dashed border-slate-300 rounded-xs text-[11px] text-slate-500 font-sans">
-            No field incident logged yet for <strong>{cellId.toUpperCase()}</strong>.
+          <div className="p-2.5 bg-[#FAF9F5] border border-dashed border-[#DEDCD1] rounded-md text-[11px] text-[#5E5D59] font-sans">
+            No field incident logged yet for <strong className="text-[#141413]">{cellId.toUpperCase()}</strong>.
           </div>
         )}
 
         {actionNotice && (
           <div
             role={actionNotice.isError ? "alert" : "status"}
-            className={`p-2 rounded-xs text-[11px] font-sans border ${
+            className={`p-2 rounded-md text-[11px] font-sans border ${
               actionNotice.isError
                 ? "bg-amber-50 border-amber-300 text-amber-900"
                 : "bg-emerald-50 border-emerald-300 text-emerald-900"
@@ -330,7 +330,7 @@ export default function IncidentDossier({
           <button
             type="button"
             onClick={() => onOpenDrawer(existingIncident?.id)}
-            className="w-full bg-slate-900 hover:bg-black text-white text-xs py-2.5 px-4 font-semibold rounded-xs flex items-center justify-center gap-2 cursor-pointer transition-colors shadow-2xs"
+            className="w-full bg-[#141413] hover:bg-[#2A2A27] text-[#FAF9F5] text-xs py-2.5 px-4 font-semibold rounded-md flex items-center justify-center gap-2 cursor-pointer transition-colors shadow-2xs"
           >
             <span>Inspect Detections, History &amp; Respond</span>
             <span>&rarr;</span>
@@ -340,10 +340,10 @@ export default function IncidentDossier({
             type="button"
             disabled={dispatching}
             onClick={handleQuickDispatch}
-            className={`w-full p-2 border rounded-xs text-xs font-medium transition-colors cursor-pointer text-center ${
+            className={`w-full p-2 border rounded-md text-xs font-medium transition-colors cursor-pointer text-center ${
               canAct
-                ? "border-slate-300 hover:border-black text-slate-900 bg-white"
-                : "border-slate-200 text-slate-400 bg-slate-50"
+                ? "border-[#DEDCD1] hover:border-[#141413] text-[#141413] bg-white hover:bg-[#FAF9F5]"
+                : "border-[#E2DFD5] text-[#87867F] bg-[#F0EEE6]"
             }`}
           >
             {dispatching ? "Dispatching..." : "Quick Dispatch Field Squad"}
@@ -355,7 +355,7 @@ export default function IncidentDossier({
                 ? `/reports?district=${encodeURIComponent(currentUser.districtId)}`
                 : `/reports?district=${encodeURIComponent(targetDistrictId)}`
             }
-            className="block w-full text-center py-1.5 text-[11px] font-semibold text-slate-600 hover:text-[#1F7A74] border border-slate-200 rounded-xs bg-slate-50 hover:bg-white transition-colors"
+            className="block w-full text-center py-1.5 text-[11px] font-semibold text-[#5E5D59] hover:text-[#B85A3A] border border-[#E2DFD5] rounded-md bg-[#FAF9F5] hover:bg-white transition-colors"
           >
             {!isCentralAdmin(currentUser) && currentUser.districtId && !hasDistrictJurisdiction
               ? `Open My District Report (${currentUser.districtName}) →`
@@ -365,25 +365,25 @@ export default function IncidentDossier({
       </div>
 
       {/* CARD 2: PRIORITY HOTSPOT QUEUE (Strictly District-Scoped for Officers; National for Central/Observer) */}
-      <div className="bg-white border border-slate-300 p-4 space-y-2.5 shadow-2xs">
-        <div className="flex items-center justify-between border-b border-slate-200 pb-2 gap-2">
+      <div className="bg-white border border-[#DEDCD1] rounded-md p-4 space-y-2.5 shadow-2xs">
+        <div className="flex items-center justify-between border-b border-[#E2DFD5] pb-2.5 gap-2">
           <div>
-            <div className="text-xs font-bold text-slate-800 uppercase tracking-wide font-sans">
+            <div className="text-xs font-bold text-[#141413] uppercase tracking-[0.08em] font-sans">
               {districtScoped
                 ? `${currentUser.districtName} Priority Sectors`
                 : "High Priority Hotspots"}
             </div>
-            <div className="text-[10px] text-slate-500 font-sans">
+            <div className="text-[10px] text-[#87867F] font-sans">
               {districtScoped
                 ? `Scoped strictly to ${currentUser.districtName} jurisdiction`
-                : "All-India Ranked by Thermal Radiative Power"}
+                : "Ranked by Thermal Radiation Power"}
             </div>
           </div>
           <span
-            className={`px-2 py-0.5 text-[10px] font-semibold rounded-xs font-mono ${
+            className={`px-2 py-0.5 text-[10px] font-semibold rounded-full font-mono ${
               districtScoped
                 ? "bg-emerald-50 text-emerald-800 border border-emerald-200"
-                : "bg-slate-100 text-slate-700"
+                : "bg-[#F0EEE6] text-[#5E5D59] border border-[#E2DFD5]"
             }`}
           >
             {prioritySectors.length} {districtScoped ? "In-District" : "Active"}
@@ -391,8 +391,8 @@ export default function IncidentDossier({
         </div>
 
         {prioritySectors.length === 0 ? (
-          <div className="p-4 bg-slate-50 border border-slate-200 rounded-xs text-[11px] text-slate-600 font-sans space-y-1">
-            <div className="font-semibold text-slate-800">
+          <div className="p-4 bg-[#FAF9F5] border border-[#E2DFD5] rounded-md text-[11px] text-[#5E5D59] font-sans space-y-1">
+            <div className="font-semibold text-[#141413]">
               All {currentUser.districtName} sectors nominal
             </div>
             <p>No active thermal hotspots above baseline currently detected in {currentUser.districtName}.</p>
@@ -401,13 +401,14 @@ export default function IncidentDossier({
           <div className="overflow-x-auto">
           <table className="w-full text-xs text-left font-sans">
             <thead>
-              <tr className="border-b border-slate-200 text-slate-500 text-[10px]">
+              <tr className="border-b border-[#E2DFD5] text-[#87867F] text-[10px] uppercase tracking-wider">
                 <th className="py-1.5 pr-2 font-medium">District &bull; Sector</th>
+                <th className="py-1.5 px-2 font-medium text-right">Fires</th>
                 <th className="py-1.5 px-2 font-medium text-right">Intensity</th>
                 <th className="py-1.5 pl-2 font-medium text-right">Action</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100 font-mono text-[11px]">
+            <tbody className="divide-y divide-[#E2DFD5]/70 font-mono text-[11px]">
               {prioritySectors.map((sector) => {
                 const isCurrent = cellId.toLowerCase() === sector.id.toLowerCase();
                 return (
@@ -416,23 +417,26 @@ export default function IncidentDossier({
                     onClick={() => onSelectCellById(sector.id)}
                     className={`cursor-pointer transition-colors ${
                       isCurrent
-                        ? "bg-slate-100 font-bold"
-                        : "hover:bg-slate-50 text-slate-800"
+                        ? "bg-[#F0EEE6] font-bold"
+                        : "hover:bg-[#FAF9F5] text-[#141413]"
                     }`}
                   >
                     <td className="py-2 pr-2">
-                      <div className="font-semibold text-slate-900 font-sans text-xs">
+                      <div className="font-semibold text-[#141413] font-sans text-xs">
                         {sector.name}
                       </div>
-                      <div className="text-[10px] text-slate-500 font-sans">
+                      <div className="text-[10px] text-[#87867F] font-sans">
                         {sector.district}, {sector.state}
                       </div>
                     </td>
-                    <td className="py-2 px-2 text-right font-bold text-slate-900">
+                    <td className="py-2 px-2 text-right font-semibold text-[#5E5D59] tabular-nums">
+                      {sector.fireCount.toLocaleString()}
+                    </td>
+                    <td className="py-2 px-2 text-right font-bold text-[#141413]">
                       {sector.frp.toFixed(1)} MW
                     </td>
                     <td className="py-2 pl-2 text-right font-sans">
-                      <span className="text-[10px] text-[#1F7A74] font-semibold hover:underline">
+                      <span className="text-[10px] text-[#B85A3A] font-semibold hover:underline">
                         View &rarr;
                       </span>
                     </td>

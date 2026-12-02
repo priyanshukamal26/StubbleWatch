@@ -67,28 +67,28 @@ export default function TopHeader({
   const isReportsRoute = pathname?.startsWith("/reports");
 
   return (
-    <header className="w-full bg-white border-b border-slate-300 font-mono text-xs select-none">
+    <header className="w-full bg-[#FAF9F5]/95 backdrop-blur-xs border-b border-[#E2DFD5] font-mono text-xs select-none sticky top-0 z-40">
       <div className="max-w-[1600px] mx-auto px-4 py-2.5 flex flex-wrap items-center justify-between gap-y-2 gap-x-3">
         {/* Left: Branding */}
         <div className="flex items-center gap-3 flex-wrap">
           <Link href="/" className="flex items-center gap-2 hover:opacity-80 transition-opacity">
-            <span className="font-extrabold tracking-tight text-base text-black font-sans">
+            <span className="font-extrabold tracking-tight text-base text-[#141413] font-sans">
               STUBBLEWATCH
             </span>
-            <span className="bg-slate-900 text-white px-2 py-0.5 text-[10px] font-semibold tracking-wide rounded-xs">
+            <span className="bg-[#141413] text-[#FAF9F5] px-2 py-0.5 text-[10px] font-semibold tracking-wide rounded-xs">
               GOV.IN
             </span>
           </Link>
         </div>
 
         {/* Center: Clean Navigation Links */}
-        <nav className="flex items-center gap-1 sm:gap-1.5 text-[11px] font-semibold tracking-wide uppercase">
+        <nav className="flex items-center gap-1 sm:gap-1.5 text-[11px] font-semibold tracking-[0.1em] uppercase">
           <Link
             href="/dashboard"
-            className={`py-1.5 px-3 transition-colors rounded-xs ${
+            className={`py-1.5 px-3 transition-colors rounded-md ${
               !isReportsRoute
-                ? "bg-slate-900 text-white font-bold"
-                : "text-slate-600 hover:text-black hover:bg-slate-100"
+                ? "bg-[#141413] text-[#FAF9F5] font-bold"
+                : "text-[#5E5D59] hover:text-[#141413] hover:bg-[#F0EEE6]"
             }`}
           >
             Satellite Map
@@ -96,17 +96,18 @@ export default function TopHeader({
 
           <Link
             href="/reports"
-            className={`py-1.5 px-3 transition-colors rounded-xs inline-flex items-center gap-1.5 ${isReportsRoute
-                ? "bg-[#1F7A74] text-white font-bold"
-                : "text-slate-700 hover:text-black hover:bg-slate-100 border border-slate-200"
-              }`}
+            className={`py-1.5 px-3 transition-colors rounded-md inline-flex items-center gap-1.5 ${
+              isReportsRoute
+                ? "bg-[#141413] text-[#FAF9F5] font-bold"
+                : "text-[#5E5D59] hover:text-[#141413] hover:bg-[#F0EEE6] border border-[#E2DFD5]"
+            }`}
           >
             <BarChart3 className="w-3.5 h-3.5" strokeWidth={1.75} />
             <span>Reports</span>
           </Link>
         </nav>
 
-        {/* Right: Manual FIRMS Sync, Officer Profile & Account Menu */}
+        {/* Right: Manual FIRMS Sync & Account Menu */}
         <div className="flex items-center gap-2 sm:gap-2.5 flex-wrap">
           {/* Manual FIRMS Sync Button */}
           <button
@@ -118,10 +119,11 @@ export default function TopHeader({
                 ? "Fetch latest NASA FIRMS satellite detections and sync database"
                 : "Read-only observer account cannot run satellite sync"
             }
-            className={`px-2.5 py-1.5 border rounded-xs inline-flex items-center gap-1.5 text-[11px] font-sans font-semibold transition-colors ${canSync
-                ? "border-[#1F7A74] text-[#1F7A74] hover:bg-[#EEF9F8] bg-white cursor-pointer"
-                : "border-slate-200 text-slate-400 bg-slate-50 cursor-not-allowed"
-              } disabled:opacity-60`}
+            className={`px-3 py-1.5 border rounded-md inline-flex items-center gap-1.5 text-[11px] font-sans font-semibold transition-colors ${
+              canSync
+                ? "border-[#D97757] text-[#B85A3A] hover:bg-[#FDF2EE] bg-white cursor-pointer"
+                : "border-[#E2DFD5] text-[#87867F] bg-[#F0EEE6] cursor-not-allowed"
+            } disabled:opacity-60`}
           >
             <RefreshCw
               className={`w-3.5 h-3.5 ${syncMutation.isPending ? "animate-spin" : ""}`}
@@ -130,35 +132,13 @@ export default function TopHeader({
             <span>{syncMutation.isPending ? "Syncing..." : "Sync FIRMS"}</span>
           </button>
 
-          {/* User Details */}
-          <div className="text-right leading-tight hidden xl:block">
-            <div className="font-bold text-slate-900 text-xs font-sans">
-              {currentUser.name}
-            </div>
-            <div className="text-[10px] text-slate-500 font-mono">
-              {currentUser.role === "central_admin" ? (
-                <span className="text-blue-700 font-semibold">Central Command &bull; All India</span>
-              ) : currentUser.role === "admin" ? (
-                <span className="text-indigo-700 font-semibold">Regional Admin &bull; All India</span>
-              ) : currentUser.role === "observer" ? (
-                <span className="text-slate-600 font-semibold">Public Observer (Read-Only)</span>
-              ) : isReadOnlyUser(currentUser) ? (
-                <span className="text-amber-700 font-semibold">Unassigned Officer (Read-Only)</span>
-              ) : (
-                <span className="text-emerald-700 font-semibold">
-                  {currentUser.districtName} District Authority
-                </span>
-              )}
-            </div>
-          </div>
-
           {/* Account Details & Sign Out Menu */}
           <div className="relative">
             <button
               type="button"
               onClick={() => setIsAccountOpen(!isAccountOpen)}
               title="Account Details & Sign Out"
-              className="px-2.5 py-1.5 border border-slate-300 hover:border-black rounded-xs flex items-center gap-1.5 text-xs font-medium bg-white hover:bg-slate-50 transition-colors cursor-pointer"
+              className="px-2.5 py-1.5 border border-[#DEDCD1] hover:border-[#141413] rounded-md flex items-center gap-1.5 text-xs font-medium text-[#141413] bg-white hover:bg-[#F0EEE6] transition-colors cursor-pointer"
             >
               <span>👤</span>
               <span className="hidden sm:inline font-sans text-[11px] font-semibold">
@@ -168,21 +148,21 @@ export default function TopHeader({
                     ? "Regional Admin"
                     : currentUser.districtName || (currentUser.role === "observer" ? "Observer" : "Unassigned")}
               </span>
-              <span className="text-[9px] text-slate-500">▼</span>
+              <span className="text-[9px] text-[#87867F]">▼</span>
             </button>
 
             {isAccountOpen && (
-              <div className="absolute right-0 top-9 z-50 w-72 bg-white border border-slate-300 rounded-sm shadow-xl p-3 space-y-2.5 text-xs font-sans">
-                <div className="font-bold border-b border-slate-200 pb-1.5 text-[11px] text-slate-500 uppercase tracking-wider flex items-center justify-between">
+              <div className="absolute right-0 top-9 z-50 w-72 bg-white border border-[#DEDCD1] rounded-md shadow-xl p-3 space-y-2.5 text-xs font-sans">
+                <div className="font-bold border-b border-[#E2DFD5] pb-1.5 text-[11px] text-[#87867F] uppercase tracking-[0.1em] flex items-center justify-between">
                   <span>Account Details</span>
                   <span
                     className={`text-[9px] font-mono px-1.5 py-0.5 rounded-xs font-bold ${
                       currentUser.role === "central_admin"
-                        ? "bg-blue-100 text-blue-800"
+                        ? "bg-[#FDF2EE] text-[#B85A3A]"
                         : currentUser.role === "admin"
-                          ? "bg-indigo-100 text-indigo-800"
+                          ? "bg-[#F0EEE6] text-[#141413]"
                           : currentUser.role === "observer"
-                            ? "bg-slate-200 text-slate-700"
+                            ? "bg-[#F0EEE6] text-[#5E5D59]"
                             : isReadOnlyUser(currentUser)
                               ? "bg-amber-100 text-amber-800"
                               : "bg-emerald-100 text-emerald-800"
@@ -201,12 +181,12 @@ export default function TopHeader({
                 </div>
 
                 <div className="space-y-1">
-                  <div className="font-bold text-slate-900 text-sm">{currentUser.name}</div>
-                  <div className="text-[11px] text-slate-600">{currentUser.designation}</div>
-                  <div className="text-[11px] font-mono text-slate-500">{currentUser.email}</div>
-                  <div className="text-[11px] text-slate-700 pt-1">
-                    <span className="text-slate-500">Jurisdiction: </span>
-                    <span className="font-semibold">
+                  <div className="font-bold text-[#141413] text-sm">{currentUser.name}</div>
+                  <div className="text-[11px] text-[#5E5D59]">{currentUser.designation}</div>
+                  <div className="text-[11px] font-mono text-[#87867F]">{currentUser.email}</div>
+                  <div className="text-[11px] text-[#5E5D59] pt-1">
+                    <span className="text-[#87867F]">Jurisdiction: </span>
+                    <span className="font-semibold text-[#141413]">
                       {currentUser.districtName
                         ? `${currentUser.districtName}${currentUser.state ? `, ${currentUser.state}` : ""}`
                         : currentUser.roleLabel}
@@ -214,14 +194,14 @@ export default function TopHeader({
                   </div>
                 </div>
 
-                <div className="pt-2 border-t border-slate-200">
+                <div className="pt-2 border-t border-[#E2DFD5]">
                   <button
                     type="button"
                     onClick={() => {
                       setIsAccountOpen(false);
                       handleSignOut();
                     }}
-                    className="w-full py-1.5 px-2.5 border border-red-200 bg-red-50 hover:bg-red-100 rounded-xs inline-flex items-center justify-center gap-1.5 text-[11px] text-red-700 hover:text-red-900 font-semibold cursor-pointer transition-colors"
+                    className="w-full py-1.5 px-2.5 border border-[#EAC3B5] bg-[#FDF2EE] hover:bg-[#F9E3DA] rounded-md inline-flex items-center justify-center gap-1.5 text-[11px] text-[#B85A3A] hover:text-[#8E3F24] font-semibold cursor-pointer transition-colors"
                   >
                     <LogOut className="w-3.5 h-3.5" strokeWidth={1.75} />
                     <span>Sign Out</span>
@@ -237,10 +217,11 @@ export default function TopHeader({
       {syncNotice && (
         <div
           role="status"
-          className={`px-4 py-1.5 text-[11px] font-sans border-t flex items-center justify-between ${syncNotice.isError
+          className={`px-4 py-1.5 text-[11px] font-sans border-t flex items-center justify-between ${
+            syncNotice.isError
               ? "bg-amber-50 border-amber-200 text-amber-900"
-              : "bg-[#EEF9F8] border-[#A9E1DD] text-[#103835]"
-            }`}
+              : "bg-[#F0EEE6] border-[#E2DFD5] text-[#141413]"
+          }`}
         >
           <span>{syncNotice.text}</span>
           <button

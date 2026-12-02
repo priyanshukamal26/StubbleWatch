@@ -243,11 +243,11 @@ export default function DashboardPage() {
   }, [reportsQuery.data, currentUser, cells, selectedCell, incidentCounts]);
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#F8FAFC] text-slate-900 font-sans selection:bg-slate-900 selection:text-white">
+    <div className="min-h-screen flex flex-col bg-[#FAF9F5] text-[#141413] font-sans selection:bg-[#141413] selection:text-[#FAF9F5]">
       {/* 1. Administrative Header */}
       <TopHeader currentUser={currentUser} />
 
-      <main className="flex-1 flex flex-col max-w-[1600px] w-full mx-auto p-3 sm:p-4 space-y-3">
+      <main className="flex-1 flex flex-col max-w-[1600px] w-full mx-auto p-3 sm:p-5 space-y-3.5">
           {/* 2. Top Reconciled KPI Metrics Row */}
           <KpiMetricsRow
             activeCellCount={kpiMetrics.activeCellCount}
@@ -261,8 +261,8 @@ export default function DashboardPage() {
           />
 
           {/* 3. Search Bar */}
-          <div className="flex flex-wrap items-center gap-3 bg-white border border-slate-300 p-2 text-xs shadow-2xs rounded-xs">
-            <span className="text-xs text-slate-700 font-semibold uppercase tracking-wide whitespace-nowrap pl-1">
+          <div className="flex flex-wrap items-center gap-3 bg-white border border-[#DEDCD1] p-2.5 text-xs shadow-2xs rounded-md">
+            <span className="text-[11px] text-[#5E5D59] font-semibold uppercase tracking-[0.1em] whitespace-nowrap pl-1">
               Search Location:
             </span>
             <div className="flex-1 min-w-[240px]">
@@ -273,10 +273,10 @@ export default function DashboardPage() {
           {/* Search Result Feedback Banner */}
           {searchNotice && (
             <div
-              className={`p-2.5 text-xs font-sans border rounded-xs flex items-center justify-between gap-3 shadow-2xs ${
+              className={`p-2.5 text-xs font-sans border rounded-md flex items-center justify-between gap-3 shadow-2xs ${
                 searchNotice.isError
                   ? "bg-amber-50 border-amber-300 text-amber-950"
-                  : "bg-slate-50 border-slate-300 text-slate-900"
+                  : "bg-[#F0EEE6] border-[#DEDCD1] text-[#141413]"
               }`}
             >
               <div className="flex items-center gap-2">
@@ -286,7 +286,7 @@ export default function DashboardPage() {
               <button
                 type="button"
                 onClick={() => setSearchNotice(null)}
-                className="text-slate-500 hover:text-black font-bold text-xs cursor-pointer ml-2"
+                className="text-[#5E5D59] hover:text-[#141413] font-bold text-xs cursor-pointer ml-2"
               >
                 ✕
               </button>
@@ -294,16 +294,16 @@ export default function DashboardPage() {
           )}
 
           {/* 4. Main Split Viewport */}
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-3 items-start">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-3.5 items-start">
             <div className="lg:col-span-8 flex flex-col space-y-3">
-              <div className="bg-white border border-slate-300 shadow-2xs flex flex-col rounded-xs overflow-hidden">
-                <div className="p-3 border-b border-slate-200 flex flex-wrap items-center justify-between gap-y-1 bg-white">
-                  <h3 className="text-xs font-bold text-slate-900 uppercase tracking-wide font-sans">
+              <div className="bg-white border border-[#DEDCD1] shadow-2xs flex flex-col rounded-md overflow-hidden">
+                <div className="p-3.5 border-b border-[#E2DFD5] flex flex-wrap items-center justify-between gap-y-1 bg-[#F0EEE6]/60">
+                  <h3 className="text-xs font-bold text-[#141413] uppercase tracking-[0.08em] font-sans">
                     Interactive Satellite Hotspot Map &bull; All India Sovereign Grid
                   </h3>
 
                   <div className="flex items-center gap-2">
-                    <span className="text-[11px] bg-[#EEF9F8] text-[#1F7A74] border border-[#A9E1DD] px-2 py-1 rounded-xs font-mono font-semibold">
+                    <span className="text-[11px] bg-[#FDF2EE] text-[#B85A3A] border border-[#EAC3B5] px-2.5 py-0.5 rounded-full font-mono font-semibold">
                       VIIRS + MODIS Unified Data
                     </span>
                   </div>

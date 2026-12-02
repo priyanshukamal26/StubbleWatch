@@ -14,22 +14,22 @@ export default function IncidentStatusBadge({
 }: IncidentStatusBadgeProps) {
   const styles =
     status === "Resolved"
-      ? "bg-emerald-100 text-emerald-900 border-emerald-300"
+      ? "bg-emerald-50 text-emerald-900 border-emerald-200"
       : status === "Under Review"
-      ? "bg-amber-100 text-amber-900 border-amber-300"
-      : "bg-slate-200 text-slate-800 border-slate-300";
+      ? "bg-[#FDF2EE] text-[#B85A3A] border-[#EAC3B5]"
+      : "bg-[#F0EEE6] text-[#141413] border-[#DEDCD1]";
 
   const dotColor =
     status === "Resolved"
       ? "bg-emerald-600"
       : status === "Under Review"
-      ? "bg-amber-600"
-      : "bg-slate-600";
+      ? "bg-[#D97757]"
+      : "bg-[#5E5D59]";
 
   return (
     <span
-      className={`inline-flex items-center gap-1.5 rounded-xs border font-mono font-semibold uppercase tracking-wide ${
-        compact ? "px-1.5 py-0.5 text-[10px]" : "px-2.5 py-0.5 text-[11px]"
+      className={`inline-flex items-center gap-1.5 rounded-full border font-mono font-semibold uppercase tracking-wide ${
+        compact ? "px-2 py-0.5 text-[10px]" : "px-2.5 py-0.5 text-[11px]"
       } ${styles}`}
     >
       <span className={`h-1.5 w-1.5 rounded-full ${dotColor}`} aria-hidden="true" />

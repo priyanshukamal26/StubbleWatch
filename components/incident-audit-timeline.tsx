@@ -31,12 +31,12 @@ function formatAuditTimestamp(iso: string): string {
 
 function getRoleBadgeStyle(roleTag: string): string {
   const lower = roleTag.toLowerCase();
-  if (lower.includes("central")) return "bg-blue-100 text-blue-800 border-blue-200";
-  if (lower.includes("regional")) return "bg-indigo-100 text-indigo-800 border-indigo-200";
+  if (lower.includes("central")) return "bg-[#FDF2EE] text-[#B85A3A] border-[#EAC3B5]";
+  if (lower.includes("regional")) return "bg-[#F0EEE6] text-[#141413] border-[#DEDCD1]";
   if (lower.includes("observer") || lower.includes("unassigned")) {
-    return "bg-slate-200 text-slate-700 border-slate-300";
+    return "bg-[#FAF9F5] text-[#5E5D59] border-[#DEDCD1]";
   }
-  return "bg-emerald-100 text-emerald-800 border-emerald-200";
+  return "bg-emerald-50 text-emerald-800 border-emerald-200";
 }
 
 export default function IncidentAuditTimeline({
@@ -50,7 +50,7 @@ export default function IncidentAuditTimeline({
 
   if (safeLogs.length === 0) {
     return (
-      <div className="p-2.5 border border-slate-200 rounded-xs bg-slate-50 text-[11px] text-slate-600 font-sans">
+      <div className="p-2.5 border border-[#E2DFD5] rounded-md bg-[#FAF9F5] text-[11px] text-[#5E5D59] font-sans">
         Initial dispatch recorded
         {fallbackCreatedAt ? ` on ${formatAuditTimestamp(fallbackCreatedAt)}` : ""}
         {fallbackActor ? ` • Assigned to ${fallbackActor}` : ""}. No subsequent transitions logged yet.
@@ -69,22 +69,22 @@ export default function IncidentAuditTimeline({
             key={log.id}
             className={`${
               compact ? "p-2" : "p-2.5"
-            } border border-slate-200 rounded-xs bg-slate-50 flex flex-col gap-1 font-sans`}
+            } border border-[#E2DFD5] rounded-md bg-[#FAF9F5] flex flex-col gap-1 font-sans`}
           >
             <div className="flex items-center justify-between gap-2 flex-wrap font-mono text-[10px]">
-              <span className="font-bold text-slate-900">
+              <span className="font-bold text-[#141413]">
                 {log.fromStatus} &rarr; {log.toStatus}
               </span>
-              <span className="text-slate-500">{formatAuditTimestamp(log.changedAt)}</span>
+              <span className="text-[#87867F]">{formatAuditTimestamp(log.changedAt)}</span>
             </div>
 
             {log.note && (
-              <p className="text-[11px] text-slate-700 leading-snug">{log.note}</p>
+              <p className="text-[11px] text-[#5E5D59] leading-snug">{log.note}</p>
             )}
 
             <div className="flex items-center justify-between gap-2 flex-wrap text-[10px]">
-              <span className="text-slate-600 font-medium">
-                Responder: <strong className="text-slate-900">{actorName}</strong>
+              <span className="text-[#5E5D59] font-medium">
+                Responder: <strong className="text-[#141413]">{actorName}</strong>
               </span>
               <span
                 className={`px-1.5 py-0.2 border rounded-xs font-mono font-semibold text-[9px] uppercase ${getRoleBadgeStyle(

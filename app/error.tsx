@@ -16,28 +16,28 @@ export default function GlobalError({
   }, [error]);
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-[#F8FAFA] p-6 font-sans">
-      <div className="max-w-md w-full bg-white border border-slate-300 p-6 rounded-sm shadow-xs space-y-4">
-        <div className="text-xs font-mono uppercase tracking-wider text-red-700 font-bold">
+    <div className="min-h-screen flex items-center justify-center bg-[#FAF9F5] text-[#141413] p-6 font-sans">
+      <div className="max-w-md w-full bg-white border border-[#DEDCD1] p-6 rounded-md shadow-2xs space-y-4">
+        <div className="text-[11px] font-mono uppercase tracking-[0.12em] text-[#B85A3A] font-bold">
           Application Recovery Boundary
         </div>
-        <h1 className="text-lg font-bold text-slate-900">
+        <h1 className="text-lg font-bold text-[#141413]">
           Something unexpected interrupted this view.
         </h1>
-        <p className="text-xs text-slate-600 leading-relaxed">
+        <p className="text-xs text-[#5E5D59] leading-relaxed">
           {error.message || "A temporary data or network error occurred."}
         </p>
         <div className="flex items-center gap-3 pt-2">
           <button
             type="button"
             onClick={() => reset()}
-            className="px-4 py-2 text-xs font-semibold bg-slate-900 text-white rounded-sm hover:bg-black cursor-pointer"
+            className="px-4 py-2 text-xs font-semibold bg-[#141413] text-[#FAF9F5] rounded-md hover:bg-[#2A2A27] cursor-pointer transition-colors"
           >
             Try Again
           </button>
           <Link
             href="/"
-            className="px-4 py-2 text-xs font-semibold border border-slate-300 text-slate-700 rounded-sm hover:bg-slate-50"
+            className="px-4 py-2 text-xs font-semibold border border-[#DEDCD1] text-[#141413] rounded-md hover:bg-[#F0EEE6] transition-colors"
           >
             Return Home
           </Link>

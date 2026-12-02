@@ -65,10 +65,10 @@ export default function SearchBar({ onLocationFound, className = "" }: SearchBar
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Search district, tehsil, or lat,lng (e.g. Ludhiana or 30.9, 75.85)..."
-            className="w-full rounded-xs border border-slate-300 bg-white py-1.5 pl-8 pr-7 text-xs text-slate-900 shadow-2xs placeholder:text-slate-400 focus:border-[#1F7A74] focus:outline-hidden"
+            className="w-full rounded-md border border-[#DEDCD1] bg-[#FAF9F5] py-1.5 pl-8 pr-7 text-xs text-[#141413] placeholder:text-[#87867F] focus:bg-white focus:border-[#141413] focus:outline-hidden transition-colors"
           />
           {/* Search Icon */}
-          <span className="absolute inset-y-0 left-2.5 flex items-center pointer-events-none text-slate-400">
+          <span className="absolute inset-y-0 left-2.5 flex items-center pointer-events-none text-[#87867F]">
             <Search className="w-3.5 h-3.5" strokeWidth={1.75} />
           </span>
           {/* Clear button */}
@@ -77,7 +77,7 @@ export default function SearchBar({ onLocationFound, className = "" }: SearchBar
               type="button"
               onClick={handleClear}
               aria-label="Clear search query"
-              className="absolute inset-y-0 right-2 flex items-center text-slate-400 hover:text-slate-700 cursor-pointer"
+              className="absolute inset-y-0 right-2 flex items-center text-[#87867F] hover:text-[#141413] cursor-pointer"
             >
               <X className="w-3.5 h-3.5" strokeWidth={2} />
             </button>
@@ -87,10 +87,10 @@ export default function SearchBar({ onLocationFound, className = "" }: SearchBar
         <button
           type="submit"
           disabled={loading || !query.trim()}
-          className="rounded-xs bg-[#1F7A74] hover:bg-[#1A625D] px-3.5 py-1.5 text-xs font-semibold text-white shadow-2xs transition-colors cursor-pointer disabled:bg-slate-200 disabled:text-slate-400 disabled:cursor-not-allowed flex items-center gap-1"
+          className="rounded-md bg-[#141413] hover:bg-[#2A2A27] px-4 py-1.5 text-xs font-semibold text-[#FAF9F5] transition-colors cursor-pointer disabled:bg-[#F0EEE6] disabled:text-[#87867F] disabled:cursor-not-allowed flex items-center gap-1"
         >
           {loading ? (
-            <span className="h-3 w-3 rounded-full border-2 border-white border-t-transparent animate-spin inline-block" />
+            <span className="h-3 w-3 rounded-full border-2 border-[#FAF9F5] border-t-transparent animate-spin inline-block" />
           ) : (
             "Search"
           )}

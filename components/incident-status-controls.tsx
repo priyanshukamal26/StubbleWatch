@@ -145,18 +145,15 @@ export default function IncidentStatusControls({
   };
 
   return (
-    <div className="space-y-2.5 border border-slate-200 rounded-xs bg-white p-3 font-sans text-xs">
+    <div className="space-y-2.5 border border-[#DEDCD1] rounded-md bg-white p-3 font-sans text-xs">
       <div className="flex items-center justify-between gap-2 flex-wrap">
-        <span className="text-[11px] font-bold uppercase tracking-wider text-slate-800">
+        <span className="text-[11px] font-bold uppercase tracking-[0.08em] text-[#141413]">
           Respond &amp; Transition Lifecycle
-        </span>
-        <span className="text-[10px] font-mono text-slate-500">
-          {adminUser ? "Admin Audit Authority" : inJurisdiction ? "Officer Authority" : "Read-Only Lock"}
         </span>
       </div>
 
       {isLocked ? (
-        <div className="rounded-xs border border-amber-300 bg-amber-50 p-2.5 text-[11px] text-amber-950">
+        <div className="rounded-md border border-amber-300 bg-amber-50 p-2.5 text-[11px] text-amber-950">
           {readOnly ? (
             <span>
               <strong>Read-Only Account:</strong> {currentUser.name} ({currentUser.roleLabel}) can inspect audit logs but cannot dispatch or transition incidents (HTTP 403 enforced).
@@ -173,7 +170,7 @@ export default function IncidentStatusControls({
         <div>
           <label
             htmlFor={`response-note-${incidentId}`}
-            className="block text-[11px] font-semibold text-slate-700 mb-1"
+            className="block text-[11px] font-semibold text-[#5E5D59] mb-1"
           >
             Response / Field Action Note
           </label>
@@ -192,7 +189,7 @@ export default function IncidentStatusControls({
                 : "Resolved — audit reopening reserved for Central Command."
             }
             disabled={submitting || (currentStatus === "Resolved" && !adminUser)}
-            className="w-full rounded-xs border border-slate-300 p-2 text-xs text-slate-900 bg-white focus:border-[#1F7A74] focus:outline-hidden disabled:bg-slate-50 disabled:text-slate-500"
+            className="w-full rounded-md border border-[#DEDCD1] p-2 text-xs text-[#141413] bg-[#FAF9F5] focus:bg-white focus:border-[#141413] focus:outline-hidden disabled:bg-[#F0EEE6] disabled:text-[#87867F]"
           />
         </div>
       )}
@@ -217,14 +214,14 @@ export default function IncidentStatusControls({
               disabled={disabled}
               title={isCurrent ? `Currently ${nextSt}` : wf.reason || `Transition to ${nextSt}`}
               onClick={() => handleTransition(nextSt)}
-              className={`px-2 py-1.5 rounded-xs text-[11px] font-semibold border transition-colors ${
+              className={`px-2 py-1.5 rounded-md text-[11px] font-semibold border transition-colors ${
                 isCurrent
                   ? nextSt === "Resolved"
                     ? "bg-emerald-700 text-white border-emerald-700"
-                    : "bg-slate-900 text-white border-slate-900"
+                    : "bg-[#141413] text-[#FAF9F5] border-[#141413]"
                   : !disabled
-                  ? "bg-white border-slate-300 text-slate-800 hover:border-[#1F7A74] hover:text-[#1F7A74] cursor-pointer"
-                  : "bg-slate-50 border-slate-200 text-slate-400 cursor-not-allowed"
+                  ? "bg-white border-[#DEDCD1] text-[#141413] hover:border-[#D97757] hover:text-[#B85A3A] cursor-pointer"
+                  : "bg-[#F0EEE6] border-[#E2DFD5] text-[#87867F] cursor-not-allowed"
               }`}
             >
               {buttonLabel}
@@ -233,24 +230,10 @@ export default function IncidentStatusControls({
         })}
       </div>
 
-      {/* Explicit State-Machine Guidance */}
-      {!isLocked && (
-        <p className="text-[10px] text-slate-500 leading-tight">
-          {currentStatus === "Pending" &&
-            "Workflow guard: Move to 'Under Review' before marking Resolved."}
-          {currentStatus === "Under Review" &&
-            "Active field review: Mark Resolved after verification, or return to Pending."}
-          {currentStatus === "Resolved" &&
-            (adminUser
-              ? "Central Command privilege: Reopen to 'Under Review' if field verification is disputed."
-              : "Closed case: Only Central Command / Regional Admin can reopen Resolved cases.")}
-        </p>
-      )}
-
       {feedback && (
         <div
           role={feedback.isError ? "alert" : "status"}
-          className={`p-2 rounded-xs text-[11px] border ${
+          className={`p-2 rounded-md text-[11px] border ${
             feedback.isError
               ? "bg-red-50 border-red-200 text-red-800"
               : "bg-emerald-50 border-emerald-200 text-emerald-900"
