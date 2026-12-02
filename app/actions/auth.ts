@@ -4,7 +4,7 @@
 
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
-import { DEMO_USERS } from "@/lib/auth";
+import { DEMO_ACCOUNT_PASSWORD, DEMO_USERS } from "@/lib/auth";
 import { LoginSchema, extractFieldErrors } from "@/lib/schemas";
 import { SESSION_COOKIE_NAME, SIGNED_OUT_COOKIE_NAME } from "@/lib/server-auth";
 
@@ -43,6 +43,19 @@ export async function signInAction(
     return {
       status: "error",
       message: "Invalid credentials. Select one of the authorized district or central accounts below.",
+      fieldErrors: {
+        email: "No authorized account matches this email address.",
+      },
+    };
+  }
+
+  if (parsed.data.password !== DEMO_ACCOUNT_PASSWORD) {
+    return {
+      status: "error",
+      message: "Incorrect password. Please enter the account password and try again.",
+      fieldErrors: {
+        password: "Incorrect password.",
+      },
     };
   }
 

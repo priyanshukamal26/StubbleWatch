@@ -19,6 +19,8 @@ export interface UserSession {
 }
 
 // Pre-seeded demo personas for zero-dependency demonstration & RBAC evaluation
+export const DEMO_ACCOUNT_PASSWORD = "12345678";
+
 export const DEMO_USERS: Record<string, UserSession> = {
   // --- MASTER CENTRAL COMMAND ACCOUNT ---
   "central-admin": {

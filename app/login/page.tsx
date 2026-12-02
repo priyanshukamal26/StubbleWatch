@@ -4,7 +4,7 @@
 // SYLLABUS: Form Handling, Server Actions (useActionState), Zod Validation,
 // Context API session update, and Protected Route redirect (?from=...).
 
-import { Suspense, useActionState, useEffect, useState } from "react";
+import { Suspense, useActionState, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useSearchParams, useRouter } from "next/navigation";
 import { useQueryClient } from "@tanstack/react-query";
@@ -38,7 +38,9 @@ function LoginFormContent() {
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [selectedAccountKey, setSelectedAccountKey] = useState<string | null>(null);
   const [clientErrors, setClientErrors] = useState<Record<string, string>>({});
+  const passwordInputRef = useRef<HTMLInputElement | null>(null);
 
   const [formState, dispatchLogin, isPending] = useActionState(
     signInAction,
@@ -64,14 +66,14 @@ function LoginFormContent() {
     }
   }, [formState, email, setUserKey, queryClient, router]);
 
-  const handleQuickPersonaSignIn = (key: string) => {
+  const handleSelectPresetAccount = (key: string) => {
     const persona = DEMO_USERS[key];
     if (!persona) return;
-    setUserKey(key);
-    queryClient.invalidateQueries();
-    const dest = resolveSafeRedirect(redirectFrom);
-    router.push(dest);
-    router.refresh();
+    setSelectedAccountKey(key);
+    setEmail(persona.email);
+    setPassword("");
+    setClientErrors({});
+    passwordInputRef.current?.focus();
   };
 
   const handleSubmitValidation = (e: React.FormEvent<HTMLFormElement>) => {
@@ -142,6 +144,7 @@ function LoginFormContent() {
               value={email}
               onChange={(e) => {
                 setEmail(e.target.value);
+                setSelectedAccountKey(null);
                 if (clientErrors.email) setClientErrors((prev) => ({ ...prev, email: "" }));
               }}
               aria-invalid={Boolean(emailError)}
@@ -160,6 +163,7 @@ function LoginFormContent() {
               Password
             </label>
             <input
+              ref={passwordInputRef}
               id="password"
               name="password"
               type="password"
@@ -169,7 +173,7 @@ function LoginFormContent() {
                 if (clientErrors.password) setClientErrors((prev) => ({ ...prev, password: "" }));
               }}
               aria-invalid={Boolean(passwordError)}
-              placeholder="••••••••••••"
+              placeholder="Enter password"
               className="mt-1 block w-full rounded-xs border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 shadow-2xs focus:border-[#1F7A74] focus:outline-hidden font-mono"
             />
             {passwordError && (
@@ -194,7 +198,7 @@ function LoginFormContent() {
             <span className="text-xs font-bold uppercase tracking-wider text-slate-700">
               Evaluation Accounts &bull; Role-Based Access Control
             </span>
-            <span className="text-[10px] text-slate-500 font-mono">1-Click Sign In</span>
+            <span className="text-[10px] text-slate-500 font-mono">Select to Autofill Email</span>
           </div>
 
           {/* Central & Regional Admins */}
@@ -205,8 +209,12 @@ function LoginFormContent() {
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
               <button
                 type="button"
-                onClick={() => handleQuickPersonaSignIn("central-admin")}
-                className="flex flex-col justify-between p-3 rounded-xs border border-blue-200 bg-blue-50/50 hover:bg-blue-50 text-left transition-colors cursor-pointer"
+                onClick={() => handleSelectPresetAccount("central-admin")}
+                className={`flex flex-col justify-between p-3 rounded-xs border text-left transition-colors cursor-pointer ${
+                  selectedAccountKey === "central-admin"
+                    ? "border-slate-900 ring-1 ring-slate-900 bg-blue-50"
+                    : "border-blue-200 bg-blue-50/50 hover:bg-blue-50"
+                }`}
               >
                 <div className="flex items-center justify-between gap-2 w-full">
                   <span className="text-xs font-bold text-blue-950">Dr. Rajesh Sharma</span>
@@ -221,8 +229,12 @@ function LoginFormContent() {
 
               <button
                 type="button"
-                onClick={() => handleQuickPersonaSignIn("regional-admin")}
-                className="flex flex-col justify-between p-3 rounded-xs border border-indigo-200 bg-indigo-50/50 hover:bg-indigo-50 text-left transition-colors cursor-pointer"
+                onClick={() => handleSelectPresetAccount("regional-admin")}
+                className={`flex flex-col justify-between p-3 rounded-xs border text-left transition-colors cursor-pointer ${
+                  selectedAccountKey === "regional-admin"
+                    ? "border-slate-900 ring-1 ring-slate-900 bg-indigo-50"
+                    : "border-indigo-200 bg-indigo-50/50 hover:bg-indigo-50"
+                }`}
               >
                 <div className="flex items-center justify-between gap-2 w-full">
                   <span className="text-xs font-bold text-indigo-950">Dr. Meera Nair</span>
@@ -251,14 +263,17 @@ function LoginFormContent() {
                 { key: "bulandshahr-officer", badge: "Bulandshahr (UP)" },
               ].map((item, idx) => {
                 const u = DEMO_USERS[item.key];
+                const isSelected = selectedAccountKey === item.key;
                 return (
                   <button
                     key={item.key}
                     type="button"
-                    onClick={() => handleQuickPersonaSignIn(item.key)}
-                    className={`p-2.5 rounded-xs border border-slate-200 hover:border-slate-400 bg-white hover:bg-slate-50 text-left transition-colors cursor-pointer ${
-                      idx === 4 ? "sm:col-span-2" : ""
-                    }`}
+                    onClick={() => handleSelectPresetAccount(item.key)}
+                    className={`p-2.5 rounded-xs border text-left transition-colors cursor-pointer ${
+                      isSelected
+                        ? "border-slate-900 ring-1 ring-slate-900 bg-emerald-50/60"
+                        : "border-slate-200 hover:border-slate-400 bg-white hover:bg-slate-50"
+                    } ${idx === 4 ? "sm:col-span-2" : ""}`}
                   >
                     <div className="flex items-center justify-between">
                       <span className="text-xs font-bold text-slate-900">{u.name}</span>
@@ -281,8 +296,12 @@ function LoginFormContent() {
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
               <button
                 type="button"
-                onClick={() => handleQuickPersonaSignIn("observer")}
-                className="flex flex-col justify-between p-2.5 rounded-xs border border-slate-200 bg-slate-50 hover:bg-slate-100 text-left transition-colors cursor-pointer"
+                onClick={() => handleSelectPresetAccount("observer")}
+                className={`flex flex-col justify-between p-2.5 rounded-xs border text-left transition-colors cursor-pointer ${
+                  selectedAccountKey === "observer"
+                    ? "border-slate-900 ring-1 ring-slate-900 bg-slate-100"
+                    : "border-slate-200 bg-slate-50 hover:bg-slate-100"
+                }`}
               >
                 <div className="flex items-center justify-between w-full gap-2">
                   <span className="text-xs font-bold text-slate-800">Sunil Verma</span>
@@ -297,8 +316,12 @@ function LoginFormContent() {
 
               <button
                 type="button"
-                onClick={() => handleQuickPersonaSignIn("unassigned-officer")}
-                className="flex flex-col justify-between p-2.5 rounded-xs border border-amber-200 bg-amber-50/50 hover:bg-amber-50 text-left transition-colors cursor-pointer"
+                onClick={() => handleSelectPresetAccount("unassigned-officer")}
+                className={`flex flex-col justify-between p-2.5 rounded-xs border text-left transition-colors cursor-pointer ${
+                  selectedAccountKey === "unassigned-officer"
+                    ? "border-slate-900 ring-1 ring-slate-900 bg-amber-50"
+                    : "border-amber-200 bg-amber-50/50 hover:bg-amber-50"
+                }`}
               >
                 <div className="flex items-center justify-between w-full gap-2">
                   <span className="text-xs font-bold text-amber-950">Vikram Patel</span>
