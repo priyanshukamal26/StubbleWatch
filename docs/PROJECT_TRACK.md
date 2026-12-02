@@ -1,12 +1,12 @@
 # PROJECT_TRACK — StubbleWatch (living document — rewrite §A fully every session)
 
-Last updated: 2026-12-03 02:51 IST
+Last updated: 2026-12-03 03:04 IST
 
 ## A. NEXT-SESSION HANDOFF
 
 **Current state**: EDITORIAL THEME ROLLOUT ACROSS ALL PAGES + UI CLEANUP + STANDARDIZED INCIDENT IDs COMPLETE AND VERIFIED!
 - **Editorial Landing Page (`app/page.tsx`)**:
-  - Restored the clean editorial layout: warm ivory cream (`#FAF9F5`) notebook-grid Hero (`Track crop burning. Coordinate district action.` + 3-highlight strip), deep charcoal (`#141413`) Core Capabilities band, warm oat (`#F0EEE6`) Workflow band, and `#FAF9F5` footer with `Co-Developer` cards (Priyanshu Kamal & Kulvinder).
+  - Restored the clean editorial layout: warm ivory cream (`#FAF9F5`) notebook-grid Hero (`Track crop burning. Coordinate district action.`, plain `#B85A3A` uppercase kicker, and 3-highlight strip), deep charcoal (`#141413`) Core Capabilities band, warm oat (`#F0EEE6`) Workflow band, and `#FAF9F5` footer with `Co-Developer` cards (Priyanshu Kamal & Kulvinder).
 - **Map Tooltip & Gazetteer Label Cleanup (`components/grid-cell-layer.tsx`, `lib/gazetteer.ts`)**:
   - Removed the black-background `shortLabel` badge on the top-right of the map tooltip.
   - Updated `getLocationDetails()` in `lib/gazetteer.ts` to drop `"Dist."` and avoid duplicating identical city/district names (e.g. `"North Delhi, Delhi"` instead of `"North Delhi (North Delhi Dist.), Delhi"`).

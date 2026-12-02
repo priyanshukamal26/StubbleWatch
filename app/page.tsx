@@ -141,10 +141,9 @@ export default function LandingPage() {
           />
 
           <div className="relative max-w-4xl mx-auto px-5 sm:px-8 py-20 sm:py-28 text-center space-y-7">
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full border border-[#DEDCD1] bg-[#F0EEE6] text-[#5E5D59] text-[11px] uppercase tracking-[0.14em]">
-              <span className="w-1.5 h-1.5 rounded-full bg-[#D97757]" />
-              <span>Satellite-Based Stubble Burning Detection</span>
-            </div>
+            <p className="text-[11px] uppercase tracking-[0.14em] text-[#B85A3A] font-semibold">
+              Satellite-Based Stubble Burning Detection
+            </p>
 
             <h1 className="text-4xl sm:text-6xl font-normal tracking-[-0.025em] text-[#141413] leading-[1.08]">
               Track crop burning. Coordinate district action.
