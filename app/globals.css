@@ -48,8 +48,9 @@
   --color-satellite-noaa21: #5B6B8C;
 
   /* Fonts */
-  --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-  --font-mono: 'JetBrains Mono', 'SF Mono', Consolas, monospace;
+  --font-sans: Georgia, 'Times New Roman', serif;
+  --font-serif: Georgia, 'Times New Roman', serif;
+  --font-mono: Georgia, 'Times New Roman', serif;
 }
 
 :root {
@@ -82,6 +83,10 @@ body {
 .tabular-nums {
   font-variant-numeric: tabular-nums;
   font-family: var(--font-mono);
+}
+
+.leaflet-container {
+  font-family: var(--font-sans);
 }
 
 @media (prefers-reduced-motion: reduce) {
