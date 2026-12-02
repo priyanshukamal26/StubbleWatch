@@ -1,13 +1,28 @@
 # PROJECT_TRACK — StubbleWatch (living document — rewrite §A fully every session)
 
-Last updated: 2026-12-02 20:18 IST
+Last updated: 2026-12-03 02:51 IST
 
 ## A. NEXT-SESSION HANDOFF
 
-**Current state**: DASHBOARD, NAVBAR & REPORTS UI CLEANUP COMPLETE AND VERIFIED!
-- **Navbar Location Removal (`components/top-header.tsx`, `components/reports-shell.tsx`, `app/dashboard/page.tsx`)**:
-  - Removed the `Location: ...` readout to the right of the `STUBBLEWATCH GOV.IN` badge in `TopHeader` and cleaned up unused `locationLabel`/`coordsLabel` props across `TopHeader`, `ReportsShell`, and `DashboardPage`.
-- **Map Header, Search Row, KPI Card & Data Badge Cleanup (`app/dashboard/page.tsx`, `components/kpi-metrics-row.tsx`, `components/reports-client.tsx`)**:
+**Current state**: EDITORIAL THEME ROLLOUT ACROSS ALL PAGES + UI CLEANUP + STANDARDIZED INCIDENT IDs COMPLETE AND VERIFIED!
+- **Editorial Landing Page (`app/page.tsx`)**:
+  - Restored the clean editorial layout: warm ivory cream (`#FAF9F5`) notebook-grid Hero (`Track crop burning. Coordinate district action.` + 3-highlight strip), deep charcoal (`#141413`) Core Capabilities band, warm oat (`#F0EEE6`) Workflow band, and `#FAF9F5` footer with `Co-Developer` cards (Priyanshu Kamal & Kulvinder).
+- **Map Tooltip & Gazetteer Label Cleanup (`components/grid-cell-layer.tsx`, `lib/gazetteer.ts`)**:
+  - Removed the black-background `shortLabel` badge on the top-right of the map tooltip.
+  - Updated `getLocationDetails()` in `lib/gazetteer.ts` to drop `"Dist."` and avoid duplicating identical city/district names (e.g. `"North Delhi, Delhi"` instead of `"North Delhi (North Delhi Dist.), Delhi"`).
+  - Replaced `Classification: Tier X of 7` with `Severity: {bucket + 1}/7` in `GridCellLayer`.
+- **Reports Table & Section Headers Cleanup (`components/reports-client.tsx`)**:
+  - Updated the district breakdown table header to show only `"Master Stubble Burning Ledger"` (removing the subtitle and `"Showing X district(s)"` label).
+  - Removed the subtitle paragraphs under `Synchronized Incident Audit Queue` and `National Officer & Admin Response History`, leaving both headings vertically centered (`items-center`).
+- **Incident Controls Cleanup (`components/incident-status-controls.tsx`)**:
+  - Removed the authority label (`Admin Audit Authority` / `Officer Authority` / `Read-Only Lock`) and the bottom state-machine guidance text (`Workflow guard...`, `Active field review...`, `Central Command privilege...`).
+- **Standardized District Incident IDs (`lib/demo-baseline.ts`, `lib/monitoring-data.ts`, `tests/incident-workflow.test.ts`)**:
+  - Added `generateNextDistrictIncidentId()` to generate deterministic `inc-<district-slug>-<NN>` IDs (e.g., `inc-karnal-04`, `inc-dibrugarh-01`) for all newly created incidents in both Postgres (`createScopedIncidentRecord`) and in-memory fallback mode instead of Prisma CUIDs (`cmx...`).
+- **Navbar Cleanup (`components/top-header.tsx`, `components/reports-shell.tsx`, `app/dashboard/page.tsx`)**:
+  - Removed the `Location: ...` readout to the right of `STUBBLEWATCH GOV.IN` and the inline `User Details` name/role readout (`Dr. Rajesh Sharma / Central Command • All India`) in `TopHeader`, leaving `Sync FIRMS` and the Account/Sign Out dropdown.
+  - Cleaned up unused `locationLabel`/`coordsLabel` props across `TopHeader`, `ReportsShell`, and `DashboardPage`.
+- **Map Header, Search Row, KPI Card, Hotspots Table & Data Badge Cleanup (`app/dashboard/page.tsx`, `components/kpi-metrics-row.tsx`, `components/incident-dossier.tsx`, `components/reports-client.tsx`)**:
+  - Updated `High Priority Hotspots` in `IncidentDossier` to show the top 5 areas (`.slice(0, 5)`), added a `Fires` count column (`sector.fireCount`), and changed the subtitle to `"Ranked by Thermal Radiation Power"`.
   - Replaced `"Matches District & Central Reports 100%"` under Observed Detections with `"Total fires detected"` in `KpiMetricsRow` and removed the unused `reconciled` prop across `KpiMetricsRow`, `DashboardPage`, and `ReportsClient`.
   - Simplified the `/reports` header in `ReportsClient` to show only the vertically centered `District & Central Command Reports` heading (removing `100% DB Reconciled`, `Store: ...`, and the subtitle).
   - Removed the redundant `View Reconciled Report (...) →` `<Link>` button beside the search bar (and unused `next/link` import) since `Reports` in `TopHeader` already links to `/reports`.
