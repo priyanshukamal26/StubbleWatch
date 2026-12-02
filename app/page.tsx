@@ -1,5 +1,13 @@
 import Link from "next/link";
-import { ArrowRight, MapPin, ClipboardCheck, Shield } from "lucide-react";
+import {
+  ArrowRight,
+  MapPin,
+  ClipboardCheck,
+  Shield,
+  Flame,
+  BarChart3,
+  History,
+} from "lucide-react";
 
 function GitHubIcon() {
   return (
@@ -17,238 +25,282 @@ function LinkedInIcon() {
   );
 }
 
+const HIGHLIGHTS = [
+  { label: "VIIRS & MODIS", detail: "Unified satellite feeds" },
+  { label: "563 Sectors", detail: "Survey of India grid" },
+  { label: "3-Stage Audit", detail: "Pending → Review → Resolved" },
+];
+
+const CAPABILITIES = [
+  {
+    icon: Flame,
+    title: "Interactive Map",
+    description: "Live thermal hotspots across 563 India grid sectors.",
+  },
+  {
+    icon: ClipboardCheck,
+    title: "Incident Workflow",
+    description: "Store, assign, and transition cases to resolution.",
+  },
+  {
+    icon: BarChart3,
+    title: "Master Ledger",
+    description: "District fire counts, peak FRP, and resolution rates.",
+  },
+  {
+    icon: History,
+    title: "Audit History",
+    description: "Chronological officer and admin logs per sector.",
+  },
+];
+
+const STEPS = [
+  {
+    icon: MapPin,
+    title: "Spot Hotspots",
+    description: "View NASA FIRMS detections ranked by sector severity.",
+  },
+  {
+    icon: ClipboardCheck,
+    title: "Inspect & Dispatch",
+    description: "Click any sector or search a location to log an incident.",
+  },
+  {
+    icon: Shield,
+    title: "Review & Resolve",
+    description: "District authorities verify field action and close cases.",
+  },
+];
+
 const CONTRIBUTORS = [
   {
     name: "Priyanshu Kamal",
-    role: "Developer",
+    role: "Co-Developer",
     github: "https://github.com/priyanshukamal26",
     linkedin: "https://www.linkedin.com/in/priyanshukamal26",
   },
-  // TODO: Replace demo contributor details with your partner's real profile URLs
   {
-    name: "Aarav Mehta",
-    role: "Co-Developer (Demo Profile)",
-    github: "https://github.com/aarav-mehta-demo",
-    linkedin: "https://www.linkedin.com/in/aarav-mehta-demo",
+    name: "Kulvinder",
+    role: "Co-Developer",
+    github: "https://github.com/Kulvinder377",
+    linkedin: "https://www.linkedin.com/in/kulvinder34/",
   },
 ];
 
 export default function LandingPage() {
   return (
-    <div className="min-h-screen flex flex-col bg-[#F8FAFA] text-slate-900 font-sans">
-      {/* Header */}
-      <header className="w-full bg-white border-b border-slate-200 sticky top-0 z-40">
-        <div className="max-w-5xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
-          <Link href="/" className="flex items-center gap-2.5">
-            <div className="w-8 h-8 bg-[#1F7A74] text-white rounded-sm flex items-center justify-center font-bold text-xs tracking-tight">
+    <div className="min-h-screen flex flex-col bg-[#FAF9F5] text-[#141413] font-sans selection:bg-[#141413] selection:text-[#FAF9F5]">
+      {/* Minimalist Editorial Header */}
+      <header className="w-full bg-[#FAF9F5]/95 backdrop-blur-xs border-b border-[#E2DFD5] sticky top-0 z-40">
+        <div className="max-w-6xl mx-auto px-5 sm:px-8 h-16 flex items-center justify-between gap-4">
+          <Link href="/" className="flex items-center gap-2.5 group">
+            <span className="w-7 h-7 bg-[#141413] text-[#FAF9F5] rounded-xs flex items-center justify-center font-bold text-[11px] tracking-tight">
               SW
-            </div>
-            <span className="font-bold tracking-tight text-base text-slate-900">
+            </span>
+            <span className="font-bold tracking-tight text-base text-[#141413]">
               StubbleWatch
             </span>
           </Link>
 
-          <nav className="hidden sm:flex items-center gap-6 text-sm font-medium text-slate-600">
-            <a href="#how-it-works" className="hover:text-slate-900 transition-colors">
-              How It Works
+          <nav className="hidden sm:flex items-center gap-7 text-xs uppercase tracking-[0.12em] text-[#5E5D59]">
+            <a href="#capabilities" className="hover:text-[#141413] transition-colors">
+              Capabilities
             </a>
-            <a href="#who-uses-it" className="hover:text-slate-900 transition-colors">
-              Who Uses It
+            <a href="#how-it-works" className="hover:text-[#141413] transition-colors">
+              Workflow
             </a>
+            <Link href="/reports" className="hover:text-[#141413] transition-colors">
+              Reports
+            </Link>
           </nav>
 
-          <div className="flex items-center gap-2.5">
+          <div className="flex items-center gap-3">
             <Link
               href="/login"
-              className="px-3.5 py-2 text-xs sm:text-sm font-medium text-slate-700 border border-slate-300 bg-white hover:bg-slate-50 rounded-sm transition-colors"
+              className="px-3.5 py-2 text-xs font-medium text-[#141413] hover:text-[#D97757] transition-colors"
             >
               Sign In
             </Link>
             <Link
               href="/dashboard"
-              className="px-4 py-2 text-xs sm:text-sm font-medium text-white bg-[#1F7A74] hover:bg-[#1A625D] rounded-sm transition-colors inline-flex items-center gap-1.5"
+              className="px-4 py-2 text-xs font-medium text-[#FAF9F5] bg-[#141413] hover:bg-[#2A2A27] rounded-md transition-colors inline-flex items-center gap-1.5"
             >
               <span>Open Dashboard</span>
-              <ArrowRight className="w-4 h-4" strokeWidth={1.75} />
+              <ArrowRight className="w-3.5 h-3.5" strokeWidth={1.75} />
             </Link>
           </div>
         </div>
       </header>
 
       <main className="flex-1">
-        {/* Section 1: Hero */}
-        <section className="bg-white border-b border-slate-200">
-          <div className="max-w-5xl mx-auto px-4 sm:px-6 py-16 sm:py-24">
-            <div className="max-w-2xl space-y-6">
-              <p className="text-xs font-semibold uppercase tracking-wider text-[#1F7A74]">
-                Crop Residue Fire Monitoring
-              </p>
+        {/* Band 1: Warm Ivory Editorial Hero with Subtle Notebook Grid */}
+        <section className="relative overflow-hidden bg-[#FAF9F5] border-b border-[#E2DFD5]">
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 bg-[linear-gradient(to_right,#e6e3d8_1px,transparent_1px),linear-gradient(to_bottom,#e6e3d8_1px,transparent_1px)] bg-[size:32px_32px] opacity-55 [mask-image:radial-gradient(ellipse_85%_75%_at_50%_40%,#000_55%,transparent_100%)]"
+          />
 
-              <h1 className="text-3xl sm:text-5xl font-bold tracking-tight text-slate-900 leading-tight">
-                Turning satellite fire alerts into clear district action.
-              </h1>
+          <div className="relative max-w-4xl mx-auto px-5 sm:px-8 py-20 sm:py-28 text-center space-y-7">
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full border border-[#DEDCD1] bg-[#F0EEE6] text-[#5E5D59] text-[11px] uppercase tracking-[0.14em]">
+              <span className="w-1.5 h-1.5 rounded-full bg-[#D97757]" />
+              <span>Satellite-Based Stubble Burning Detection</span>
+            </div>
 
-              <p className="text-base sm:text-lg text-slate-600 leading-relaxed">
-                Every harvest season, thousands of crop-burning fires appear across North India.
-                Satellite feeds show where fires happen, but local teams still need a clear way to
-                review hotspots, assign field visits, and track follow-up. StubbleWatch brings all
-                of that into one straightforward workspace.
-              </p>
+            <h1 className="text-4xl sm:text-6xl font-normal tracking-[-0.025em] text-[#141413] leading-[1.08]">
+              Track crop burning. Coordinate district action.
+            </h1>
 
-              <div className="flex flex-wrap items-center gap-3 pt-2">
-                <Link
-                  href="/dashboard"
-                  className="px-5 py-2.5 text-sm font-semibold text-white bg-[#1F7A74] hover:bg-[#1A625D] rounded-sm transition-colors inline-flex items-center gap-2"
-                >
-                  <span>Open Live Dashboard</span>
-                  <ArrowRight className="w-4 h-4" strokeWidth={1.75} />
-                </Link>
-                <Link
-                  href="/login"
-                  className="px-5 py-2.5 text-sm font-semibold text-slate-800 bg-white border border-slate-300 hover:border-slate-400 hover:bg-slate-50 rounded-sm transition-colors"
-                >
-                  District Officer Sign In
-                </Link>
-              </div>
+            <p className="text-base sm:text-lg text-[#5E5D59] max-w-xl mx-auto leading-relaxed">
+              Interactive satellite hotspot map and incident tracking for district authorities.
+            </p>
+
+            <div className="flex flex-wrap items-center justify-center gap-3 pt-1">
+              <Link
+                href="/dashboard"
+                className="px-6 py-3 text-sm font-medium text-[#FAF9F5] bg-[#141413] hover:bg-[#2A2A27] rounded-md transition-colors inline-flex items-center gap-2"
+              >
+                <span>Open Dashboard</span>
+                <ArrowRight className="w-4 h-4" strokeWidth={1.75} />
+              </Link>
+              <Link
+                href="/login"
+                className="px-6 py-3 text-sm font-medium text-[#141413] bg-white border border-[#DEDCD1] hover:border-[#141413] rounded-md transition-colors"
+              >
+                Sign In
+              </Link>
+            </div>
+
+            {/* Hairline-divided 3-column spec strip */}
+            <div className="pt-8 grid grid-cols-1 sm:grid-cols-3 border-t border-[#E2DFD5] max-w-2xl mx-auto gap-6 sm:gap-0 sm:divide-x sm:divide-[#E2DFD5]">
+              {HIGHLIGHTS.map((item) => (
+                <div key={item.label} className="px-4">
+                  <div className="text-sm font-bold text-[#141413]">{item.label}</div>
+                  <div className="text-xs text-[#87867F] mt-0.5">{item.detail}</div>
+                </div>
+              ))}
             </div>
           </div>
         </section>
 
-        {/* Section 2: How It Works */}
-        <section id="how-it-works" className="max-w-5xl mx-auto px-4 sm:px-6 py-16 sm:py-20">
-          <div className="max-w-xl mb-10">
-            <p className="text-xs font-semibold uppercase tracking-wider text-[#1F7A74]">
-              How It Works
-            </p>
-            <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-slate-900 mt-2">
-              From satellite alert to on-ground follow-up
-            </h2>
-            <p className="text-sm sm:text-base text-slate-600 mt-2 leading-relaxed">
-              Designed to keep daily monitoring calm, readable, and easy to act on without digging
-              through raw spreadsheets.
-            </p>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-            <div className="bg-white border border-slate-200 p-6 rounded-sm space-y-3">
-              <div className="w-9 h-9 rounded-sm bg-[#EEF9F8] text-[#1F7A74] flex items-center justify-center">
-                <MapPin className="w-4 h-4" strokeWidth={1.75} />
+        {/* Band 2: Stark Charcoal Contrast Band — Core Capabilities */}
+        <section id="capabilities" className="bg-[#141413] text-[#FAF9F5]">
+          <div className="max-w-6xl mx-auto px-5 sm:px-8 py-16 sm:py-20">
+            <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-10 pb-6 border-b border-white/15">
+              <div>
+                <p className="text-[11px] uppercase tracking-[0.14em] text-[#D97757]">
+                  Core Capabilities
+                </p>
+                <h2 className="text-2xl sm:text-3xl font-normal tracking-[-0.02em] text-[#FAF9F5] mt-2">
+                  Everything needed for field oversight
+                </h2>
               </div>
-              <h3 className="text-base font-semibold text-slate-900">
-                1. Spot active areas
-              </h3>
-              <p className="text-sm text-slate-600 leading-relaxed">
-                Gathers public satellite fire alerts within India and groups them into clear map
-                zones so high-activity regions stand out right away.
-              </p>
+              <Link
+                href="/reports"
+                className="inline-flex items-center gap-1.5 text-xs uppercase tracking-[0.12em] text-[#FAF9F5]/80 hover:text-[#D97757] transition-colors"
+              >
+                <span>View Master Ledger</span>
+                <ArrowRight className="w-3.5 h-3.5" strokeWidth={1.75} />
+              </Link>
             </div>
 
-            <div className="bg-white border border-slate-200 p-6 rounded-sm space-y-3">
-              <div className="w-9 h-9 rounded-sm bg-[#EEF9F8] text-[#1F7A74] flex items-center justify-center">
-                <ClipboardCheck className="w-4 h-4" strokeWidth={1.75} />
-              </div>
-              <h3 className="text-base font-semibold text-slate-900">
-                2. Review local details
-              </h3>
-              <p className="text-sm text-slate-600 leading-relaxed">
-                Search any town or click an area on the map to see recent fire activity and check
-                whether the spot falls within your district.
-              </p>
-            </div>
-
-            <div className="bg-white border border-slate-200 p-6 rounded-sm space-y-3">
-              <div className="w-9 h-9 rounded-sm bg-[#EEF9F8] text-[#1F7A74] flex items-center justify-center">
-                <Shield className="w-4 h-4" strokeWidth={1.75} />
-              </div>
-              <h3 className="text-base font-semibold text-slate-900">
-                3. Assign and track
-              </h3>
-              <p className="text-sm text-slate-600 leading-relaxed">
-                Turn flagged hotspots into trackable incidents, assign them to local officers, and
-                follow each case from review through resolution.
-              </p>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+              {CAPABILITIES.map((cap) => {
+                const Icon = cap.icon;
+                return (
+                  <div
+                    key={cap.title}
+                    className="border border-white/15 bg-white/[0.03] hover:bg-white/[0.06] hover:border-white/30 p-6 rounded-md space-y-3 transition-all"
+                  >
+                    <div className="w-8 h-8 rounded-xs bg-[#D97757]/15 text-[#D97757] flex items-center justify-center">
+                      <Icon className="w-4 h-4" strokeWidth={1.75} />
+                    </div>
+                    <h3 className="text-base font-bold text-[#FAF9F5]">{cap.title}</h3>
+                    <p className="text-xs text-[#B0AEA5] leading-relaxed">{cap.description}</p>
+                  </div>
+                );
+              })}
             </div>
           </div>
         </section>
 
-        {/* Section 3: Who Uses It */}
-        <section id="who-uses-it" className="bg-white border-t border-slate-200">
-          <div className="max-w-5xl mx-auto px-4 sm:px-6 py-16 sm:py-20">
-            <div className="max-w-xl mb-10">
-              <p className="text-xs font-semibold uppercase tracking-wider text-[#1F7A74]">
-                Who Uses It
+        {/* Band 3: Warm Oat Editorial Band — How It Works */}
+        <section id="how-it-works" className="bg-[#F0EEE6] border-b border-[#E2DFD5]">
+          <div className="max-w-6xl mx-auto px-5 sm:px-8 py-16 sm:py-20">
+            <div className="mb-10">
+              <p className="text-[11px] uppercase tracking-[0.14em] text-[#D97757]">
+                Workflow
               </p>
-              <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-slate-900 mt-2">
-                Clear responsibilities for every team
+              <h2 className="text-2xl sm:text-3xl font-normal tracking-[-0.02em] text-[#141413] mt-2">
+                From satellite detection to resolved case
               </h2>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-              <div className="border border-slate-200 bg-[#F8FAFA] p-6 rounded-sm space-y-2.5">
-                <h3 className="text-base font-semibold text-slate-900">
-                  District Officers
-                </h3>
-                <p className="text-sm text-slate-600 leading-relaxed">
-                  Focus strictly on your assigned district. View nearby fire zones, coordinate field
-                  inspections, and keep incident statuses up to date.
-                </p>
-              </div>
-
-              <div className="border border-slate-200 bg-[#F8FAFA] p-6 rounded-sm space-y-2.5">
-                <h3 className="text-base font-semibold text-slate-900">
-                  Regional &amp; Central Coordinators
-                </h3>
-                <p className="text-sm text-slate-600 leading-relaxed">
-                  Monitor activity across states, spot emerging clusters early during peak harvest
-                  weeks, and oversee district response progress in one place.
-                </p>
-              </div>
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+              {STEPS.map((step, idx) => {
+                const Icon = step.icon;
+                return (
+                  <div
+                    key={step.title}
+                    className="border border-[#DEDCD1] bg-[#FAF9F5] hover:border-[#141413]/40 p-6 rounded-md space-y-3 transition-all"
+                  >
+                    <div className="flex items-center justify-between">
+                      <div className="w-8 h-8 rounded-xs bg-[#F0EEE6] text-[#141413] flex items-center justify-center">
+                        <Icon className="w-4 h-4" strokeWidth={1.75} />
+                      </div>
+                      <span className="text-xs tracking-[0.12em] text-[#87867F]">
+                        0{idx + 1}
+                      </span>
+                    </div>
+                    <h3 className="text-base font-bold text-[#141413]">{step.title}</h3>
+                    <p className="text-xs text-[#5E5D59] leading-relaxed">{step.description}</p>
+                  </div>
+                );
+              })}
             </div>
           </div>
         </section>
       </main>
 
-      {/* Footer */}
-      <footer className="w-full bg-white border-t border-slate-200">
-        <div className="max-w-5xl mx-auto px-4 sm:px-6 py-10 space-y-8">
+      {/* Editorial Footer */}
+      <footer className="w-full bg-[#FAF9F5]">
+        <div className="max-w-6xl mx-auto px-5 sm:px-8 py-12 space-y-8">
           <div className="flex flex-col md:flex-row md:items-start justify-between gap-8">
-            <div className="space-y-2 max-w-sm">
+            <div className="space-y-3 max-w-sm">
               <div className="flex items-center gap-2">
-                <div className="w-6 h-6 bg-[#1F7A74] text-white rounded-sm flex items-center justify-center font-bold text-[10px]">
+                <span className="w-6 h-6 bg-[#141413] text-[#FAF9F5] rounded-xs flex items-center justify-center font-bold text-[10px]">
                   SW
-                </div>
-                <span className="font-bold text-sm text-slate-900">StubbleWatch</span>
+                </span>
+                <span className="font-bold text-sm text-[#141413]">StubbleWatch</span>
               </div>
-              <p className="text-xs text-slate-600 leading-relaxed">
-                Satellite-based crop burning monitoring and district incident tracking platform.
+              <p className="text-xs text-[#5E5D59] leading-relaxed">
+                Satellite-based stubble burning detection and district incident tracking.
               </p>
-              <div className="flex flex-wrap items-center gap-4 pt-1 text-xs font-medium text-slate-600">
-                <Link href="/dashboard" className="hover:text-slate-900 transition-colors">
+              <div className="flex flex-wrap items-center gap-5 pt-1 text-xs text-[#5E5D59]">
+                <Link href="/dashboard" className="hover:text-[#141413] transition-colors">
                   Dashboard
                 </Link>
-                <Link href="/reports" className="hover:text-slate-900 transition-colors">
-                  District Reports
+                <Link href="/reports" className="hover:text-[#141413] transition-colors">
+                  Reports
                 </Link>
-                <Link href="/login" className="hover:text-slate-900 transition-colors">
+                <Link href="/login" className="hover:text-[#141413] transition-colors">
                   Sign In
                 </Link>
               </div>
             </div>
 
-            {/* 2 Contributors with GitHub & LinkedIn */}
             <div className="space-y-3">
-              <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">
+              <p className="text-[11px] uppercase tracking-[0.14em] text-[#87867F]">
                 Built By
               </p>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 {CONTRIBUTORS.map((person) => (
                   <div
                     key={person.name}
-                    className="border border-slate-200 bg-[#F8FAFA] px-4 py-3 rounded-sm flex items-center justify-between gap-4 min-w-[220px]"
+                    className="border border-[#DEDCD1] bg-[#F0EEE6]/60 px-4 py-3 rounded-md flex items-center justify-between gap-4 min-w-[220px]"
                   >
                     <div>
-                      <div className="text-sm font-semibold text-slate-900">{person.name}</div>
-                      <div className="text-xs text-slate-500">{person.role}</div>
+                      <div className="text-sm font-bold text-[#141413]">{person.name}</div>
+                      <div className="text-xs text-[#5E5D59]">{person.role}</div>
                     </div>
                     <div className="flex items-center gap-2">
                       <a
@@ -256,7 +308,7 @@ export default function LandingPage() {
                         target="_blank"
                         rel="noopener noreferrer"
                         aria-label={`${person.name} GitHub`}
-                        className="p-1.5 text-slate-600 hover:text-slate-900 bg-white border border-slate-200 hover:border-slate-300 rounded-sm transition-colors"
+                        className="p-1.5 text-[#5E5D59] hover:text-[#141413] bg-[#FAF9F5] border border-[#DEDCD1] hover:border-[#141413]/40 rounded-xs transition-colors"
                       >
                         <GitHubIcon />
                       </a>
@@ -265,7 +317,7 @@ export default function LandingPage() {
                         target="_blank"
                         rel="noopener noreferrer"
                         aria-label={`${person.name} LinkedIn`}
-                        className="p-1.5 text-slate-600 hover:text-[#1F7A74] bg-white border border-slate-200 hover:border-slate-300 rounded-sm transition-colors"
+                        className="p-1.5 text-[#5E5D59] hover:text-[#D97757] bg-[#FAF9F5] border border-[#DEDCD1] hover:border-[#141413]/40 rounded-xs transition-colors"
                       >
                         <LinkedInIcon />
                       </a>
@@ -276,9 +328,9 @@ export default function LandingPage() {
             </div>
           </div>
 
-          <div className="pt-6 border-t border-slate-200 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 text-xs text-slate-500">
+          <div className="pt-6 border-t border-[#E2DFD5] flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 text-xs text-[#87867F]">
             <span>StubbleWatch</span>
-            <span>Crop Residue Fire Surveillance &amp; District Coordination</span>
+            <span>Satellite-Based Stubble Burning Detection Dashboard</span>
           </div>
         </div>
       </footer>
