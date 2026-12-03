@@ -348,7 +348,7 @@ function LoginFormContent() {
 export default function LoginPage() {
   return (
     <div className="flex min-h-screen flex-col items-center justify-center bg-[#FAF9F5] text-[#141413] px-4 py-12 sm:px-6 lg:px-8 font-sans">
-      <Suspense fallback={<GlobalLoadingView label="Loading Sign-In Portal..." />}>
+      <Suspense fallback={<GlobalLoadingView label="Loading Page..." />}>
         <LoginFormContent />
       </Suspense>
     </div>

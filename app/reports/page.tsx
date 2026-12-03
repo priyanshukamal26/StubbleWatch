@@ -5,7 +5,7 @@ import GlobalLoadingView from "@/components/global-loading";
 
 export default function ReportsPage() {
   return (
-    <Suspense fallback={<GlobalLoadingView label="Loading District & Central Reports..." />}>
+    <Suspense fallback={<GlobalLoadingView label="Loading Page..." />}>
       <ReportsClient />
     </Suspense>
   );

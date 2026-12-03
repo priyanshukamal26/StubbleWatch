@@ -3,7 +3,7 @@
 
 export default function GlobalLoadingView({
   overlay = false,
-  label = "Loading StubbleWatch...",
+  label = "Loading Page...",
 }: {
   overlay?: boolean;
   label?: string;

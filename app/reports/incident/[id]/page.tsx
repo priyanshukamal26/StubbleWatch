@@ -37,7 +37,7 @@ export default function IncidentDetailPage({
   params: Promise<{ id: string }>;
 }) {
   return (
-    <Suspense fallback={<GlobalLoadingView label="Loading Incident Dossier..." />}>
+    <Suspense fallback={<GlobalLoadingView label="Loading Page..." />}>
       <IncidentPageInner params={params} />
     </Suspense>
   );
