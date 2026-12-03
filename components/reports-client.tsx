@@ -8,7 +8,7 @@
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { ArrowRight, ShieldAlert, ExternalLink, History, Lock } from "lucide-react";
+import { ShieldAlert, ExternalLink, History, Lock } from "lucide-react";
 import {
   isCentralAdmin,
   canModifyIncidents,
@@ -283,7 +283,7 @@ export default function ReportsClient() {
       <section className="bg-white border border-[#DEDCD1] rounded-md shadow-2xs overflow-hidden">
         <div className="p-3.5 border-b border-[#E2DFD5] flex items-center justify-between flex-wrap gap-2 bg-[#F0EEE6]/70">
           <h2 className="text-xs font-bold uppercase tracking-[0.08em] text-[#141413]">
-            Master Stubble Burning Ledger
+            Master Stubble Burning Data
           </h2>
         </div>
 
@@ -292,7 +292,6 @@ export default function ReportsClient() {
             <thead className="bg-[#FAF9F5] border-b border-[#E2DFD5] text-[10px] uppercase tracking-[0.08em] text-[#5E5D59]">
               <tr>
                 <th className="py-2.5 px-3 font-semibold">District &amp; Authority</th>
-                <th className="py-2.5 px-3 font-semibold text-right">Active Sectors</th>
                 <th className="py-2.5 px-3 font-semibold text-right">Detections</th>
                 <th className="py-2.5 px-3 font-semibold text-right">Peak FRP</th>
                 <th className="py-2.5 px-3 font-semibold text-right">Total Cases</th>
@@ -300,7 +299,6 @@ export default function ReportsClient() {
                 <th className="py-2.5 px-3 font-semibold text-right">Under Review</th>
                 <th className="py-2.5 px-3 font-semibold text-right">Resolved</th>
                 <th className="py-2.5 px-3 font-semibold text-right">Resolved %</th>
-                <th className="py-2.5 px-3 font-semibold text-right">Details</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-[#E2DFD5]/70">
@@ -321,9 +319,6 @@ export default function ReportsClient() {
                       </span>
                     )}
                     <div className="text-[11px] text-[#87867F]">{row.assignedOfficer}</div>
-                  </td>
-                  <td className="py-2.5 px-3 text-right font-mono tabular-nums text-[#5E5D59]">
-                    {row.activeSectors} / {row.totalSectors}
                   </td>
                   <td className="py-2.5 px-3 text-right font-mono font-bold text-[#141413] tabular-nums">
                     {row.totalDetections}
@@ -346,24 +341,6 @@ export default function ReportsClient() {
                   <td className="py-2.5 px-3 text-right font-mono tabular-nums text-[#5E5D59]">
                     {row.resolutionRatePct}%
                   </td>
-                  <td className="py-2.5 px-3 text-right">
-                    {isAdminOrObs ? (
-                      <button
-                        type="button"
-                        onClick={() =>
-                          setSelectedDistrictFilter(
-                            selectedDistrictFilter === row.districtId ? "all" : row.districtId
-                          )
-                        }
-                        className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#B85A3A] hover:underline cursor-pointer"
-                      >
-                        <span>{selectedDistrictFilter === row.districtId ? "Show All" : "Filter"}</span>
-                        <ArrowRight className="w-3 h-3" />
-                      </button>
-                    ) : (
-                      <span className="text-[11px] font-mono text-[#87867F]">Scoped</span>
-                    )}
-                  </td>
                 </tr>
               ))}
             </tbody>
@@ -374,9 +351,6 @@ export default function ReportsClient() {
                 <tr>
                   <td className="py-2.5 px-3 font-sans font-bold">
                     CENTRAL ADMIN RECONCILED TOTAL ({data.districts.length} Districts)
-                  </td>
-                  <td className="py-2.5 px-3 text-right tabular-nums">
-                    {data.centralSummary.activeSectors} / {data.centralSummary.totalSectors}
                   </td>
                   <td className="py-2.5 px-3 text-right font-bold tabular-nums">
                     {data.centralSummary.totalDetections}
@@ -399,9 +373,6 @@ export default function ReportsClient() {
                   <td className="py-2.5 px-3 text-right tabular-nums">
                     {data.centralSummary.resolutionRatePct}%
                   </td>
-                  <td className="py-2.5 px-3 text-right font-sans text-[10px] text-[#D97757] font-semibold">
-                    MATCH 100%
-                  </td>
                 </tr>
               </tfoot>
             )}
@@ -413,7 +384,7 @@ export default function ReportsClient() {
       <section className="bg-white border border-[#DEDCD1] rounded-md shadow-2xs overflow-hidden">
         <div className="p-3.5 border-b border-[#E2DFD5] flex items-center justify-between flex-wrap gap-3 bg-[#F0EEE6]/70">
           <h2 className="text-xs font-bold uppercase tracking-[0.08em] text-[#141413]">
-            Synchronized Incident Audit Queue ({filteredIncidents.length} of {data.incidents.length})
+            Incident Update History ({filteredIncidents.length} of {data.incidents.length})
           </h2>
 
           <div className="flex items-center gap-2 flex-wrap">
@@ -479,7 +450,9 @@ export default function ReportsClient() {
                   <div className="flex flex-col lg:flex-row lg:items-start justify-between gap-3">
                     <div className="space-y-1.5 max-w-2xl">
                       <div className="flex items-center gap-2 flex-wrap">
-                        <span className="font-mono font-bold text-[#141413]">{inc.id}</span>
+                        <span className="font-mono font-bold text-[#141413]">
+                          Incident ID: {inc.id}
+                        </span>
                         <IncidentStatusBadge status={inc.status} compact />
                         <span className="text-[11px] font-semibold text-[#5E5D59]">
                           {inc.districtName || inc.districtId}, {inc.state || "India"}
@@ -586,7 +559,7 @@ export default function ReportsClient() {
                     <div className="pt-2 border-t border-[#E2DFD5] bg-[#FAF9F5] p-3 rounded-md">
                       <div className="flex items-center justify-between mb-2">
                         <span className="text-[10px] font-bold uppercase tracking-[0.08em] text-[#141413]">
-                          Chronological Audit Log &bull; {inc.id}
+                          Incident History &bull; {inc.id}
                         </span>
                         {inc.status === "Resolved" && !isAdmin && (
                           <span className="inline-flex items-center gap-1 text-[10px] text-[#87867F]">
@@ -615,12 +588,14 @@ export default function ReportsClient() {
         <div className="p-3.5 border-b border-[#E2DFD5] flex items-center justify-between flex-wrap gap-2 bg-[#F0EEE6]/70">
           <h2 className="text-xs font-bold uppercase tracking-[0.08em] text-[#141413]">
             {isAdminOrObs
-              ? `National Officer & Admin Response History (${flattenedAuditFeed.length})`
-              : `${currentUser.districtName} District Audit & Response History (${flattenedAuditFeed.length})`}
+              ? `National Incident Response History (${flattenedAuditFeed.length})`
+              : `${currentUser.districtName} District Incident Response History (${flattenedAuditFeed.length})`}
           </h2>
-          <span className="text-[10px] font-mono bg-white border border-[#DEDCD1] px-2.5 py-0.5 rounded-full text-[#5E5D59]">
-            {onlyMyActions ? `Filtered to ${currentUser.name}` : "All Visible Events"}
-          </span>
+          {onlyMyActions && (
+            <span className="text-[10px] font-mono bg-white border border-[#DEDCD1] px-2.5 py-0.5 rounded-full text-[#5E5D59]">
+              Filtered to {currentUser.name}
+            </span>
+          )}
         </div>
 
         {flattenedAuditFeed.length === 0 ? (
@@ -640,14 +615,18 @@ export default function ReportsClient() {
                       href={`/reports/incident/${entry.incidentId}`}
                       className="font-bold text-[#B85A3A] hover:underline"
                     >
-                      {entry.incidentId}
+                      Incident ID: {entry.incidentId}
                     </Link>
                     <span className="font-semibold text-[#141413]">{entry.districtName}</span>
                     <span className="px-1.5 py-0.2 bg-[#141413] text-[#FAF9F5] rounded-xs font-bold">
-                      {entry.fromStatus} &rarr; {entry.toStatus}
+                      Status Change: {entry.fromStatus} &rarr; {entry.toStatus}
                     </span>
                   </div>
-                  {entry.note && <p className="text-[#5E5D59]">{entry.note}</p>}
+                  {entry.note && (
+                    <p className="text-[#5E5D59]">
+                      <span className="font-semibold text-[#141413]">Note:</span> {entry.note}
+                    </p>
+                  )}
                 </div>
                 <div className="text-right shrink-0 space-y-0.5 font-mono text-[10px]">
                   <div className="font-semibold text-[#141413]">
