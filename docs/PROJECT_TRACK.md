@@ -1,10 +1,16 @@
 # PROJECT_TRACK — StubbleWatch (living document — rewrite §A fully every session)
 
-Last updated: 2026-12-03 03:04 IST
+Last updated: 2026-12-03 11:25 IST
 
 ## A. NEXT-SESSION HANDOFF
 
-**Current state**: EDITORIAL THEME ROLLOUT ACROSS ALL PAGES + UI CLEANUP + STANDARDIZED INCIDENT IDs COMPLETE AND VERIFIED!
+**Current state**: EDITORIAL THEME ROLLOUT ACROSS ALL PAGES + INCIDENT DRAWER/REPORTS/LOADING CLEANUP COMPLETE AND VERIFIED!
+- **Reports Table, Response History & Loading Labels (`components/reports-client.tsx`, `components/global-loading.tsx`, `app/login/page.tsx`, `app/reports/page.tsx`, `app/reports/incident/[id]/page.tsx`)**:
+  - Renamed `Master Stubble Burning Ledger` to `Incident Master Data`, updated response history headers to `<District> District Incident Response History` / `National Incident Response History` without the `All Visible Events` badge, and standardized all `<GlobalLoadingView />` instances to `"Loading Page..."`.
+- **Reports Table, Queue Heading & Status Pill Cleanup (`components/reports-client.tsx`, `components/incident-status-badge.tsx`)**:
+  - Removed the `Active Sectors` and `Details` columns (and unused `ArrowRight` import) from `Master Stubble Burning Ledger` (`<thead>`, `<tbody>`, `<tfoot>`), renamed `Synchronized Incident Audit Queue` to `Incident Update History`, and removed the status dot from `IncidentStatusBadge` globally.
+- **Incident Drawer, Audit Timeline & Reports Label Standardization (`components/incident-drawer.tsx`, `components/incident-status-controls.tsx`, `components/incident-audit-timeline.tsx`, `components/incident-detail-card.tsx`, `components/reports-client.tsx`)**:
+  - Updated drawer/audit labels globally (`Source: <satellite>`, removed `database` label beside `Individual Detections`, `Sector Incident History`, `Chronological Incident History`, `Incident Status` / `Response Note`, `Incident ID: ...`, `Current Update: ...`, `Status Change: ...`, `Note: ...`, `Incident History`, and rounded pill `Open Detailed View` / `Detailed View` buttons without arrows).
 - **Editorial Landing Page (`app/page.tsx`)**:
   - Restored the clean editorial layout: warm ivory cream (`#FAF9F5`) notebook-grid Hero (`Track crop burning. Coordinate district action.`, plain `#B85A3A` uppercase kicker, and 3-highlight strip), deep charcoal (`#141413`) Core Capabilities band, warm oat (`#F0EEE6`) Workflow band, and `#FAF9F5` footer with `Co-Developer` cards (Priyanshu Kamal & Kulvinder).
 - **Map Tooltip & Gazetteer Label Cleanup (`components/grid-cell-layer.tsx`, `lib/gazetteer.ts`)**:
