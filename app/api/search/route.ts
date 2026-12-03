@@ -1,6 +1,6 @@
 // Search & Geocoding API Route
 // Proxies OpenStreetMap Nominatim with rate limiting and local caching (SPEC FR-6).
-// Architecture reference: docs/ARCHITECTURE.md §4
+// Architecture reference: docs/ARCHITECTURE.md
 
 import { NextRequest, NextResponse } from "next/server";
 import { geocodeQuery } from "@/lib/geocode";
@@ -53,7 +53,7 @@ export async function GET(request: NextRequest) {
     return NextResponse.json(
       {
         error: isRateLimited
-          ? "Nominatim search rate limit reached (1 req/sec). Please wait a moment and try again."
+          ? "Search rate limit reached (1 req/sec). Please wait a moment and try again."
           : message,
         code: isRateLimited ? "RATE_LIMITED" : "SEARCH_FAILED",
       },
