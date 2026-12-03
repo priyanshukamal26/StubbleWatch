@@ -226,7 +226,7 @@ export default function IncidentDrawer({
             <div>
               <div className="flex items-center gap-2">
                 <span className="text-[11px] font-bold uppercase tracking-[0.1em] text-[#B85A3A]">
-                  Sector Dossier &amp; Dispatch
+                  Sector Incident History
                 </span>
                 <span className="text-[10px] rounded-xs bg-[#141413] text-[#FAF9F5] px-1.5 py-0.5 font-mono">
                   {selectedCell.id.toUpperCase()}
@@ -301,9 +301,6 @@ export default function IncidentDrawer({
                 <span className="text-[11px] font-bold uppercase tracking-[0.08em] text-[#141413]">
                   Individual Detections ({detections.length})
                 </span>
-                <span className="text-[10px] font-mono text-[#87867F]">
-                  {detectionsQuery.data?.source || "loading"}
-                </span>
               </div>
               {detectionsQuery.isLoading ? (
                 <p className="text-[11px] text-[#5E5D59] animate-pulse">
@@ -322,7 +319,7 @@ export default function IncidentDrawer({
                           {det.latitude.toFixed(3)}°N, {det.longitude.toFixed(3)}°E
                         </span>
                         <span className="block text-[#87867F]">
-                          {det.satellite} &bull; conf: {det.confidenceNormalized}
+                          Source: {det.satellite}
                         </span>
                       </div>
                       <span className="font-bold text-[#B85A3A]">{det.frp.toFixed(1)} MW</span>
@@ -458,7 +455,7 @@ export default function IncidentDrawer({
               <div className="rounded-md border border-[#DEDCD1] bg-white p-3.5 space-y-2.5">
                 <div className="flex items-center justify-between border-b border-[#E2DFD5] pb-2">
                   <span className="text-[11px] font-bold uppercase tracking-[0.08em] text-[#141413]">
-                    Chronological Sector Audit History ({sectorHistoryFeed.length} events)
+                    Chronological Incident History ({sectorHistoryFeed.length} events)
                   </span>
                   <span className="text-[10px] font-mono text-[#87867F]">
                     Across {sectorIncidents.length} case{sectorIncidents.length > 1 ? "s" : ""}
@@ -481,7 +478,7 @@ export default function IncidentDrawer({
                         className="p-2.5 border border-[#E2DFD5] rounded-md bg-[#FAF9F5] space-y-1"
                       >
                         <div className="flex items-center justify-between gap-2 flex-wrap font-mono text-[10px]">
-                          <div className="flex items-center gap-1.5">
+                          <div className="flex items-center gap-1.5 flex-wrap">
                             <button
                               type="button"
                               onClick={() => {
@@ -494,16 +491,18 @@ export default function IncidentDrawer({
                               }}
                               className="font-bold text-[#B85A3A] hover:underline cursor-pointer"
                             >
-                              {entry.incidentId}
+                              Incident ID: {entry.incidentId}
                             </button>
                             <span className="text-[#141413] font-semibold">
-                              {entry.fromStatus} &rarr; {entry.toStatus}
+                              Status Change: {entry.fromStatus} &rarr; {entry.toStatus}
                             </span>
                           </div>
                           <span className="text-[#87867F]">{ts}</span>
                         </div>
                         {entry.note && (
-                          <p className="text-[11px] text-[#5E5D59] leading-snug">{entry.note}</p>
+                          <p className="text-[11px] text-[#5E5D59] leading-snug">
+                            <span className="font-semibold text-[#141413]">Note:</span> {entry.note}
+                          </p>
                         )}
                         <div className="flex items-center justify-between gap-2 text-[10px]">
                           <span className="text-[#5E5D59]">
@@ -512,9 +511,9 @@ export default function IncidentDrawer({
                           <Link
                             href={`/reports/incident/${entry.incidentId}`}
                             onClick={onClose}
-                            className="font-semibold text-[#B85A3A] hover:underline"
+                            className="inline-flex items-center rounded-full px-3 py-0.5 text-[10px] font-semibold bg-[#FDF2EE] text-[#B85A3A] border border-[#EAC3B5] hover:bg-[#F9E3DA] transition-colors shrink-0"
                           >
-                            Dossier &rarr;
+                            Detailed View
                           </Link>
                         </div>
                       </li>
@@ -527,7 +526,7 @@ export default function IncidentDrawer({
                 <div className="flex items-center justify-between">
                   <div className="space-y-0.5">
                     <span className="font-mono font-bold text-[#141413] block">
-                      {cellIncident.id}
+                      Incident ID: {cellIncident.id}
                     </span>
                     <span className="text-[10px] text-[#87867F] block">
                       Assignee: {cellIncident.assigneeName || localAuthority.name}
@@ -537,7 +536,7 @@ export default function IncidentDrawer({
                 </div>
 
                 <p className="text-[#5E5D59] leading-relaxed bg-[#FAF9F5] p-2.5 border border-[#E2DFD5] rounded-md">
-                  <span className="font-semibold text-[#141413]">Current Directive: </span>
+                  <span className="font-semibold text-[#141413]">Current Update: </span>
                   {cellIncident.note}
                 </p>
 
@@ -560,16 +559,16 @@ export default function IncidentDrawer({
 
                 {/* Full Audit Trail inside Drawer */}
                 <div className="pt-2 border-t border-[#E2DFD5] space-y-1.5">
-                  <div className="flex items-center justify-between">
+                  <div className="flex items-center justify-between gap-2">
                     <span className="text-[11px] font-bold uppercase tracking-[0.08em] text-[#141413]">
-                      Status Audit Trail ({cellIncident.statusLogs?.length || 0})
+                      Incident History ({cellIncident.statusLogs?.length || 0})
                     </span>
                     <Link
                       href={`/reports/incident/${cellIncident.id}`}
                       onClick={onClose}
-                      className="text-[10px] font-semibold text-[#B85A3A] hover:underline"
+                      className="inline-flex items-center rounded-full px-3 py-1 text-[10px] font-semibold bg-[#FDF2EE] text-[#B85A3A] border border-[#EAC3B5] hover:bg-[#F9E3DA] transition-colors shrink-0"
                     >
-                      Open Case Dossier &rarr;
+                      Open Detailed View
                     </Link>
                   </div>
                   <IncidentAuditTimeline

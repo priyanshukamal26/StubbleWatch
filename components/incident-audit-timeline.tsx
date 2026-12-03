@@ -73,13 +73,15 @@ export default function IncidentAuditTimeline({
           >
             <div className="flex items-center justify-between gap-2 flex-wrap font-mono text-[10px]">
               <span className="font-bold text-[#141413]">
-                {log.fromStatus} &rarr; {log.toStatus}
+                Status Change: {log.fromStatus} &rarr; {log.toStatus}
               </span>
               <span className="text-[#87867F]">{formatAuditTimestamp(log.changedAt)}</span>
             </div>
 
             {log.note && (
-              <p className="text-[11px] text-[#5E5D59] leading-snug">{log.note}</p>
+              <p className="text-[11px] text-[#5E5D59] leading-snug">
+                <span className="font-semibold text-[#141413]">Note:</span> {log.note}
+              </p>
             )}
 
             <div className="flex items-center justify-between gap-2 flex-wrap text-[10px]">

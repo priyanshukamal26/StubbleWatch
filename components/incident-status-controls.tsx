@@ -148,7 +148,7 @@ export default function IncidentStatusControls({
     <div className="space-y-2.5 border border-[#DEDCD1] rounded-md bg-white p-3 font-sans text-xs">
       <div className="flex items-center justify-between gap-2 flex-wrap">
         <span className="text-[11px] font-bold uppercase tracking-[0.08em] text-[#141413]">
-          Respond &amp; Transition Lifecycle
+          Incident Status
         </span>
       </div>
 
@@ -172,7 +172,7 @@ export default function IncidentStatusControls({
             htmlFor={`response-note-${incidentId}`}
             className="block text-[11px] font-semibold text-[#5E5D59] mb-1"
           >
-            Response / Field Action Note
+            Response Note
           </label>
           <textarea
             id={`response-note-${incidentId}`}

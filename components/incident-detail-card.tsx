@@ -60,7 +60,7 @@ export async function IncidentDetailContent({
             Source: {result.source} &bull; Sector {inc.gridCellId.toUpperCase()}
           </div>
           <h2 className="text-lg font-bold text-[#141413] mt-0.5">
-            {inc.id} &mdash; {inc.districtName}, {inc.state}
+            Incident ID: {inc.id} &mdash; {inc.districtName}, {inc.state}
           </h2>
         </div>
         <IncidentStatusBadge status={inc.status} />
@@ -108,7 +108,7 @@ export async function IncidentDetailContent({
       {/* Full Audit Timeline (IncidentStatusLog - SPEC FR-8) */}
       <div className="space-y-2">
         <h3 className="text-[11px] font-bold uppercase tracking-[0.08em] text-[#141413]">
-          Status Audit Trail ({inc.statusLogs?.length || 0})
+          Incident History ({inc.statusLogs?.length || 0})
         </h3>
         <IncidentAuditTimeline
           logs={inc.statusLogs}
