@@ -1,10 +1,12 @@
 # PROJECT_TRACK — StubbleWatch (living document — rewrite §A fully every session)
 
-Last updated: 2026-12-03 11:25 IST
+Last updated: 2026-12-03 14:19 IST
 
 ## A. NEXT-SESSION HANDOFF
 
-**Current state**: EDITORIAL THEME ROLLOUT ACROSS ALL PAGES + INCIDENT DRAWER/REPORTS/LOADING CLEANUP COMPLETE AND VERIFIED!
+**Current state**: EDITORIAL THEME ROLLOUT ACROSS ALL PAGES + INCIDENT DOSSIER/DRAWER/REPORTS/LOADING CLEANUP COMPLETE AND VERIFIED!
+- **Incident Dossier Action & Pill Cleanup (`components/incident-dossier.tsx`)**:
+  - Removed trailing arrows from `Inspect Detections, History & Respond`, `Open ... District Report`, and `View`, and enclosed the `View` hotspot table action inside a rounded terracotta pill.
 - **Reports Table, Response History & Loading Labels (`components/reports-client.tsx`, `components/global-loading.tsx`, `app/login/page.tsx`, `app/reports/page.tsx`, `app/reports/incident/[id]/page.tsx`)**:
   - Renamed `Master Stubble Burning Ledger` to `Incident Master Data`, updated response history headers to `<District> District Incident Response History` / `National Incident Response History` without the `All Visible Events` badge, and standardized all `<GlobalLoadingView />` instances to `"Loading Page..."`.
 - **Reports Table, Queue Heading & Status Pill Cleanup (`components/reports-client.tsx`, `components/incident-status-badge.tsx`)**:

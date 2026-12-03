@@ -330,10 +330,9 @@ export default function IncidentDossier({
           <button
             type="button"
             onClick={() => onOpenDrawer(existingIncident?.id)}
-            className="w-full bg-[#141413] hover:bg-[#2A2A27] text-[#FAF9F5] text-xs py-2.5 px-4 font-semibold rounded-md flex items-center justify-center gap-2 cursor-pointer transition-colors shadow-2xs"
+            className="w-full bg-[#141413] hover:bg-[#2A2A27] text-[#FAF9F5] text-xs py-2.5 px-4 font-semibold rounded-md flex items-center justify-center cursor-pointer transition-colors shadow-2xs"
           >
             <span>Inspect Detections, History &amp; Respond</span>
-            <span>&rarr;</span>
           </button>
 
           <button
@@ -358,8 +357,8 @@ export default function IncidentDossier({
             className="block w-full text-center py-1.5 text-[11px] font-semibold text-[#5E5D59] hover:text-[#B85A3A] border border-[#E2DFD5] rounded-md bg-[#FAF9F5] hover:bg-white transition-colors"
           >
             {!isCentralAdmin(currentUser) && currentUser.districtId && !hasDistrictJurisdiction
-              ? `Open My District Report (${currentUser.districtName}) →`
-              : `Open ${districtName} District Report →`}
+              ? `Open My District Report (${currentUser.districtName})`
+              : `Open ${districtName} District Report`}
           </Link>
         </div>
       </div>
@@ -436,8 +435,8 @@ export default function IncidentDossier({
                       {sector.frp.toFixed(1)} MW
                     </td>
                     <td className="py-2 pl-2 text-right font-sans">
-                      <span className="text-[10px] text-[#B85A3A] font-semibold hover:underline">
-                        View &rarr;
+                      <span className="inline-flex items-center rounded-full px-2.5 py-0.5 text-[10px] font-semibold bg-[#FDF2EE] text-[#B85A3A] border border-[#EAC3B5] hover:bg-[#F9E3DA] transition-colors">
+                        View
                       </span>
                     </td>
                   </tr>
