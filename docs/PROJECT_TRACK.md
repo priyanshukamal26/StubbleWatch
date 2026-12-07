@@ -1,10 +1,13 @@
 # PROJECT_TRACK — StubbleWatch (living document — rewrite §A fully every session)
 
-Last updated: 2026-12-03 14:19 IST
+Last updated: 2026-12-07 18:57 IST
 
 ## A. NEXT-SESSION HANDOFF
 
-**Current state**: EDITORIAL THEME ROLLOUT ACROSS ALL PAGES + INCIDENT DOSSIER/DRAWER/REPORTS/LOADING CLEANUP COMPLETE AND VERIFIED!
+**Current state**: PROFESSIONAL README REWRITE + VISUAL OVERVIEW SCREENSHOTS + EDITORIAL THEME COMPLETE AND VERIFIED!
+- **Documentation & Visual Assets (`README.md`, `public/screenshots/`)**:
+  - Rewrote `README.md` into a clean engineering/portfolio README matching the streamlined codebase (`13/13` routes, `193` assertions across 7 test suites, React Query + Context state, standardized `inc-<district>-<NN>` IDs, Mermaid workflow/state machine/ER schema diagrams, and Co-Developer credits for Priyanshu Kamal & Kulvinder).
+  - Added all 4 Visual Overview images in `public/screenshots/` (`dashboard_map.jpg`, `incident_drawer.jpg`, `reports_ledger.png`, `architecture_diagram.jpg`).
 - **Incident Dossier Action & Pill Cleanup (`components/incident-dossier.tsx`)**:
   - Removed trailing arrows from `Inspect Detections, History & Respond`, `Open ... District Report`, and `View`, and enclosed the `View` hotspot table action inside a rounded terracotta pill.
 - **Reports Table, Response History & Loading Labels (`components/reports-client.tsx`, `components/global-loading.tsx`, `app/login/page.tsx`, `app/reports/page.tsx`, `app/reports/incident/[id]/page.tsx`)**:
